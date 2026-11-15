@@ -15,6 +15,49 @@ header{position:sticky;top:0;z-index:5;background:#090b11eF;border-bottom:1px so
 @media(min-width:1000px){.login{max-width:540px;margin:9vh auto}.grid{grid-template-columns:repeat(auto-fill,minmax(205px,1fr))}}
 @media(max-width:700px){header{padding:12px 16px}.brand{font-size:22px}.brand:before{width:27px;height:27px;font-size:12px;margin-right:7px}main{padding:22px 16px 48px}.hero{min-height:280px;padding:27px 22px;border-radius:18px}.hero:before{font-size:85px;top:15%;right:-4%}.hero:after{width:200px;height:200px;right:-15%;bottom:-80px}.toolbar{flex-direction:column;align-items:stretch}.toolbar input,.toolbar select{max-width:none!important;width:100%}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}.poster{height:clamp(185px,58vw,260px)}.tilebody{padding:11px}.tile h3{font-size:14px}.tile button{font-size:11px;padding:9px 7px}.panel{padding:16px}.login{margin:5vh 16px;padding:25px 21px}.episode{align-items:flex-start}.episode button{padding:9px 11px}}
 @media(max-width:380px){.grid{grid-template-columns:1fr 1fr;gap:9px}.poster{height:170px}.tilebody{padding:9px}.tile h3{font-size:13px}}
+
+/* MI ANIME — edición visual cinematográfica, no minimalista */
+:root{--accent:#e50914;--accent2:#ff2638;--gold:#ffc857;--line:#4b2631;--shadow:0 28px 90px #000b}
+body{background:radial-gradient(ellipse at 8% 8%,#6b101e66 0,transparent 29%),radial-gradient(ellipse at 92% 30%,#31204c66 0,transparent 34%),radial-gradient(ellipse at 50% 100%,#25101b 0,transparent 48%),#07070b}
+body:before{opacity:.65;background-image:linear-gradient(135deg,#ffffff08 1px,transparent 1px),linear-gradient(45deg,#e5091410 1px,transparent 1px);background-size:36px 36px}
+header{background:linear-gradient(90deg,#08080bf5,#1b0b12f2 52%,#08080bf5);border-bottom:1px solid #ff35474a;box-shadow:0 10px 40px #000a,0 1px #ff30401c inset}
+.brand{font-size:30px;letter-spacing:-1.8px;text-shadow:0 0 26px #ff263866,0 3px 16px #000}
+.brand:before{width:38px;height:38px;border-radius:11px;background:linear-gradient(145deg,#ff6a73,#df0013 58%,#78000b);box-shadow:0 0 0 4px #e509141c,0 8px 26px #e5091470}
+main{padding-top:42px}
+.hero{min-height:390px;padding:clamp(34px,6vw,76px);border-radius:28px;border:1px solid #ff59634a;background:linear-gradient(90deg,#07070bf7 0%,#100b12e8 42%,#130c16a8 75%,#08090d88 100%),radial-gradient(ellipse at 78% 40%,#c0142e99 0,transparent 44%),radial-gradient(ellipse at 96% 0%,#5e245b88 0,transparent 40%),linear-gradient(135deg,#28101a,#101321 62%,#21101d);box-shadow:0 32px 90px #000b,0 0 55px #e509141c inset}
+.hero:before{content:"MI ANIME  •  ORIGINALS";top:8%;right:3%;font-size:clamp(46px,10vw,142px);letter-spacing:-.08em;color:#fff0; -webkit-text-stroke:1px #ffffff20;transform:rotate(-8deg);white-space:nowrap}
+.hero:after{right:5%;bottom:-120px;width:420px;height:420px;border:2px solid #ff52651c;box-shadow:0 0 0 24px #ff52650b,0 0 0 54px #ff526508,0 0 100px #e5091425}
+.hero h1{font-size:clamp(38px,6.2vw,76px);font-weight:1000;letter-spacing:-3px;max-width:760px;text-transform:uppercase;text-shadow:0 8px 35px #000}
+.hero h1:before{content:"TU PRÓXIMA OBSESIÓN EMPIEZA AQUÍ";display:block;color:#ff6872;font-size:11px;letter-spacing:3px;font-weight:900;margin-bottom:17px}
+.hero p{font-size:clamp(15px,1.6vw,19px);max-width:650px;color:#e0d9df}
+.hero button{min-height:49px;padding:13px 21px;border-radius:12px;text-transform:uppercase;font-size:12px;letter-spacing:.7px}
+.toolbar{padding:14px 16px;background:linear-gradient(100deg,#171019,#10121c);border:1px solid #ffffff20;border-radius:16px;box-shadow:0 12px 35px #0007}
+.toolbar input,.toolbar select{min-height:50px;border-radius:12px;background:#090b12;border-color:#63303a}
+.grid{gap:25px}
+.tile{border-radius:19px;border:1px solid #ffffff20;background:linear-gradient(160deg,#25202c,#11121a 70%);box-shadow:0 16px 35px #0008;isolation:isolate}
+.tile:before{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;border-radius:inherit;background:linear-gradient(145deg,#ffffff0c,transparent 35%,#e509140a)}
+.tile:hover{transform:translateY(-10px) scale(1.025);border-color:#ff4555;box-shadow:0 28px 55px #000c,0 0 0 1px #e5091455,0 0 30px #e5091425}
+.poster{height:320px;background:radial-gradient(circle at 50% 25%,#713247,#252033 50%,#080a10);font-size:64px}
+.poster img{filter:saturate(1.12) contrast(1.05)}
+.poster:after{inset:30% 0 0;background:linear-gradient(transparent,#09070deF)}
+.tilebody{padding:17px 17px 19px;background:linear-gradient(180deg,#17141e,#0d0e15)}
+.tile h3{font-size:17px;text-transform:uppercase;letter-spacing:.3px}
+.tile p{font-size:12px;line-height:1.55;color:#c0b8c5}
+.tile button{border-radius:11px;text-transform:uppercase;letter-spacing:.6px}
+.panel{border:1px solid #6a3441;background:linear-gradient(130deg,#24151f,#131722 60%,#211322);border-radius:20px;box-shadow:0 18px 48px #0008,0 0 30px #e509140d inset}
+.dialog{border:1px solid #a34453;background:linear-gradient(145deg,#2a1a28,#111522 72%);box-shadow:0 35px 110px #000e,0 0 45px #e5091420}
+.login{border:1px solid #a34453;background:linear-gradient(145deg,#2b1725f7,#111522fa 70%,#25101a);box-shadow:0 35px 110px #000d,0 0 55px #e5091420}
+.login .brand{font-size:32px}
+.login h1{text-transform:uppercase;font-weight:1000;letter-spacing:-1.3px}
+.status{color:#b9ffd0;background:linear-gradient(90deg,#123522,#17462c);border-color:#3d8055;box-shadow:0 0 18px #32d66b1c}
+button{border-radius:12px}
+button.secondary{background:linear-gradient(135deg,#383043,#1c202d);border-color:#5a5065}
+button.danger{background:linear-gradient(135deg,#c42b42,#751325)}
+input,textarea,select{border-radius:12px}
+.field label{text-transform:uppercase;letter-spacing:.8px;font-size:11px}
+.episode{border-bottom-color:#ffffff24}
+@media(max-width:700px){main{padding-top:24px}.hero{min-height:340px;padding:30px 22px}.hero h1{font-size:39px;letter-spacing:-1.7px}.hero:before{font-size:48px;top:10%;right:-20%}.grid{gap:15px}.poster{height:clamp(195px,62vw,280px)}.tile{border-radius:15px}.tilebody{padding:12px}.tile h3{font-size:13px}}
+
 </style>
 </head>
 <body>
