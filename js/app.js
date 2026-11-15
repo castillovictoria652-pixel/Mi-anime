@@ -71,7 +71,7 @@ async function completeMuxUpload(){
 setupMuxUploader();
 // Reproductor HTML5 nativo: se elimina Plyr para evitar que reaparezca la interfaz anterior.
 function openModal(id){modal(id,true)}
-function closeAllPlayer(){$('playerModal')?.classList.remove('fake-player-fullscreen');document.body.classList.remove('fake-player-open');if(state.hls){state.hls.destroy();state.hls=null;} $('player').pause();$('player').querySelectorAll('track').forEach(track=>track.remove());$('subtitleToggle')?.classList.add('hidden');$('player').removeAttribute('src');$('player').load();const oldFrame=$('drivePlayer');if(oldFrame){const freshFrame=oldFrame.cloneNode(false);freshFrame.removeAttribute('src');freshFrame.classList.add('hidden');oldFrame.replaceWith(freshFrame);} $('player').classList.remove('hidden');}
+function closeAllPlayer(){$('playerModal')?.classList.remove('fake-player-fullscreen');document.body.classList.remove('fake-player-open');if(state.hls){state.hls.destroy();state.hls=null;} $('player').pause();$('player').querySelectorAll('track').forEach(track=>track.remove());$('subtitleToggle')?.classList.add('hidden');$('subtitleLanguageWrap')?.classList.add('hidden');if($('subtitleLanguage'))$('subtitleLanguage').innerHTML='<option value="-1">Desactivados</option>';$('player').removeAttribute('src');$('player').load();const oldFrame=$('drivePlayer');if(oldFrame){const freshFrame=oldFrame.cloneNode(false);freshFrame.removeAttribute('src');freshFrame.classList.add('hidden');oldFrame.replaceWith(freshFrame);} $('player').classList.remove('hidden');}
 document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.close==='playerModal'){if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});closeAllPlayer();}modal(b.dataset.close,false);}));
 document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',e=>{if(e.target===m){if(m.id==='playerModal')closeAllPlayer();modal(m.id,false);}}));
 function applyUser(user){state.user=user;state.guest=!user;state.admin=!!user&&String(user.email||'').toLowerCase()===ADMIN_EMAIL;$('adminOpen').classList.toggle('hidden',!state.admin);$('profileButton').textContent=(user?.email||'U').slice(0,1).toUpperCase();}
@@ -213,6 +213,7 @@ async function startPlayer(ep,queue){
   if(/\.m3u8($|\?)/i.test(url)&&window.Hls&&Hls.isSupported()){
    state.hls=new Hls();
    state.hls.on(Hls.Events.MANIFEST_PARSED,updateQualityOptions);
+   state.hls.on(Hls.Events.SUBTITLE_TRACKS_UPDATED,(_event,data)=>updateSubtitleLanguageOptions(data.subtitleTracks||[]));
    state.hls.loadSource(url);
    state.hls.attachMedia($('player'));
   }else if(/\.m3u8($|\?)/i.test(url)&&$('player').canPlayType('application/vnd.apple.mpegurl'))$('player').src=url;
@@ -228,6 +229,30 @@ async function startPlayer(ep,queue){
  updateQualityOptions();syncEpisodeButtons();
 }
 function updateQualityOptions(){const s=$('qualitySelect');s.innerHTML='<option value="auto">Automática</option>';const hls=state.hls;if(hls?.levels?.length){hls.levels.forEach((l,i)=>{const o=document.createElement('option');o.value=String(i);o.textContent=(l.height||'')+'p';s.append(o);});}s.onchange=()=>{if(state.hls)state.hls.currentLevel=s.value==='auto'?-1:Number(s.value);};}
+function updateSubtitleLanguageOptions(tracks){
+ const wrap=$('subtitleLanguageWrap'),select=$('subtitleLanguage');
+ if(!wrap||!select)return;
+ select.innerHTML='<option value="-1">Desactivados</option>';
+ (tracks||[]).forEach((track,index)=>{
+  const option=document.createElement('option');
+  option.value=String(index);
+  option.textContent=track.name||track.lang||('Subtítulo '+(index+1));
+  select.append(option);
+ });
+ wrap.classList.toggle('hidden',!tracks?.length);
+ if(tracks?.length){
+  const spanish=tracks.findIndex(track=>/^es(?:-|$)/i.test(track.lang||track.languageCode||'')||/español|spanish/i.test(track.name||''));
+  const selected=spanish>=0?spanish:0;
+  select.value=String(selected);
+  if(state.hls){state.hls.subtitleDisplay=true;state.hls.subtitleTrack=selected;}
+ }
+}
+$('subtitleLanguage').onchange=()=>{
+ if(!state.hls)return;
+ const track=Number($('subtitleLanguage').value);
+ state.hls.subtitleDisplay=track>=0;
+ state.hls.subtitleTrack=track;
+};
 $('playbackRate').onchange=()=>{$('player').playbackRate=Number($('playbackRate').value);};
 function setFakeFullscreen(enabled){
  const modalEl=$('playerModal'),shell=$('playerShell');
