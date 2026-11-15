@@ -23,11 +23,14 @@ export default {
       if (request.method !== "GET" && request.method !== "HEAD") return json({ error: "Método no permitido." }, 405);
 
       const code = url.searchParams.get("code") || "";
+      const fileid = url.searchParams.get("fileid") || "";
       if (!/^[a-zA-Z0-9_-]{8,120}$/.test(code)) return json({ error: "El código del enlace pCloud no es válido." }, 400);
+      if (!/^\\d{5,20}$/.test(fileid)) return json({ error: "Falta un fileid válido de pCloud." }, 400);
 
       try {
         const apiUrl = new URL("https://api.pcloud.com/getpublinkdownload");
         apiUrl.searchParams.set("code", code);
+        apiUrl.searchParams.set("fileid", fileid);
         const apiResponse = await fetch(apiUrl.toString(), {
           headers: { "Referer": "https://my.pcloud.com/", "Origin": "https://my.pcloud.com" }
         });
