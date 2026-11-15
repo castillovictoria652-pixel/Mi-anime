@@ -1,13 +1,17 @@
 # Mi Anime
 
-Versión corregida para el proyecto Supabase `decgateulvuuxofksmii`.
+Aplicación web de biblioteca de anime con autenticación Supabase, catálogo de series y películas, episodios, reproducción y almacenamiento privado.
+
+## Estructura
+- `index.html`: estructura de la aplicación.
+- `css/`: estilos base, tema visual, adaptación responsive y reproductor.
+- `js/app.js`: autenticación, Supabase, catálogo, administración y reproducción.
+- `supabase.sql`: tablas, políticas RLS y bucket.
 
 ## Publicación
+La raíz del repositorio debe ser el directorio de publicación en Cloudflare Pages/Workers Static Assets. Mantén HTTPS y sirve `index.html` como página de entrada.
 
-El archivo `index.html` está en la raíz y puede desplegarse como sitio estático en Cloudflare Pages. Configura el directorio de salida como ` / ` (raíz del repositorio) y no uses un directorio `dist`.
+## Administrador
+La app identifica como administradora la cuenta `castillovictoria652@gmail.com`. Las operaciones de escritura también están protegidas por RLS en Supabase; la visibilidad del botón no sustituye las políticas del servidor.
 
-## Backend existente
-
-La aplicación utiliza Supabase Auth y las tablas públicas `titles`, `episodes`, `episode_videos` y `admins`. No necesita migraciones SQL para crear tablas.
-
-La interfaz solo muestra el panel administrativo si la sesión autenticada aparece en `public.admins`. No se incrustan contraseñas ni claves secretas en el frontend.
+No publiques claves secretas ni service_role. La clave publishable/anon puede estar en el navegador.
