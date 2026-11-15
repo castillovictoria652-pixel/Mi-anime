@@ -64,7 +64,42 @@ $('seasonSelect').onchange=()=>{state.selectedSeason=$('seasonSelect').value;$('
 $('addSeason').onclick=()=>{if(!adminOnly())return;const nums=state.seasons.filter(s=>String(s.series_id)===String(state.selected.id)).map(s=>s.season_number);$('seasonForm').reset();$('seasonId').value='';$('seasonNumber').value=Math.max(0,...nums)+1;$('seasonName').value='Temporada '+$('seasonNumber').value;modal('seasonFormModal');};
 $('seasonForm').onsubmit=async e=>{e.preventDefault();if(!adminOnly())return;const row={series_id:String(state.selected.id),season_number:Number($('seasonNumber').value),name:$('seasonName').value.trim(),description:$('seasonDescription').value.trim()};const sid=$('seasonId').value;const result=sid?await supabase.from('anime_seasons').update(row).eq('id',sid):await supabase.from('anime_seasons').insert(row);if(result.error){alert(result.error.message);return;}modal('seasonFormModal',false);await loadData();await openDetails(state.selected.id);};
 $('addEpisode').onclick=()=>{if(!adminOnly())return;const seasons=state.seasons.filter(s=>String(s.series_id)===String(state.selected.id));if(!seasons.length){alert('Crea primero una temporada.');return;}$('episodeSeasonSelect').innerHTML=seasons.map(s=>'<option value="'+s.id+'">'+esc(s.name||'Temporada '+s.season_number)+'</option>').join('');$('episodeForm').reset();$('episodeId').value='';$('episodeNumber').value=episodesForSeason(seasons[0].id).length+1;modal('episodeFormModal');};
-async function uploadCloudinary(file,folder,statusId){const cloud=state.cloud.name,preset=state.cloud.preset;if(!cloud||!preset)throw new Error('Configura Cloud name y Upload preset unsigned en Administración > Vídeos / Cloudinary.');if(!file)throw new Error('Selecciona un vídeo.');msg(statusId,'Subiendo vídeo a Cloudinary…');const fd=new FormData();fd.append('file',file);fd.append('upload_preset',preset);fd.append('folder',folder);const res=await fetch('https://api.cloudinary.com/v1_1/'+encodeURIComponent(cloud)+'/video/upload',{method:'POST',body:fd});const data=await res.json();if(!res.ok)throw new Error(data.error?.message||'Cloudinary rechazó la carga.');return {url:data.secure_url,public_id:data.public_id,duration:data.duration||0};}
+async function uploadCloudinary(file,folder,statusId){
+ const cloud=state.cloud.name,preset=state.cloud.preset;
+ if(!cloud||!preset)throw new Error('Configura Cloud name y Upload preset unsigned en Administración > Vídeos / Cloudinary.');
+ if(!file)throw new Error('Selecciona un vídeo.');
+ const fd=new FormData();
+ fd.append('file',file);
+ fd.append('upload_preset',preset);
+ fd.append('folder',folder);
+ const endpoint='https://api.cloudinary.com/v1_1/'+encodeURIComponent(cloud)+'/video/upload';
+ msg(statusId,'Preparando vídeo ('+(file.size/1048576).toFixed(1)+' MB)…');
+ return await new Promise((resolve,reject)=>{
+  const xhr=new XMLHttpRequest();
+  xhr.open('POST',endpoint,true);
+  xhr.upload.onprogress=e=>{
+   if(e.lengthComputable){
+    const pct=Math.round(e.loaded/e.total*100);
+    msg(statusId,'Subiendo vídeo: '+pct+'% ('+(e.loaded/1048576).toFixed(1)+' / '+(e.total/1048576).toFixed(1)+' MB)');
+   }else msg(statusId,'Subiendo vídeo a Cloudinary…');
+  };
+  xhr.onload=()=>{
+   let data={};
+   try{data=JSON.parse(xhr.responseText||'{}');}catch(_){}
+   if(xhr.status>=200&&xhr.status<300&&data.secure_url){
+    msg(statusId,'Vídeo subido. Guardando…');
+    resolve({url:data.secure_url,public_id:data.public_id,duration:data.duration||0});
+   }else{
+    const detail=data.error&&data.error.message?data.error.message:'Cloudinary respondió HTTP '+xhr.status+'.';
+    reject(new Error(detail));
+   }
+  };
+  xhr.onerror=()=>reject(new Error('Se interrumpió la conexión durante la subida. Comprueba tu internet e inténtalo otra vez; mantén esta pantalla abierta.'));
+  xhr.onabort=()=>reject(new Error('La subida fue cancelada antes de terminar.'));
+  xhr.ontimeout=()=>reject(new Error('La conexión tardó demasiado. Intenta de nuevo con una conexión estable.'));
+  xhr.send(fd);
+ });
+}
 $('episodeForm').onsubmit=async e=>{e.preventDefault();if(!adminOnly())return;const btn=$('saveEpisode');btn.disabled=true;try{let url=$('episodeUrl').value.trim(),public_id=null,duration=Number($('episodeDuration').value)||0;const file=$('episodeFile').files[0];if(file){const up=await uploadCloudinary(file,'mi-anime/series/'+state.selected.id+'/temporadas/'+$('episodeSeasonSelect').selectedOptions[0].text,'episodeUploadStatus');url=up.url;public_id=up.public_id;duration=duration||up.duration;}if(!url)throw new Error('Pega un enlace de vídeo o selecciona un archivo.');const row={series_id:String(state.selected.id),season_id:$('episodeSeasonSelect').value,episode_number:Number($('episodeNumber').value),title:$('episodeName').value.trim(),description:$('episodeDescription').value.trim(),source_url:url,source_type:isDrive(url)?'google_drive':cloudVideo(url)?'cloudinary':'direct',cloudinary_public_id:public_id,subtitle_url:$('episodeSubtitle').value.trim()||null,duration_seconds:duration};const episodeId=$('episodeId').value;const result=episodeId?await supabase.from('anime_episodes').update(row).eq('id',episodeId):await supabase.from('anime_episodes').insert(row);if(result.error)throw result.error;modal('episodeFormModal',false);await loadData();await openDetails(state.selected.id);}catch(err){msg('episodeUploadStatus',err.message);alert(err.message);}finally{btn.disabled=false;}};
 function editEpisode(ep){$('episodeForm').reset();$('episodeId').value=ep.id;$('episodeSeasonSelect').innerHTML=state.seasons.filter(s=>String(s.series_id)===String(state.selected.id)).map(s=>'<option value="'+s.id+'">'+esc(s.name||'Temporada '+s.season_number)+'</option>').join('');$('episodeSeasonSelect').value=ep.season_id;$('episodeNumber').value=ep.episode_number;$('episodeName').value=ep.title;$('episodeDescription').value=ep.description||'';$('episodeUrl').value=ep.source_url||'';$('episodeSubtitle').value=ep.subtitle_url||'';$('episodeDuration').value=ep.duration_seconds||'';modal('episodeFormModal');}
 function editCurrentSeason(){const s=seasonById(state.selectedSeason);if(!s)return;$('seasonId').value=s.id;$('seasonName').value=s.name||'';$('seasonNumber').value=s.season_number;$('seasonDescription').value=s.description||'';modal('seasonFormModal');}
