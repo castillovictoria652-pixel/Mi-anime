@@ -1,0 +1,9 @@
+/_legacy_pages_functions/
+/cloudflare/
+/database/
+/*.zip
+/README.md
+/LEEME.txt
+/*.sql
+/wrangler.jsonc
+/.assetsignore
