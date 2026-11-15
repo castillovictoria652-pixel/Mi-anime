@@ -26,7 +26,7 @@ export default {
       if (!/^[a-zA-Z0-9_-]{8,120}$/.test(code)) return json({ error: "El código del enlace pCloud no es válido." }, 400);
 
       try {
-        const apiUrl = new URL("https://api.pcloud.com/getpubvideolinks");
+        const apiUrl = new URL("https://api.pcloud.com/getpublinkdownload");
         apiUrl.searchParams.set("code", code);
         const apiResponse = await fetch(apiUrl.toString(), {
           headers: { "Referer": "https://my.pcloud.com/", "Origin": "https://my.pcloud.com" }
@@ -36,13 +36,13 @@ export default {
           return json({ error: payload.error || "pCloud no pudo generar el enlace de reproducción.", pcloud_code: payload.result ?? null }, 502);
         }
 
-        const variants = Array.isArray(payload.variants) ? payload.variants : [];
-        if (!variants.length) return json({ error: "pCloud no encontró versiones reproducibles para este archivo." }, 404);
-        const variant = variants.slice().sort((a, b) => Number(b.width || 0) - Number(a.width || 0))[0];
-        const host = Array.isArray(variant.hosts) ? variant.hosts[0] : "";
-        if (!host || !variant.path) return json({ error: "pCloud devolvió un enlace incompleto." }, 502);
+        const hosts = Array.isArray(payload.hosts) ? payload.hosts : [];
+        const host = hosts[0] || "";
+        if (!host || !payload.path) return json({ error: "pCloud devolvió un enlace de descarga incompleto." }, 502);
 
-        const streamUrl = "https://" + host + variant.path;
+        // getpublinkdownload genera un enlace al archivo original MP4, sin depender
+        // de las variantes transcodificadas de getpubvideolinks.
+        const streamUrl = "https://" + host + payload.path;
         const upstreamHeaders = new Headers();
         const range = request.headers.get("Range");
         if (range) upstreamHeaders.set("Range", range);
