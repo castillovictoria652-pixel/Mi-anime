@@ -43,7 +43,7 @@ declare
   s_num integer;
   e_num integer;
   s_id uuid;
-  v_url text;
+  v_url text;\n  v_storage text;
 begin
   for parent_row in
     select id::text as parent_id, episodes
@@ -119,7 +119,7 @@ create table if not exists public.anime_episodes(
  created_at timestamptz not null default now(),
  unique(season_id,episode_number)
 );
-create index if not exists anime_seasons_series_idx on public.anime_seasons(series_id,season_number);
+alter table public.anime_episodes add column if not exists storage_path text;\nalter table public.anime_episodes alter column source_url set default '';\ncreate index if not exists anime_seasons_series_idx on public.anime_seasons(series_id,season_number);
 create index if not exists anime_episodes_series_idx on public.anime_episodes(series_id);
 create index if not exists anime_episodes_season_idx on public.anime_episodes(season_id,episode_number);
 
