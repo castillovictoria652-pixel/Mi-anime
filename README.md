@@ -1,21 +1,29 @@
-# Mi Anime
+# Mi Anime · Aplicación de streaming
 
-Aplicación web de biblioteca de anime con autenticación Supabase, catálogo de series y películas, episodios, reproducción y almacenamiento privado.
-
-## Estructura
-- `index.html`: estructura de la aplicación.
-- `css/`: estilos base, tema visual, adaptación responsive y reproductor.
-- `js/app.js`: autenticación, Supabase, catálogo, administración y reproducción.
-- `supabase.sql`: tablas, políticas RLS y bucket.
+Web app responsive con Supabase Auth y base de datos, temporadas y episodios relacionales, Cloudinary para alojar vídeos, enlaces MP4/HLS/Google Drive y reproductor con progreso.
 
 ## Publicación
-La raíz del repositorio debe ser el directorio de publicación en Cloudflare Pages/Workers Static Assets. Mantén HTTPS y sirve `index.html` como página de entrada.
+Cloudflare Pages: conectar este repositorio, rama `main`, directorio raíz `/`, comando de build vacío, directorio de salida `/`. El archivo de entrada es `index.html`.
 
-## Administrador
-La app identifica como administradora la cuenta `castillovictoria652@gmail.com`. Las operaciones de escritura también están protegidas por RLS en Supabase; la visibilidad del botón no sustituye las políticas del servidor.
+## Base de datos (paso obligatorio)
+Ejecuta una vez `database/migration-v2.sql` en Supabase > SQL Editor. La migración conserva `public.series`, sincroniza `name` y `titulo` para corregir el error de columna obligatoria, crea tablas de temporadas, episodios, perfiles, lista e historial, y activa RLS.
+No se puede completar este paso desde el conector conectado en esta sesión porque Supabase devolvió un error de permisos al intentar consultar el proyecto. No borres la tabla existente ni ejecutes un DROP.
 
-No publiques claves secretas ni service_role. La clave publishable/anon puede estar en el navegador.
+## Cloudinary
+Entra con la cuenta administradora, abre Administración > Vídeos / Cloudinary y configura:
+- Cloud name
+- Upload preset unsigned (creado en Cloudinary con permiso de carga unsigned)
+No uses API Secret en el navegador. Los archivos subidos quedan en la carpeta `mi-anime`. También puedes pegar directamente URL de Cloudinary, MP4/HLS o Google Drive.
 
-## Activar o reparar el administrador
+## Cuenta administradora
+El panel reconoce el correo `castillovictoria652@gmail.com`. El permiso real de escritura se valida en RLS con el JWT; el botón de administración no sustituye las políticas SQL. La cuenta debe existir en Supabase Auth.
 
-Si el panel no aparece al iniciar sesión con `castillovictoria652@gmail.com`, confirma que esa cuenta fue creada en Supabase Auth y ejecuta `database/supabase-admin.sql` en el SQL Editor del mismo proyecto configurado en `js/app.js`. Después cierra sesión y vuelve a entrar. El script limita las escrituras a ese correo mediante RLS y no cambia contraseñas ni borra contenido.
+## Funciones incluidas
+1. Registro de usuario; 2. inicio/cierre de sesión; 3. recuperación de contraseña; 4. perfiles; 5. avatar; 6. búsqueda; 7. filtro por género; 8. orden A-Z/recientes/calificación; 9. catálogo de series; 10. catálogo de películas; 11. ficha de contenido; 12. lista personal; 13. temporadas; 14. episodios numerados; 15. carga Cloudinary; 16. enlaces MP4; 17. HLS; 18. Google Drive preview; 19. reproductor integrado; 20. subtítulos WebVTT; 21. velocidad; 22. calidad HLS cuando la fuente la ofrece; 23. pantalla completa; 24. progreso/seguir viendo; 25. reproducción automática del siguiente episodio; 26. panel admin/estadísticas; 27. CRUD de títulos, temporadas y episodios; 28. listado de perfiles; 29. sincronización de datos con Supabase.
+
+## Límites conocidos
+- Los permisos y la migración deben ejecutarse en el proyecto Supabase correcto.
+- Cloudinary requiere el Cloud name y Upload preset del propietario.
+- Google Drive debe tener permiso “Cualquier persona con el enlace”.
+- La lista de usuarios muestra perfiles de la aplicación, no permite modificar contraseñas ni elevar roles de Auth.
+- El navegador puede reproducir MP4 y HLS compatible; la reproducción de Drive se realiza en iframe y depende de los permisos del archivo.
