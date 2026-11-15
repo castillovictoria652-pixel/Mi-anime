@@ -58,6 +58,13 @@ input,textarea,select{border-radius:12px}
 .episode{border-bottom-color:#ffffff24}
 @media(max-width:700px){main{padding-top:24px}.hero{min-height:340px;padding:30px 22px}.hero h1{font-size:39px;letter-spacing:-1.7px}.hero:before{font-size:48px;top:10%;right:-20%}.grid{gap:15px}.poster{height:clamp(195px,62vw,280px)}.tile{border-radius:15px}.tilebody{padding:12px}.tile h3{font-size:13px}}
 
+
+/* Reproductor cinematográfico estilo streaming */
+.player-modal{z-index:30;padding:clamp(10px,3vw,34px);display:none;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,#1c1018ee,#020207f5 75%)}
+.player-modal.open{display:flex}.player-shell{width:min(1180px,100%);margin:auto;background:linear-gradient(145deg,#17131b,#08090e 70%);border:1px solid #ffffff22;border-radius:18px;overflow:hidden;box-shadow:0 35px 120px #000e,0 0 70px #e5091420}
+.player-top{display:flex;justify-content:space-between;align-items:center;padding:16px 22px;background:linear-gradient(90deg,#1b1119,#0c0d13);border-bottom:1px solid #ffffff14}.player-top h2{margin:4px 0 0;font-size:clamp(17px,2.5vw,25px);letter-spacing:-.5px}.player-kicker{font-size:9px;letter-spacing:2.5px;font-weight:900;color:#ff626d}.player-close{width:42px;height:42px;padding:0;border-radius:50%;background:#ffffff16;border:1px solid #ffffff2c;box-shadow:none;font-size:18px}
+.player-stage{position:relative;background:#000;aspect-ratio:16/9;max-height:72vh;display:flex;align-items:center;justify-content:center;overflow:hidden}.player-stage video,.player-stage iframe{width:100%;height:100%;max-height:none;aspect-ratio:16/9;object-fit:contain;border:0;border-radius:0;background:#000}.player-stage iframe{position:absolute;inset:0}.player-stage video{position:absolute;inset:0}.player-controls{position:absolute;left:0;right:0;bottom:0;padding:45px 22px 15px;background:linear-gradient(transparent,#000e 42%,#000f);opacity:0;transition:opacity .2s;z-index:3}.player-stage:hover .player-controls,.player-stage:focus-within .player-controls,.player-controls:has(input:focus){opacity:1}.seek-row{display:flex;align-items:center;gap:12px;font-size:11px;font-variant-numeric:tabular-nums;text-shadow:0 1px 3px #000}.seek-row input{flex:1;min-width:0;height:5px;padding:0;accent-color:#f31326;cursor:pointer;background:#ffffff55;border:0;border-radius:9px}.control-row,.control-group{display:flex;align-items:center;gap:9px}.control-row{justify-content:space-between;margin-top:12px}.control-btn{min-width:38px;height:36px;padding:0 9px;border-radius:8px;background:#ffffff13;border:1px solid #ffffff22;box-shadow:none;color:#fff;font-size:13px}.control-btn:hover,.player-close:hover{background:#e50914;border-color:#ff4a58;transform:none}.volume-bar{width:82px;height:4px;padding:0;accent-color:#fff;border:0;background:#ffffff55}.speed-select{width:auto;padding:7px 8px;background:#171717;border:1px solid #ffffff30;border-radius:8px;font-size:12px}.big-play{position:absolute;z-index:2;left:50%;top:50%;transform:translate(-50%,-50%);width:68px;height:68px;border-radius:50%;padding:0;background:#e50914e8;border:2px solid #ffffffb0;box-shadow:0 0 0 9px #ffffff20,0 8px 35px #000b;font-size:23px;opacity:0;transition:opacity .2s}.player-stage.paused .big-play{opacity:1}.player-stage.paused .player-controls{opacity:1}.big-play:hover{transform:translate(-50%,-50%) scale(1.07)}.player-hint{margin:0;padding:12px 20px;color:#a7a0ad;font-size:11px;background:#0d0e14}
+@media(max-width:600px){.player-modal{padding:0;align-items:center}.player-shell{border-radius:0;width:100%;border-left:0;border-right:0}.player-top{padding:12px 14px}.player-stage{aspect-ratio:16/9;max-height:68vh}.player-controls{padding:34px 10px 9px;opacity:1}.control-row,.control-group{gap:5px}.control-btn{min-width:31px;height:32px;padding:0 6px;font-size:11px}.volume-bar{width:48px}.seek-row{gap:7px;font-size:10px}.big-play{width:54px;height:54px}.player-hint{padding:9px 13px}}
 </style>
 </head>
 <body>
@@ -78,7 +85,7 @@ input,textarea,select{border-radius:12px}
 <div class="modal" id="movieModal"><div class="dialog"><div class="row"><h2 class="grow">Añadir película</h2><button class="secondary" data-close="movieModal">Cerrar</button></div><form id="movieForm"><div class="field"><label>Título</label><input id="movieName" required maxlength="120"></div><div class="field"><label>Descripción</label><textarea id="movieDesc" rows="3" maxlength="500"></textarea></div><div class="field"><label>URL de portada (opcional)</label><input id="moviePoster" type="url" placeholder="https://..."></div><div class="field"><label>URL de banner (opcional)</label><input id="movieBanner" type="url" placeholder="https://..."></div><div class="row"><div class="field grow"><label>Año</label><input id="movieYear" type="number" min="1900" max="2100"></div><div class="field grow"><label>Clasificación</label><input id="movieRating" value="16"></div></div><div class="field"><label>Géneros separados por coma</label><input id="movieGenres" placeholder="Drama, Acción"></div><div class="field"><label>Enlace de vídeo (MP4/HLS) o subir archivo</label><input id="movieUrl" type="url" placeholder="https://..."></div><div class="field"><label>Subir archivo de película a la nube</label><input id="movieFile" type="file" accept="video/*"></div><p id="movieUploadStatus" class="notice"></p><button id="saveMovie" type="submit">Guardar película en la nube</button></form></div></div>
 <div class="modal" id="detailModal"><div class="dialog"><div class="row"><h2 id="detailTitle" class="grow"></h2><button class="secondary" data-close="detailModal">Cerrar</button></div><p id="detailDesc" class="muted"></p><div class="row"><button id="addEpisode">＋ Añadir episodio</button><button id="deleteSeries" class="danger">Eliminar serie</button></div><div id="episodeList"></div></div></div>
 <div class="modal" id="episodeModal"><div class="dialog"><div class="row"><h2 class="grow">Añadir episodio</h2><button class="secondary" data-close="episodeModal">Cerrar</button></div><form id="episodeForm"><div class="field"><label>Título</label><input id="episodeName" required maxlength="120"></div><div class="field"><label>Temporada</label><input id="episodeSeason" type="number" min="1" value="1" required></div><div class="field"><label>Número de episodio</label><input id="episodeNumber" type="number" min="1" value="1" required></div><div class="field"><label>Enlace de vídeo (MP4/HLS)</label><input id="episodeUrl" type="url" placeholder="https://..."></div><div class="field"><label>O subir vídeo desde este dispositivo</label><input id="episodeFile" type="file" accept="video/mp4,video/webm,video/ogg,video/quicktime"></div><p id="uploadStatus" class="notice"></p><button id="saveEpisode" type="submit">Guardar episodio</button></form></div></div>
-<div class="modal" id="playerModal"><div class="dialog"><div class="row"><h2 id="playerTitle" class="grow"></h2><button class="secondary" data-close="playerModal">Cerrar</button></div><video id="player" controls playsinline preload="metadata"></video><iframe id="playerFrame" class="hidden" title="Reproductor externo" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen style="width:100%;aspect-ratio:16/9;border:0;border-radius:12px;background:#000"></iframe><p class="notice">Solo reproduce formatos compatibles con el navegador, como MP4; HLS puede requerir soporte adicional.</p></div></div>
+<div class="modal player-modal" id="playerModal"><div class="player-shell"><div class="player-top"><div><span class="player-kicker">MI ANIME ORIGINAL</span><h2 id="playerTitle">Reproduciendo</h2></div><button class="player-close" type="button" data-close="playerModal" aria-label="Cerrar reproductor">✕</button></div><div class="player-stage"><video id="player" playsinline preload="metadata"></video><iframe id="playerFrame" class="hidden" title="Reproductor externo" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe><button id="bigPlay" class="big-play" type="button" aria-label="Reproducir">▶</button><div class="player-controls"><div class="seek-row"><span id="currentTime">0:00</span><input id="seekBar" type="range" min="0" max="1000" value="0" aria-label="Progreso del vídeo"><span id="totalTime">0:00</span></div><div class="control-row"><div class="control-group"><button id="playToggle" class="control-btn" type="button" aria-label="Reproducir">▶</button><button id="backTen" class="control-btn" type="button" aria-label="Retroceder 10 segundos">↶ 10</button><button id="forwardTen" class="control-btn" type="button" aria-label="Avanzar 10 segundos">10 ↷</button><button id="muteToggle" class="control-btn" type="button" aria-label="Silenciar">🔊</button><input id="volumeBar" class="volume-bar" type="range" min="0" max="1" step=".05" value=".9" aria-label="Volumen"></div><div class="control-group"><select id="speedSelect" class="speed-select" aria-label="Velocidad"><option value=".75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="1.75">1.75×</option><option value="2">2×</option></select><button id="captionsToggle" class="control-btn" type="button" aria-label="Subtítulos">CC</button><button id="fullscreenToggle" class="control-btn" type="button" aria-label="Pantalla completa">⛶</button></div></div></div></div><p class="player-hint">MP4 y formatos compatibles con tu navegador. Usa la barra para avanzar y los botones para saltar 10 segundos.</p></div></div>
 <script type="module">
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 
@@ -164,26 +171,46 @@ function drivePreview(url) {
   const m = String(url || '').match(/drive\.google\.com\/file\/d\/([^/]+)/i);
   return m ? `https://drive.google.com/file/d/${m[1]}/preview` : '';
 }
-function stopPlayer() {
-  const video = $('player'), frame = $('playerFrame');
-  video.pause(); video.removeAttribute('src'); video.load();
-  frame.src = 'about:blank'; video.classList.remove('hidden'); frame.classList.add('hidden');
+function formatTime(seconds) {
+  if (!Number.isFinite(seconds)) return '0:00';
+  const h=Math.floor(seconds/3600),m=Math.floor(seconds%3600/60),sec=Math.floor(seconds%60);
+  return h ? `${h}:${String(m).padStart(2,'0')}:${String(sec).padStart(2,'0')}` : `${m}:${String(sec).padStart(2,'0')}`;
 }
-async function playSource(title, source) {
-  $('playerTitle').textContent = title || 'Reproduciendo';
-  const url = String(source || '').trim();
-  if (!url) { alert('Este contenido todavía no tiene un enlace de reproducción.'); return; }
+function updatePlayerUI() {
+  const v=$('player'), stage=document.querySelector('.player-stage');
+  const duration=v.duration||0, current=v.currentTime||0;
+  $('currentTime').textContent=formatTime(current); $('totalTime').textContent=formatTime(duration);
+  $('seekBar').value=duration?Math.round(current/duration*1000):0;
+  const paused=v.paused; stage.classList.toggle('paused',paused);
+  $('playToggle').textContent=paused?'▶':'Ⅱ'; $('bigPlay').textContent=paused?'▶':'Ⅱ';
+  $('playToggle').setAttribute('aria-label',paused?'Reproducir':'Pausar');
+  $('muteToggle').textContent=(v.muted||v.volume===0)?'🔇':'🔊';
+}
+function togglePlayback() { const v=$('player'); if(v.paused) v.play().catch(()=>{}); else v.pause(); updatePlayerUI(); }
+function stopPlayer() {
+  const video=$('player'),frame=$('playerFrame');
+  video.pause(); video.removeAttribute('src'); video.querySelectorAll('track').forEach(t=>t.remove()); video.load();
+  frame.src='about:blank'; video.classList.remove('hidden'); frame.classList.add('hidden');
+  document.querySelector('.player-stage').classList.add('paused');
+}
+async function playSource(title, source, subtitleUrl='') {
+  $('playerTitle').textContent=title||'Reproduciendo';
+  const url=String(source||'').trim();
+  if(!url){alert('Este contenido todavía no tiene un enlace de reproducción.');return;}
   stopPlayer();
-  const drive = drivePreview(url);
-  if (drive || /youtube\.com|youtu\.be|vimeo\.com/i.test(url)) {
-    $('player').classList.add('hidden'); $('playerFrame').classList.remove('hidden');
-    $('playerFrame').src = drive || url;
-  } else {
-    $('player').classList.remove('hidden'); $('playerFrame').classList.add('hidden');
-    $('player').src = url;
-    try { await $('player').play(); } catch (_) {}
+  const drive=drivePreview(url);
+  if(drive||/youtube\.com|youtu\.be|vimeo\.com/i.test(url)){
+    $('player').classList.add('hidden');$('playerFrame').classList.remove('hidden');
+    $('playerFrame').src=drive||url;
+    document.querySelector('.player-controls').classList.add('hidden');$('bigPlay').classList.add('hidden');
+  }else{
+    $('player').classList.remove('hidden');$('playerFrame').classList.add('hidden');
+    document.querySelector('.player-controls').classList.remove('hidden');$('bigPlay').classList.remove('hidden');
+    if(subtitleUrl){const track=document.createElement('track');track.kind='subtitles';track.label='Español';track.srclang='es';track.src=subtitleUrl;track.default=true;$('player').append(track);}
+    $('player').src=url;$('player').volume=Number($('volumeBar').value);$('player').playbackRate=Number($('speedSelect').value);
+    try{await $('player').play();}catch(_){updatePlayerUI();}
   }
-  modal('playerModal');
+  modal('playerModal');updatePlayerUI();
 }
 async function uploadVideo(file, folder) {
   if (!file || !file.type.startsWith('video/')) throw new Error('Selecciona un archivo de vídeo válido.');
@@ -278,7 +305,7 @@ function render() {
     const b = document.createElement('button');
     b.textContent = s.kind === 'movie' ? 'Reproducir película' : 'Ver temporadas y episodios';
     b.onclick = () => s.kind === 'movie' ? playSource(s.name, s.movie_source ||
-      s.episodes[0]?.play_url) : openDetails(s.id);
+      s.episodes[0]?.play_url, s.subtitle_url || '') : openDetails(s.id);
     body.append(h, p, b); card.append(poster, body); $('catalog').append(card);
   }
 }
@@ -350,7 +377,7 @@ function openDetails(id) {
     const title = document.createElement('b'); title.textContent = `T${ep.season} · E${ep.number} — ${ep.name}`;
     const sub = document.createElement('small'); sub.textContent = ep.play_url ? 'Disponible para reproducir' : 'Sin enlace de vídeo';
     info.append(title, sub); row.append(info);
-    if (ep.play_url) { const play = document.createElement('button'); play.textContent = 'Reproducir'; play.onclick = () => playSource(ep.name, ep.play_url); row.append(play); }
+    if (ep.play_url) { const play = document.createElement('button'); play.textContent = 'Reproducir'; play.onclick = () => playSource(ep.name, ep.play_url, ep.subtitle_url || ''); row.append(play); }
     if (isAdmin) { const del = document.createElement('button'); del.className='danger'; del.textContent='Eliminar'; del.onclick=()=>deleteEpisode(ep.id); row.append(del); }
     $('episodeList').append(row);
   }
@@ -399,6 +426,19 @@ $('episodeForm').onsubmit = async e => {
   } catch (err) { console.error(err); $('uploadStatus').textContent = err.message || 'No se pudo guardar el episodio.'; }
   finally { btn.disabled = false; }
 };
+const player=$('player');
+player.addEventListener('timeupdate',updatePlayerUI);player.addEventListener('loadedmetadata',updatePlayerUI);
+player.addEventListener('play',updatePlayerUI);player.addEventListener('pause',updatePlayerUI);player.addEventListener('ended',updatePlayerUI);
+$('playToggle').onclick=togglePlayback;$('bigPlay').onclick=togglePlayback;
+$('backTen').onclick=()=>{player.currentTime=Math.max(0,player.currentTime-10);};
+$('forwardTen').onclick=()=>{player.currentTime=Math.min(player.duration||Infinity,player.currentTime+10);};
+$('seekBar').oninput=()=>{if(player.duration)player.currentTime=Number($('seekBar').value)/1000*player.duration;};
+$('volumeBar').oninput=()=>{player.volume=Number($('volumeBar').value);player.muted=player.volume===0;updatePlayerUI();};
+$('muteToggle').onclick=()=>{player.muted=!player.muted;updatePlayerUI();};
+$('speedSelect').onchange=()=>{player.playbackRate=Number($('speedSelect').value);};
+$('captionsToggle').onclick=()=>{const tracks=player.textTracks;if(!tracks.length){$('captionsToggle').title='Este vídeo no tiene subtítulos cargados';return;}const enabled=[...tracks].some(t=>t.mode==='showing');[...tracks].forEach(t=>t.mode=enabled?'disabled':'showing');$('captionsToggle').classList.toggle('active',!enabled);};
+$('fullscreenToggle').onclick=()=>{const stage=document.querySelector('.player-stage');if(document.fullscreenElement)document.exitFullscreen?.();else stage.requestFullscreen?.();};
+document.addEventListener('keydown',e=>{if(!$('playerModal').classList.contains('open')||$('player').classList.contains('hidden'))return;if(['INPUT','SELECT','TEXTAREA'].includes(document.activeElement?.tagName))return;if(e.code==='Space'){e.preventDefault();togglePlayback();}else if(e.code==='ArrowLeft')player.currentTime=Math.max(0,player.currentTime-10);else if(e.code==='ArrowRight')player.currentTime=Math.min(player.duration||Infinity,player.currentTime+10);else if(e.code==='ArrowUp')player.volume=Math.min(1,player.volume+.05);else if(e.code==='ArrowDown')player.volume=Math.max(0,player.volume-.05);});
 $('playerModal').addEventListener('click', e => { if (e.target === $('playerModal')) { stopPlayer(); modal('playerModal', false); } });
 document.querySelector('[data-close="playerModal"]').onclick = () => { stopPlayer(); modal('playerModal', false); };
 $('logout').onclick = async () => {
