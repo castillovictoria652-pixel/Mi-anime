@@ -1,36 +1,38 @@
 MI ANIME · GUÍA DE PUBLICACIÓN
 
-ESTRUCTURA DEL PROYECTO
-- index.html: estructura de la aplicación.
-- css/style.css: estilos base.
-- css/netflix.css: tema oscuro y diseño tipo streaming.
-- css/responsive.css: adaptación a móviles y tabletas.
-- css/player.css: estilos del reproductor y episodios.
-- js/app.js: inicio de sesión, Supabase, catálogo, episodios y administración.
-- supabase.sql: tablas, políticas y bucket inicial.
-- database/supabase-admin.sql: reparación de permisos del administrador.
+ESTRUCTURA
+- index.html: aplicación y vistas.
+- css/: estilos base, Netflix, móvil y reproductor.
+- js/app.js: autenticación, catálogo, temporadas, episodios, Cloudinary y reproducción.
+- database/migration-v2.sql: migración de base de datos (obligatoria).
+- README.md: funciones y detalles técnicos.
 
-PUBLICACIÓN EN CLOUDFLARE
-1. Mantén todos los archivos y carpetas en la raíz del proyecto.
-2. Cloudflare debe publicar la raíz del repositorio y servir index.html como entrada.
-3. No subas únicamente index.html: también se necesitan las carpetas css y js.
-4. Espera a que termine el despliegue automático y abre la URL HTTPS.
+PASO 1 · BASE DE DATOS
+1. Abre el proyecto Supabase que usa la aplicación: bwtpanqpjioneorjsnxw.
+2. Entra en SQL Editor > New query.
+3. Abre database/migration-v2.sql en GitHub, copia el contenido completo y pégalo en SQL Editor.
+4. Pulsa Run y espera a que termine sin errores.
+La migración conserva public.series y los episodios JSON existentes, sincroniza los campos name/titulo, crea tablas relacionales de temporadas/episodios, perfiles, lista e historial y aplica RLS. No ejecutes DROP TABLE.
 
-SUPABASE
-La aplicación utiliza Supabase Auth y la tabla public.series. Las operaciones de escritura están protegidas por Row Level Security (RLS). La clave publishable del navegador no es una clave secreta. Nunca publiques una service_role o secret key.
+PASO 2 · CLOUDINARY
+1. Entra a Administración > Vídeos / Cloudinary.
+2. Escribe el Cloud name de tu cuenta.
+3. Escribe el Upload preset unsigned (debes crearlo en Cloudinary con carga unsigned).
+4. Pulsa Guardar configuración.
+No introduzcas API Secret en la web. El Cloud name y el preset son los únicos datos necesarios para cargas directas desde el navegador.
 
-ADMINISTRADOR
-El correo administrador configurado es castillovictoria652@gmail.com (Eris).
-- La cuenta debe existir en Supabase Auth y haber confirmado el correo si la confirmación está habilitada.
-- Si el panel de administración no aparece, inicia sesión con ese correo exacto.
-- Si puedes entrar pero no puedes guardar contenido, abre Supabase SQL Editor en el mismo proyecto configurado en js/app.js y ejecuta database/supabase-admin.sql.
-- Después cierra sesión y vuelve a entrar para renovar la sesión.
-- El script no cambia contraseñas ni elimina series o películas. Las escrituras siguen limitadas a ese correo por RLS.
+PASO 3 · ADMINISTRADOR
+Inicia sesión con castillovictoria652@gmail.com. El correo se reconoce en la interfaz y las políticas RLS de la migración protegen las escrituras. La cuenta debe existir y estar confirmada en Supabase Auth.
 
-CONTENIDO Y VÍDEOS
-- El catálogo guarda series y películas en public.series.
-- Los episodios se guardan en el campo episodes.
-- Los vídeos subidos usan el bucket privado mi-anime y enlaces firmados temporales.
-- El límite de carga depende de la configuración y el plan de Supabase.
+PASO 4 · CLOUDFLARE
+Conecta el repositorio castillovictoria652-pixel/Mi-anime, rama main, raíz / como directorio de publicación y index.html como entrada. Si Cloudflare ya está conectado a main, espera a que termine el despliegue automático. El despliegue no se puede confirmar desde GitHub solamente.
 
-Si el sitio ya está publicado y no ves los cambios, revisa que Cloudflare esté conectado a la rama main y espera el nuevo despliegue.
+VÍDEOS
+- Cloudinary: carga desde el panel con el Cloud name y preset unsigned.
+- MP4 / HLS: pega el enlace directo en el formulario.
+- Google Drive: pega el enlace compartido; debe tener permiso “Cualquier persona con el enlace”.
+- Los subtítulos se añaden mediante un enlace WebVTT (.vtt).
+- Calidad HLS aparece cuando la lista de variantes es proporcionada por el servidor.
+
+IMPORTANTE
+La conexión de Supabase en esta sesión no permitió ejecutar la migración ni consultar el esquema (permiso denegado por el conector). Por eso debes ejecutar el SQL una sola vez y comprobar que finaliza correctamente. Cloudinary también necesita tu Cloud name y Upload preset. No se inventaron ni se guardaron claves secretas.
