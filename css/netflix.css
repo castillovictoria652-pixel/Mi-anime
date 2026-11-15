@@ -28,3 +28,5 @@ button:hover{filter:brightness(1.16)}button.secondary{background:rgba(109,109,11
 .login{background:#141414;border:1px solid #333;border-radius:7px;box-shadow:0 20px 80px #000}
 .hidden{display:none!important}.mobile-menu{display:none;align-items:center}
 footer{padding:2rem 4.2%;color:#777;font-size:.8rem}
+
+#catalog.grid{display:block;max-width:none;margin:0;padding:0}.content-row{padding:1.15rem 4.2% .7rem}.content-row .muted{margin-top:0}.row-track::-webkit-scrollbar{height:6px}.row-track::-webkit-scrollbar-thumb{background:#444;border-radius:8px}.hero-actions button:disabled{opacity:.45;cursor:not-allowed}.topbar .status{color:#ddd}.login{color:#fff}.login .brand{margin-bottom:1rem}.login input{margin-top:3px}.nav-links a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #fff;outline-offset:3px}
