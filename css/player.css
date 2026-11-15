@@ -26,3 +26,13 @@
  .player-stage>.player-tools label{font-size:10px!important}
  .player-stage>.player-tools select{max-width:76px!important;font-size:10px!important}
 }
+
+/* Fallback de pantalla completa para APKs WebView sin WebChromeClient fullscreen */
+.player-modal.fake-player-fullscreen{display:block!important;position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;max-width:none!important;max-height:none!important;padding:0!important;margin:0!important;overflow:hidden!important;z-index:2147483000!important;background:#000!important}
+.player-modal.fake-player-fullscreen .player-shell{position:relative!important;width:100vw!important;height:100vh!important;height:100dvh!important;max-width:none!important;margin:0!important;border:0!important;border-radius:0!important;display:flex!important;flex-direction:column!important;background:#000!important}
+.player-modal.fake-player-fullscreen .player-top{flex:0 0 46px!important;min-height:46px!important;padding:5px 12px!important;background:#090909!important}
+.player-modal.fake-player-fullscreen .player-stage{flex:1 1 auto!important;width:100vw!important;height:calc(100vh - 46px)!important;height:calc(100dvh - 46px)!important;min-height:0!important;max-height:none!important;aspect-ratio:auto!important;display:flex!important;align-items:center!important;justify-content:center!important}
+.player-modal.fake-player-fullscreen .player-stage>video,.player-modal.fake-player-fullscreen .player-stage>iframe{width:100%!important;height:100%!important;max-height:none!important;object-fit:contain!important}
+.player-modal.fake-player-fullscreen .player-stage>.player-tools{top:auto!important;bottom:0!important;padding:28px 7px 8px!important;background:linear-gradient(0deg,rgba(0,0,0,.94),rgba(0,0,0,.55) 70%,transparent)!important}
+.player-modal.fake-player-fullscreen #playerNotice{display:none!important}
+body.fake-player-open{overflow:hidden!important;overscroll-behavior:none!important}
