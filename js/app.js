@@ -19,7 +19,7 @@ const cloudVideo=u=>/res\.cloudinary\.com/.test(u||'');
 const videoUrl=u=>{if(!u)return '';if(isDrive(u))return driveEmbed(u);if(isMega(u))return megaEmbed(u);return u;};
 if(window.Plyr){state.plyr=new Plyr('#player',{controls:['play-large','play','progress','current-time','duration','mute','volume','captions','settings','pip'],settings:['captions'],tooltips:{controls:true,seek:true},hideControls:true,resetOnEnd:false});}
 function openModal(id){modal(id,true)}
-function closeAllPlayer(){if(state.hls){state.hls.destroy();state.hls=null;} state.plyr?.pause(); $('player').pause();$('player').removeAttribute('src');$('player').load();$('drivePlayer').src='';$('drivePlayer').classList.add('hidden');$('player').classList.remove('hidden');}
+function closeAllPlayer(){if(state.hls){state.hls.destroy();state.hls=null;} state.plyr?.pause(); $('player').pause();$('player').removeAttribute('src');$('player').load();const oldFrame=$('drivePlayer');if(oldFrame){const freshFrame=oldFrame.cloneNode(false);freshFrame.removeAttribute('src');freshFrame.classList.add('hidden');oldFrame.replaceWith(freshFrame);} $('player').classList.remove('hidden');}
 document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.close==='playerModal')closeAllPlayer();modal(b.dataset.close,false);}));
 document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',e=>{if(e.target===m){if(m.id==='playerModal')closeAllPlayer();modal(m.id,false);}}));
 function applyUser(user){state.user=user;state.admin=!!user&&String(user.email||'').toLowerCase()===ADMIN_EMAIL;$('adminOpen').classList.toggle('hidden',!state.admin);$('profileButton').textContent=(user?.email||'U').slice(0,1).toUpperCase();}
