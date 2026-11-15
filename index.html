@@ -4,6 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Mi Anime · Biblioteca</title>
+<link href="https://vjs.zencdn.net/8.23.4/video-js.css" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#08090d;--panel:#141720;--panel2:#1b2030;--muted:#a7adbd;--accent:#e50914;--accent2:#ff3945;--line:#303646;--gold:#f4c15d;--shadow:0 24px 70px #0009}
 *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:radial-gradient(ellipse at 15% -10%,#3a1018 0,transparent 34%),radial-gradient(ellipse at 100% 15%,#151c35 0,transparent 32%),var(--bg);color:#f7f7fa;font:15px Inter,system-ui,Segoe UI,Arial,sans-serif;min-height:100vh}
@@ -85,7 +86,7 @@ input,textarea,select{border-radius:12px}
 <div class="modal" id="movieModal"><div class="dialog"><div class="row"><h2 class="grow">Añadir película</h2><button class="secondary" data-close="movieModal">Cerrar</button></div><form id="movieForm"><div class="field"><label>Título</label><input id="movieName" required maxlength="120"></div><div class="field"><label>Descripción</label><textarea id="movieDesc" rows="3" maxlength="500"></textarea></div><div class="field"><label>URL de portada (opcional)</label><input id="moviePoster" type="url" placeholder="https://..."></div><div class="field"><label>URL de banner (opcional)</label><input id="movieBanner" type="url" placeholder="https://..."></div><div class="row"><div class="field grow"><label>Año</label><input id="movieYear" type="number" min="1900" max="2100"></div><div class="field grow"><label>Clasificación</label><input id="movieRating" value="16"></div></div><div class="field"><label>Géneros separados por coma</label><input id="movieGenres" placeholder="Drama, Acción"></div><div class="field"><label>Enlace de vídeo (MP4/HLS) o subir archivo</label><input id="movieUrl" type="url" placeholder="https://..."></div><div class="field"><label>Subir archivo de película a la nube</label><input id="movieFile" type="file" accept="video/*"></div><p id="movieUploadStatus" class="notice"></p><button id="saveMovie" type="submit">Guardar película en la nube</button></form></div></div>
 <div class="modal" id="detailModal"><div class="dialog"><div class="row"><h2 id="detailTitle" class="grow"></h2><button class="secondary" data-close="detailModal">Cerrar</button></div><p id="detailDesc" class="muted"></p><div class="row"><button id="addEpisode">＋ Añadir episodio</button><button id="deleteSeries" class="danger">Eliminar serie</button></div><div id="episodeList"></div></div></div>
 <div class="modal" id="episodeModal"><div class="dialog"><div class="row"><h2 class="grow">Añadir episodio</h2><button class="secondary" data-close="episodeModal">Cerrar</button></div><form id="episodeForm"><div class="field"><label>Título</label><input id="episodeName" required maxlength="120"></div><div class="field"><label>Temporada</label><input id="episodeSeason" type="number" min="1" value="1" required></div><div class="field"><label>Número de episodio</label><input id="episodeNumber" type="number" min="1" value="1" required></div><div class="field"><label>Enlace de vídeo (MP4/HLS)</label><input id="episodeUrl" type="url" placeholder="https://..."></div><div class="field"><label>O subir vídeo desde este dispositivo</label><input id="episodeFile" type="file" accept="video/mp4,video/webm,video/ogg,video/quicktime"></div><p id="uploadStatus" class="notice"></p><button id="saveEpisode" type="submit">Guardar episodio</button></form></div></div>
-<div class="modal player-modal" id="playerModal"><div class="player-shell"><div class="player-top"><div><span class="player-kicker">MI ANIME ORIGINAL</span><h2 id="playerTitle">Reproduciendo</h2></div><button class="player-close" type="button" data-close="playerModal" aria-label="Cerrar reproductor">✕</button></div><div class="player-stage"><video id="player" playsinline preload="metadata"></video><iframe id="playerFrame" class="hidden" title="Reproductor externo" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe><button id="bigPlay" class="big-play" type="button" aria-label="Reproducir">▶</button><div class="player-controls"><div class="seek-row"><span id="currentTime">0:00</span><input id="seekBar" type="range" min="0" max="1000" value="0" aria-label="Progreso del vídeo"><span id="totalTime">0:00</span></div><div class="control-row"><div class="control-group"><button id="playToggle" class="control-btn" type="button" aria-label="Reproducir">▶</button><button id="backTen" class="control-btn" type="button" aria-label="Retroceder 10 segundos">↶ 10</button><button id="forwardTen" class="control-btn" type="button" aria-label="Avanzar 10 segundos">10 ↷</button><button id="muteToggle" class="control-btn" type="button" aria-label="Silenciar">🔊</button><input id="volumeBar" class="volume-bar" type="range" min="0" max="1" step=".05" value=".9" aria-label="Volumen"></div><div class="control-group"><select id="speedSelect" class="speed-select" aria-label="Velocidad"><option value=".75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="1.75">1.75×</option><option value="2">2×</option></select><button id="captionsToggle" class="control-btn" type="button" aria-label="Subtítulos">CC</button><button id="fullscreenToggle" class="control-btn" type="button" aria-label="Pantalla completa">⛶</button></div></div></div></div><p class="player-hint">MP4 y formatos compatibles con tu navegador. Usa la barra para avanzar y los botones para saltar 10 segundos.</p></div></div>
+<div class="modal player-modal" id="playerModal"><div class="player-shell"><div class="player-top"><div><span class="player-kicker">MI ANIME ORIGINAL</span><h2 id="playerTitle">Reproduciendo</h2></div><button class="player-close" type="button" data-close="playerModal" aria-label="Cerrar reproductor">✕</button></div><div class="player-stage"><video id="player" class="video-js vjs-big-play-centered" controls playsinline preload="metadata"></video><iframe id="playerFrame" class="hidden" title="Reproductor externo" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe></div><p class="player-hint">MP4 y formatos compatibles con tu navegador. Usa la barra para avanzar y los botones para saltar 10 segundos.</p></div></div>
 <script type="module">
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 
@@ -171,27 +172,16 @@ function drivePreview(url) {
   const m = String(url || '').match(/drive\.google\.com\/file\/d\/([^/]+)/i);
   return m ? `https://drive.google.com/file/d/${m[1]}/preview` : '';
 }
-function formatTime(seconds) {
-  if (!Number.isFinite(seconds)) return '0:00';
-  const h=Math.floor(seconds/3600),m=Math.floor(seconds%3600/60),sec=Math.floor(seconds%60);
-  return h ? `${h}:${String(m).padStart(2,'0')}:${String(sec).padStart(2,'0')}` : `${m}:${String(sec).padStart(2,'0')}`;
-}
-function updatePlayerUI() {
-  const v=$('player'), stage=document.querySelector('.player-stage');
-  const duration=v.duration||0, current=v.currentTime||0;
-  $('currentTime').textContent=formatTime(current); $('totalTime').textContent=formatTime(duration);
-  $('seekBar').value=duration?Math.round(current/duration*1000):0;
-  const paused=v.paused; stage.classList.toggle('paused',paused);
-  $('playToggle').textContent=paused?'▶':'Ⅱ'; $('bigPlay').textContent=paused?'▶':'Ⅱ';
-  $('playToggle').setAttribute('aria-label',paused?'Reproducir':'Pausar');
-  $('muteToggle').textContent=(v.muted||v.volume===0)?'🔇':'🔊';
-}
-function togglePlayback() { const v=$('player'); if(v.paused) v.play().catch(()=>{}); else v.pause(); updatePlayerUI(); }
+const playerElement = $('player');
+const vjsPlayer = videojs(playerElement, {
+  controls: true, autoplay: false, preload: 'metadata', fluid: true, responsive: true,
+  playbackRates: [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2],
+  controlBar: { volumePanel: { inline: false }, pictureInPictureToggle: true }
+});
 function stopPlayer() {
-  const video=$('player'),frame=$('playerFrame');
-  video.pause(); video.removeAttribute('src'); video.querySelectorAll('track').forEach(t=>t.remove()); video.load();
-  frame.src='about:blank'; video.classList.remove('hidden'); frame.classList.add('hidden');
-  document.querySelector('.player-stage').classList.add('paused');
+  try { vjsPlayer.pause(); vjsPlayer.reset(); } catch (_) {}
+  $('playerFrame').src='about:blank';
+  playerElement.classList.remove('hidden'); $('playerFrame').classList.add('hidden');
 }
 async function playSource(title, source, subtitleUrl='') {
   $('playerTitle').textContent=title||'Reproduciendo';
@@ -200,17 +190,20 @@ async function playSource(title, source, subtitleUrl='') {
   stopPlayer();
   const drive=drivePreview(url);
   if(drive||/youtube\.com|youtu\.be|vimeo\.com/i.test(url)){
-    $('player').classList.add('hidden');$('playerFrame').classList.remove('hidden');
+    playerElement.classList.add('hidden'); $('playerFrame').classList.remove('hidden');
     $('playerFrame').src=drive||url;
-    document.querySelector('.player-controls').classList.add('hidden');$('bigPlay').classList.add('hidden');
-  }else{
-    $('player').classList.remove('hidden');$('playerFrame').classList.add('hidden');
-    document.querySelector('.player-controls').classList.remove('hidden');$('bigPlay').classList.remove('hidden');
-    if(subtitleUrl){const track=document.createElement('track');track.kind='subtitles';track.label='Español';track.srclang='es';track.src=subtitleUrl;track.default=true;$('player').append(track);}
-    $('player').src=url;$('player').volume=Number($('volumeBar').value);$('player').playbackRate=Number($('speedSelect').value);
-    try{await $('player').play();}catch(_){updatePlayerUI();}
+  } else {
+    playerElement.classList.remove('hidden'); $('playerFrame').classList.add('hidden');
+    const cleanUrl=url.split('?')[0].toLowerCase();
+    const type=/\.m3u8$/.test(cleanUrl)?'application/x-mpegURL':
+      /\.webm$/.test(cleanUrl)?'video/webm':/\.ogg$/.test(cleanUrl)?'video/ogg':'video/mp4';
+    vjsPlayer.src({src:url,type});
+    if(subtitleUrl) vjsPlayer.addRemoteTextTrack({kind:'subtitles',label:'Español',srclang:'es',src:subtitleUrl,default:true},false);
+    modal('playerModal');
+    vjsPlayer.ready(()=>vjsPlayer.play().catch(()=>{}));
+    return;
   }
-  modal('playerModal');updatePlayerUI();
+  modal('playerModal');
 }
 async function uploadVideo(file, folder) {
   if (!file || !file.type.startsWith('video/')) throw new Error('Selecciona un archivo de vídeo válido.');
@@ -426,19 +419,15 @@ $('episodeForm').onsubmit = async e => {
   } catch (err) { console.error(err); $('uploadStatus').textContent = err.message || 'No se pudo guardar el episodio.'; }
   finally { btn.disabled = false; }
 };
-const player=$('player');
-player.addEventListener('timeupdate',updatePlayerUI);player.addEventListener('loadedmetadata',updatePlayerUI);
-player.addEventListener('play',updatePlayerUI);player.addEventListener('pause',updatePlayerUI);player.addEventListener('ended',updatePlayerUI);
-$('playToggle').onclick=togglePlayback;$('bigPlay').onclick=togglePlayback;
-$('backTen').onclick=()=>{player.currentTime=Math.max(0,player.currentTime-10);};
-$('forwardTen').onclick=()=>{player.currentTime=Math.min(player.duration||Infinity,player.currentTime+10);};
-$('seekBar').oninput=()=>{if(player.duration)player.currentTime=Number($('seekBar').value)/1000*player.duration;};
-$('volumeBar').oninput=()=>{player.volume=Number($('volumeBar').value);player.muted=player.volume===0;updatePlayerUI();};
-$('muteToggle').onclick=()=>{player.muted=!player.muted;updatePlayerUI();};
-$('speedSelect').onchange=()=>{player.playbackRate=Number($('speedSelect').value);};
-$('captionsToggle').onclick=()=>{const tracks=player.textTracks;if(!tracks.length){$('captionsToggle').title='Este vídeo no tiene subtítulos cargados';return;}const enabled=[...tracks].some(t=>t.mode==='showing');[...tracks].forEach(t=>t.mode=enabled?'disabled':'showing');$('captionsToggle').classList.toggle('active',!enabled);};
-$('fullscreenToggle').onclick=()=>{const stage=document.querySelector('.player-stage');if(document.fullscreenElement)document.exitFullscreen?.();else stage.requestFullscreen?.();};
-document.addEventListener('keydown',e=>{if(!$('playerModal').classList.contains('open')||$('player').classList.contains('hidden'))return;if(['INPUT','SELECT','TEXTAREA'].includes(document.activeElement?.tagName))return;if(e.code==='Space'){e.preventDefault();togglePlayback();}else if(e.code==='ArrowLeft')player.currentTime=Math.max(0,player.currentTime-10);else if(e.code==='ArrowRight')player.currentTime=Math.min(player.duration||Infinity,player.currentTime+10);else if(e.code==='ArrowUp')player.volume=Math.min(1,player.volume+.05);else if(e.code==='ArrowDown')player.volume=Math.max(0,player.volume-.05);});
+document.addEventListener('keydown',e=>{
+  if(!$('playerModal').classList.contains('open')||playerElement.classList.contains('hidden'))return;
+  if(['INPUT','SELECT','TEXTAREA'].includes(document.activeElement?.tagName))return;
+  if(e.code==='Space'){e.preventDefault();if(vjsPlayer.paused())vjsPlayer.play();else vjsPlayer.pause();}
+  else if(e.code==='ArrowLeft')vjsPlayer.currentTime(Math.max(0,vjsPlayer.currentTime()-10));
+  else if(e.code==='ArrowRight')vjsPlayer.currentTime(Math.min(vjsPlayer.duration()||Infinity,vjsPlayer.currentTime()+10));
+  else if(e.code==='ArrowUp')vjsPlayer.volume(Math.min(1,vjsPlayer.volume()+.05));
+  else if(e.code==='ArrowDown')vjsPlayer.volume(Math.max(0,vjsPlayer.volume()-.05));
+});
 $('playerModal').addEventListener('click', e => { if (e.target === $('playerModal')) { stopPlayer(); modal('playerModal', false); } });
 document.querySelector('[data-close="playerModal"]').onclick = () => { stopPlayer(); modal('playerModal', false); };
 $('logout').onclick = async () => {
@@ -466,4 +455,5 @@ if (initial.session?.user) {
   await connectSupabase(initial.session.user);
 } else setStatus('Inicia sesión', true);
 </script>
+<script src="https://vjs.zencdn.net/8.23.4/video.min.js"></script>
 </body></html>
