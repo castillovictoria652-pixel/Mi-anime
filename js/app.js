@@ -208,12 +208,12 @@ async function startPlayer(ep,queue){
  }else{
   $('drivePlayer').classList.add('hidden');
   $('player').classList.remove('hidden');
-  if(/\\.m3u8($|\\?)/i.test(url)&&window.Hls&&Hls.isSupported()){
+  if(/\.m3u8($|\?)/i.test(url)&&window.Hls&&Hls.isSupported()){
    state.hls=new Hls();
    state.hls.on(Hls.Events.MANIFEST_PARSED,updateQualityOptions);
    state.hls.loadSource(url);
    state.hls.attachMedia($('player'));
-  }else if(/\\.m3u8($|\\?)/i.test(url)&&$('player').canPlayType('application/vnd.apple.mpegurl'))$('player').src=url;
+  }else if(/\.m3u8($|\?)/i.test(url)&&$('player').canPlayType('application/vnd.apple.mpegurl'))$('player').src=url;
   else $('player').src=url;
   if(ep.subtitle_url){
    const track=document.createElement('track');
