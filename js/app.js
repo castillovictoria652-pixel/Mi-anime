@@ -184,12 +184,10 @@ async function startPlayer(ep,queue){
   try{
    const code=pcloudCode(originalUrl);
    if(!code)throw new Error('No se pudo leer el código del enlace público.');
-   const response=await fetch('/api/pcloud-video?code='+encodeURIComponent(code));
-   const payload=await response.json().catch(()=>({}));
-   if(!response.ok||!payload.url)throw new Error(payload.error||'pCloud no pudo preparar este vídeo.');
-   url=payload.url;
+   // Transmitir a través del Worker de Mi Anime: mantiene las peticiones Range
+   // necesarias para que el navegador pueda calcular duración y buscar en el vídeo.
+   url='/api/pcloud-stream?code='+encodeURIComponent(code);
    source={url,mode:'video'};
-   if(payload.duration&&!ep.duration_seconds)ep.duration_seconds=payload.duration;
    $('playerNotice').textContent='';
   }catch(error){
    // No cargar el enlace público como iframe: eso muestra la página web de pCloud
