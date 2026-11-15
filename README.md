@@ -27,3 +27,19 @@ El panel reconoce el correo `castillovictoria652@gmail.com`. El permiso real de 
 - Google Drive debe tener permiso “Cualquier persona con el enlace”.
 - La lista de usuarios muestra perfiles de la aplicación, no permite modificar contraseñas ni elevar roles de Auth.
 - El navegador puede reproducir MP4 y HLS compatible; la reproducción de Drive se realiza en iframe y depende de los permisos del archivo.
+
+
+## Mux Uploader (subida directa de episodios)
+La aplicación incorpora Mux Uploader mediante su componente web CDN y dos Cloudflare Pages Functions:
+- `POST /api/mux/create-upload`: valida la sesión del administrador en Supabase y crea una URL de carga directa en Mux.
+- `GET /api/mux/upload-status?upload_id=...`: consulta a Mux hasta que el vídeo esté listo y devuelve el Playback ID y la URL HLS.
+Los vídeos se suben directamente desde el navegador a Mux; el servidor nunca recibe el archivo.
+
+### Variables obligatorias en Cloudflare Pages
+En Settings > Variables and Secrets, configura para Production:
+- `MUX_TOKEN_ID` (secret): ID de un Access Token de Mux con permisos Video Read + Write.
+- `MUX_TOKEN_SECRET` (secret): secreto de ese Access Token.
+- `SUPABASE_URL`: `https://bwtpanqpjioneorjsnxw.supabase.co`.
+- `SUPABASE_ANON_KEY`: la clave publishable/anon pública que ya utiliza la app.
+
+No pongas el token de Mux en `js/app.js`, HTML ni repositorio. Tras añadir variables, vuelve a desplegar Pages. La carga Mux aparece en el formulario de cada episodio; cuando Mux termina el procesamiento, el enlace HLS se rellena automáticamente. Pulsa Guardar episodio para persistirlo. Se conserva Cloudinary como alternativa. La URL pública de reproducción es `https://stream.mux.com/{PLAYBACK_ID}.m3u8`.
