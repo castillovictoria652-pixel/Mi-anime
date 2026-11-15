@@ -16,7 +16,47 @@ const driveEmbed=u=>{const m=(u||'').match(/\/d\/([\w-]+)/)|| (u||'').match(/[?&
 const isMega=u=>/(?:mega\.nz|mega\.co\.nz)\/(?:file|embed)\//i.test(u||'');
 const megaEmbed=u=>{const m=(u||'').match(/(?:mega\.nz|mega\.co\.nz)\/(?:file|embed)\/([\w-]+)(?:#([\w-]+))?/i);return m?'https://mega.nz/embed/'+m[1]+(m[2]?'#'+m[2]:''):u;};
 const cloudVideo=u=>/res\.cloudinary\.com/.test(u||'');
+const muxVideo=u=>/stream\.mux\.com\/[\w-]+\.m3u8/i.test(u||'');
 const videoUrl=u=>{if(!u)return '';if(isDrive(u))return driveEmbed(u);if(isMega(u))return megaEmbed(u);return u;};
+let activeMuxUploadId=null;
+async function setupMuxUploader(){
+ const uploader=$('muxUploader');if(!uploader)return;
+ uploader.endpoint=async()=>{
+  const {data:{session}}=await supabase.auth.getSession();
+  if(!session?.access_token)throw new Error('Inicia sesión para subir vídeos.');
+  const response=await fetch('/api/mux/create-upload',{method:'POST',headers:{Authorization:'Bearer '+session.access_token}});
+  const payload=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(payload.error||'No se pudo iniciar la carga en Mux.');
+  activeMuxUploadId=payload.upload_id;
+  msg('episodeUploadStatus','Conectado con Mux. Iniciando subida…');
+  return payload.upload_url;
+ };
+ uploader.addEventListener('uploadstart',()=>msg('episodeUploadStatus','Subiendo vídeo a Mux…'));
+ uploader.addEventListener('progress',e=>{const pct=Number(e.detail);if(Number.isFinite(pct))msg('episodeUploadStatus','Subiendo vídeo a Mux: '+Math.round(pct)+'%');});
+ uploader.addEventListener('uploaderror',e=>msg('episodeUploadStatus','Error al subir a Mux: '+(e.detail?.message||'Intenta nuevamente.')));
+ uploader.addEventListener('success',()=>completeMuxUpload().catch(err=>{msg('episodeUploadStatus',err.message);alert(err.message);}));
+}
+async function completeMuxUpload(){
+ if(!activeMuxUploadId)throw new Error('No se encontró el identificador de la carga. Vuelve a seleccionar el vídeo.');
+ const {data:{session}}=await supabase.auth.getSession();if(!session?.access_token)throw new Error('La sesión expiró. Inicia sesión nuevamente.');
+ const deadline=Date.now()+12*60*1000;
+ while(Date.now()<deadline){
+  const response=await fetch('/api/mux/upload-status?upload_id='+encodeURIComponent(activeMuxUploadId),{headers:{Authorization:'Bearer '+session.access_token}});
+  const payload=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(payload.error||'No se pudo consultar el procesamiento de Mux.');
+  if(payload.status==='ready'){
+   $('episodeUrl').value=payload.playback_url;
+   if(payload.duration)$('episodeDuration').value=Math.round(payload.duration);
+   msg('episodeUploadStatus','¡Vídeo listo en Mux! El enlace se añadió al episodio. Ahora pulsa “Guardar episodio”.');
+   activeMuxUploadId=null;return;
+  }
+  if(payload.status==='error')throw new Error(payload.error||'Mux no pudo procesar el vídeo.');
+  msg('episodeUploadStatus',payload.status==='processing'?'Subida completa. Mux está preparando el vídeo…':'Subida completa. Esperando a que Mux registre el archivo…');
+  await new Promise(resolve=>setTimeout(resolve,5000));
+ }
+ throw new Error('Mux sigue procesando el vídeo. Espera un poco y vuelve a intentarlo; no cierres el formulario todavía.');
+}
+setupMuxUploader();
 if(window.Plyr){state.plyr=new Plyr('#player',{controls:['play-large','play','progress','current-time','duration','mute','volume','captions','settings','pip'],settings:['captions'],tooltips:{controls:true,seek:true},hideControls:true,resetOnEnd:false});}
 function openModal(id){modal(id,true)}
 function closeAllPlayer(){if(state.hls){state.hls.destroy();state.hls=null;} state.plyr?.pause(); $('player').pause();$('player').removeAttribute('src');$('player').load();const oldFrame=$('drivePlayer');if(oldFrame){const freshFrame=oldFrame.cloneNode(false);freshFrame.removeAttribute('src');freshFrame.classList.add('hidden');oldFrame.replaceWith(freshFrame);} $('player').classList.remove('hidden');}
@@ -102,8 +142,8 @@ async function uploadCloudinary(file,folder,statusId){
   xhr.send(fd);
  });
 }
-$('episodeForm').onsubmit=async e=>{e.preventDefault();if(!adminOnly())return;const btn=$('saveEpisode');btn.disabled=true;try{let url=$('episodeUrl').value.trim(),public_id=null,duration=Number($('episodeDuration').value)||0;const file=$('episodeFile').files[0];if(file){const up=await uploadCloudinary(file,'mi-anime/series/'+state.selected.id+'/temporadas/'+$('episodeSeasonSelect').selectedOptions[0].text,'episodeUploadStatus');url=up.url;public_id=up.public_id;duration=duration||up.duration;}if(!url)throw new Error('Pega un enlace de vídeo o selecciona un archivo.');const row={series_id:String(state.selected.id),season_id:$('episodeSeasonSelect').value,episode_number:Number($('episodeNumber').value),title:$('episodeName').value.trim(),description:$('episodeDescription').value.trim(),source_url:url,source_type:isDrive(url)?'google_drive':cloudVideo(url)?'cloudinary':'direct',cloudinary_public_id:public_id,subtitle_url:$('episodeSubtitle').value.trim()||null,duration_seconds:duration};const episodeId=$('episodeId').value;const result=episodeId?await supabase.from('anime_episodes').update(row).eq('id',episodeId):await supabase.from('anime_episodes').insert(row);if(result.error)throw result.error;modal('episodeFormModal',false);await loadData();await openDetails(state.selected.id);}catch(err){msg('episodeUploadStatus',err.message);alert(err.message);}finally{btn.disabled=false;}};
-function editEpisode(ep){$('episodeForm').reset();$('episodeId').value=ep.id;$('episodeSeasonSelect').innerHTML=state.seasons.filter(s=>String(s.series_id)===String(state.selected.id)).map(s=>'<option value="'+s.id+'">'+esc(s.name||'Temporada '+s.season_number)+'</option>').join('');$('episodeSeasonSelect').value=ep.season_id;$('episodeNumber').value=ep.episode_number;$('episodeName').value=ep.title;$('episodeDescription').value=ep.description||'';$('episodeUrl').value=ep.source_url||'';$('episodeSubtitle').value=ep.subtitle_url||'';$('episodeDuration').value=ep.duration_seconds||'';modal('episodeFormModal');}
+$('episodeForm').onsubmit=async e=>{e.preventDefault();if(!adminOnly())return;const btn=$('saveEpisode');btn.disabled=true;try{let url=$('episodeUrl').value.trim(),public_id=null,duration=Number($('episodeDuration').value)||0;const file=$('episodeFile').files[0];if(file){const up=await uploadCloudinary(file,'mi-anime/series/'+state.selected.id+'/temporadas/'+$('episodeSeasonSelect').selectedOptions[0].text,'episodeUploadStatus');url=up.url;public_id=up.public_id;duration=duration||up.duration;}if(!url)throw new Error('Pega un enlace de vídeo o selecciona un archivo.');const row={series_id:String(state.selected.id),season_id:$('episodeSeasonSelect').value,episode_number:Number($('episodeNumber').value),title:$('episodeName').value.trim(),description:$('episodeDescription').value.trim(),source_url:url,source_type:isDrive(url)?'google_drive':cloudVideo(url)?'cloudinary':muxVideo(url)?'mux':'direct',cloudinary_public_id:public_id,subtitle_url:$('episodeSubtitle').value.trim()||null,duration_seconds:duration};const episodeId=$('episodeId').value;const result=episodeId?await supabase.from('anime_episodes').update(row).eq('id',episodeId):await supabase.from('anime_episodes').insert(row);if(result.error)throw result.error;modal('episodeFormModal',false);await loadData();await openDetails(state.selected.id);}catch(err){msg('episodeUploadStatus',err.message);alert(err.message);}finally{btn.disabled=false;}};
+function editEpisode(ep){$('episodeForm').reset();activeMuxUploadId=null;msg('episodeUploadStatus','');$('episodeId').value=ep.id;$('episodeSeasonSelect').innerHTML=state.seasons.filter(s=>String(s.series_id)===String(state.selected.id)).map(s=>'<option value="'+s.id+'">'+esc(s.name||'Temporada '+s.season_number)+'</option>').join('');$('episodeSeasonSelect').value=ep.season_id;$('episodeNumber').value=ep.episode_number;$('episodeName').value=ep.title;$('episodeDescription').value=ep.description||'';$('episodeUrl').value=ep.source_url||'';$('episodeSubtitle').value=ep.subtitle_url||'';$('episodeDuration').value=ep.duration_seconds||'';modal('episodeFormModal');}
 function editCurrentSeason(){const s=seasonById(state.selectedSeason);if(!s)return;$('seasonId').value=s.id;$('seasonName').value=s.name||'';$('seasonNumber').value=s.season_number;$('seasonDescription').value=s.description||'';modal('seasonFormModal');}
 async function deleteCurrentSeason(){if(!adminOnly()||!state.selectedSeason)return;if(!confirm('Eliminar esta temporada y todos sus episodios?'))return;const id=state.selectedSeason;const {error}=await supabase.from('anime_seasons').delete().eq('id',id);if(error){alert(error.message);return;}await loadData();await openDetails(state.selected.id);}
 async function deleteEpisode(ep){if(!confirm('¿Eliminar este episodio?'))return;const {error}=await supabase.from('anime_episodes').delete().eq('id',ep.id);if(error)alert(error.message);else{await loadData();await openDetails(state.selected.id);}}
