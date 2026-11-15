@@ -6,7 +6,8 @@ create extension if not exists pgcrypto;
 
 alter table public.series add column if not exists name text;
 alter table public.series add column if not exists titulo text;
-alter table public.series add column if not exists type text;\nalter table public.series add column if not exists tipo text;
+alter table public.series add column if not exists type text;
+alter table public.series add column if not exists tipo text;
 alter table public.series add column if not exists description text not null default '';
 alter table public.series add column if not exists poster text not null default '';
 alter table public.series add column if not exists genres text not null default '';
@@ -18,14 +19,16 @@ alter table public.series add column if not exists created_at timestamptz not nu
 
 update public.series set name=coalesce(nullif(name,''),nullif(titulo,''),'Sin título');
 update public.series set titulo=coalesce(nullif(titulo,''),nullif(name,''),'Sin título');
-update public.series set type=coalesce(nullif(type,''),case lower(coalesce(tipo,'')) when 'pelicula' then 'movie' when 'película' then 'movie' else 'series' end);\nupdate public.series set tipo=case when type='movie' then 'pelicula' else 'serie' end;
+update public.series set type=coalesce(nullif(type,''),case lower(coalesce(tipo,'')) when 'pelicula' then 'movie' when 'película' then 'movie' else 'series' end);
+update public.series set tipo=case when type='movie' then 'pelicula' else 'serie' end;
 
 create or replace function public.mi_anime_sync_title_columns()
 returns trigger language plpgsql as $$
 begin
   if new.name is null or new.name='' then new.name:=new.titulo; end if;
   if new.titulo is null or new.titulo='' then new.titulo:=new.name; end if;
-  if new.type is null or new.type='' then new.type:=case lower(coalesce(new.tipo,'')) when 'pelicula' then 'movie' when 'película' then 'movie' else 'series' end; end if;\n  new.tipo:=case when new.type='movie' then 'pelicula' else 'serie' end;
+  if new.type is null or new.type='' then new.type:=case lower(coalesce(new.tipo,'')) when 'pelicula' then 'movie' when 'película' then 'movie' else 'series' end; end if;
+  new.tipo:=case when new.type='movie' then 'pelicula' else 'serie' end;
   return new;
 end $$;
 drop trigger if exists mi_anime_sync_title_columns on public.series;
