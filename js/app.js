@@ -99,20 +99,62 @@ async function connectSupabase() {
       .subscribe(status => { if (status === 'CHANNEL_ERROR') $('cloudStatus').textContent = 'Sin tiempo real: revisa Realtime en Supabase'; });
   } catch (err) { $('cloudStatus').textContent = 'Error de Supabase'; console.error(err); $('loginError').textContent = err.message || 'No se pudo cargar la biblioteca.'; }
 }
+function makeCard(s) {
+  const card = document.createElement('article'); card.className = 'tile';
+  const poster = document.createElement('div'); poster.className = 'poster';
+  if (s.poster) { const img = document.createElement('img'); img.loading = 'lazy'; img.referrerPolicy = 'no-referrer'; img.src = s.poster; img.alt = 'Portada de ' + s.name; img.onerror = () => { img.remove(); poster.textContent = '▶'; }; poster.append(img); } else poster.textContent = '▶';
+  const body = document.createElement('div'); body.className = 'tilebody';
+  const h = document.createElement('h3'); h.textContent = s.name;
+  const p = document.createElement('p'); p.textContent = s.type === 'movie' ? 'Película' : (s.episodes || []).length + ' episodio(s) · Serie';
+  const btn = document.createElement('button'); btn.textContent = s.type === 'movie' ? '▶ Reproducir' : 'Ver episodios';
+  btn.onclick = () => s.type === 'movie' ? playMovie(s) : openDetails(s.id);
+  poster.style.cursor = 'pointer'; poster.onclick = btn.onclick;
+  body.append(h,p,btn); card.append(poster,body); return card;
+}
 function render() {
   const q = $('search').value.trim().toLowerCase(), filter = $('contentFilter').value;
-  const items = series.filter(s => (filter === 'all' || (s.type || 'series') === filter) && ((s.name + ' ' + (s.description || '')).toLowerCase().includes(q)));
-  $('catalog').replaceChildren(); $('count').textContent = `${items.length} elemento(s)`; $('empty').classList.toggle('hidden', items.length !== 0);
-  for (const s of items) {
-    const card = document.createElement('article'); card.className = 'tile';
-    const poster = document.createElement('div'); poster.className = 'poster';
-    if (s.poster) { const img = document.createElement('img'); img.loading = 'lazy'; img.referrerPolicy = 'no-referrer'; img.src = s.poster; img.alt = 'Portada de ' + s.name; img.onerror = () => { img.remove(); poster.textContent = '▶'; }; poster.append(img); } else poster.textContent = '▶';
-    const body = document.createElement('div'); body.className = 'tilebody'; const h = document.createElement('h3'); h.textContent = s.name;
-    const p = document.createElement('p'); p.textContent = s.type === 'movie' ? 'Película' : (s.episodes || []).length + ' episodio(s) · Serie';
-    const b = document.createElement('button'); b.textContent = s.type === 'movie' ? 'Reproducir película' : 'Ver temporadas y episodios';
-    b.onclick = () => s.type === 'movie' ? playMovie(s) : openDetails(s.id); body.append(h, p, b); card.append(poster, body); $('catalog').append(card);
+  const filtered = series.filter(s => (filter === 'all' || (s.type || 'series') === filter) && ((s.name + ' ' + (s.description || '')).toLowerCase().includes(q)));
+  const catalog = $('catalog'); catalog.replaceChildren();
+  $('count').textContent = `${filtered.length} título(s)`;
+  $('empty').classList.toggle('hidden', filtered.length !== 0);
+  const featured = filtered[0] || series[0] || null;
+  $('featuredTitle').textContent = featured ? featured.name : 'Tu próximo anime favorito';
+  $('featuredDescription').textContent = featured ? (featured.description || (featured.type === 'movie' ? 'Película disponible en tu biblioteca.' : 'Descubre temporadas y episodios.')) : 'Explora series y películas, descubre nuevas historias y continúa donde lo dejaste.';
+  $('featuredPlay').disabled = !featured;
+  $('featuredInfo').disabled = !featured;
+  if (featured && featured.poster) {
+    const safe = featured.poster.replace(/["\\\\]/g, '');
+    $('inicio').style.backgroundImage = `linear-gradient(90deg,#080808 0%,rgba(8,8,8,.78) 42%,rgba(8,8,8,.18) 100%),linear-gradient(0deg,#080808 0%,transparent 48%),url("${safe}")`;
+    $('inicio').style.backgroundPosition = 'center,center,center 28%';
+    $('inicio').style.backgroundSize = 'cover';
+  } else {
+    $('inicio').style.backgroundImage = '';
+  }
+  $('featuredPlay').onclick = () => featured && (featured.type === 'movie' ? playMovie(featured) : openDetails(featured.id));
+  $('featuredInfo').onclick = () => featured && (featured.type === 'movie' ? playMovie(featured) : openDetails(featured.id));
+  const groups = [
+    {title:'Series',items:filtered.filter(x=>(x.type||'series')==='series')},
+    {title:'Películas',items:filtered.filter(x=>x.type==='movie')}
+  ].filter(g=>g.items.length);
+  for (const group of groups) {
+    const section=document.createElement('section'); section.className='content-row';
+    const heading=document.createElement('h2'); heading.className='row-heading'; heading.textContent=group.title;
+    const track=document.createElement('div'); track.className='row-track';
+    for(const item of group.items) track.append(makeCard(item));
+    section.append(heading,track); catalog.append(section);
+  }
+  if (!groups.length && filtered.length===0) {
+    const section=document.createElement('section'); section.className='content-row';
+    const heading=document.createElement('h2'); heading.className='row-heading'; heading.textContent='Tu biblioteca está esperando';
+    const note=document.createElement('p'); note.className='muted'; note.textContent='Cuando agregues contenido, aparecerá aquí.';
+    section.append(heading,note); catalog.append(section);
   }
 }
+
+document.querySelectorAll('.nav-links [data-filter]').forEach(link => link.addEventListener('click', e => {
+  e.preventDefault(); $('contentFilter').value = link.dataset.filter; $('search').value = ''; render();
+  document.getElementById('inicio').scrollIntoView({behavior:'smooth'});
+}));
 $('search').addEventListener('input', render); $('contentFilter').addEventListener('change', render); $('refresh').onclick = () => loadCatalog().catch(err => alert(err.message));
 $('adminOpen').onclick = () => { if (requireAdmin()) modal('adminModal'); };
 $('adminAddSeries').onclick = () => { if (requireAdmin()) { modal('adminModal', false); modal('seriesModal'); } };
