@@ -35,11 +35,14 @@ La aplicación incorpora Mux Uploader mediante su componente web CDN y dos Cloud
 - `GET /api/mux/upload-status?upload_id=...`: consulta a Mux hasta que el vídeo esté listo y devuelve el Playback ID y la URL HLS.
 Los vídeos se suben directamente desde el navegador a Mux; el servidor nunca recibe el archivo.
 
-### Variables obligatorias en Cloudflare Pages
-En Settings > Variables and Secrets, configura para Production:
-- `MUX_TOKEN_ID` (secret): ID de un Access Token de Mux con permisos Video Read + Write.
-- `MUX_TOKEN_SECRET` (secret): secreto de ese Access Token.
+### Worker de Mux para el alojamiento actual en Cloudflare Workers
+Si el sitio está publicado como Worker con `workers.dev` (y no como Cloudflare Pages), crea un segundo Worker independiente llamado, por ejemplo, `mi-anime-mux-api` y copia el contenido completo de `cloudflare/mux-api-worker.js` en su editor. En Settings > Variables and Secrets añade:
+- `APP_ORIGIN`: origen exacto de Mi Anime, por ejemplo `https://netflix.castillovictoria652.workers.dev`.
 - `SUPABASE_URL`: `https://bwtpanqpjioneorjsnxw.supabase.co`.
 - `SUPABASE_ANON_KEY`: la clave publishable/anon pública que ya utiliza la app.
+- `MUX_TOKEN_ID` (secret): ID de un Access Token de Mux con permisos Video Read + Write.
+- `MUX_TOKEN_SECRET` (secret): secreto de ese Access Token.
 
-No pongas el token de Mux en `js/app.js`, HTML ni repositorio. Tras añadir variables, vuelve a desplegar Pages. La carga Mux aparece en el formulario de cada episodio; cuando Mux termina el procesamiento, el enlace HLS se rellena automáticamente. Pulsa Guardar episodio para persistirlo. Se conserva Cloudinary como alternativa. La URL pública de reproducción es `https://stream.mux.com/{PLAYBACK_ID}.m3u8`.
+Despliega ese Worker y copia su URL `https://...workers.dev`. En Mi Anime abre Administración > Vídeos / Cloudinary, pega la URL en “URL del Worker Mux” y guarda. No pongas el token de Mux en `js/app.js`, HTML ni repositorio, ni lo envíes por el chat. Si el sitio se publica como Cloudflare Pages, también están disponibles las funciones en `functions/api/mux/` y se deben configurar las cuatro variables de entorno indicadas allí.
+
+La carga Mux aparece en el formulario de cada episodio; cuando Mux termina el procesamiento, el enlace HLS se rellena automáticamente. Pulsa Guardar episodio para persistirlo. Se conserva Cloudinary como alternativa. La URL pública de reproducción es `https://stream.mux.com/{PLAYBACK_ID}.m3u8`.
