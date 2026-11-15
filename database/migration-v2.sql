@@ -35,6 +35,57 @@ drop trigger if exists mi_anime_sync_title_columns on public.series;
 create trigger mi_anime_sync_title_columns before insert or update on public.series
 for each row execute function public.mi_anime_sync_title_columns();
 
+-- Migra episodios antiguos almacenados en el JSON de public.series sin borrarlos.
+do $
+declare
+  parent_row record;
+  ep jsonb;
+  s_num integer;
+  e_num integer;
+  s_id uuid;
+  v_url text;
+begin
+  for parent_row in
+    select id::text as parent_id, episodes
+    from public.series
+    where jsonb_typeof(episodes)='array' and jsonb_array_length(episodes)>0
+  loop
+    for ep in select value from jsonb_array_elements(parent_row.episodes)
+    loop
+      s_num := greatest(1,coalesce(nullif(ep->>'season','')::integer,nullif(ep->>'temporada','')::integer,1));
+      e_num := greatest(1,coalesce(nullif(ep->>'number','')::integer,nullif(ep->>'episode_number','')::integer,1));
+      v_url := coalesce(nullif(ep->>'url',''),nullif(ep->>'source_url',''));
+      if v_url is not null then
+        insert into public.anime_seasons(series_id,season_number,name)
+        values(parent_row.parent_id,s_num,'Temporada '||s_num)
+        on conflict(series_id,season_number) do update set name=excluded.name
+        returning id into s_id;
+        if s_id is null then
+          select id into s_id from public.anime_seasons where series_id=parent_row.parent_id and season_number=s_num;
+        end if;
+        insert into public.anime_episodes(series_id,season_id,episode_number,title,description,source_url,source_type,duration_seconds)
+        values(parent_row.parent_id,s_id,e_num,coalesce(nullif(ep->>'name',''),nullif(ep->>'title',''),'Episodio '||e_num),
+          coalesce(ep->>'description',''),v_url,
+          case when v_url like '%drive.google.com%' then 'google_drive' when v_url like '%res.cloudinary.com%' then 'cloudinary' else 'direct' end,
+          coalesce(nullif(ep->>'duration_seconds','')::integer,0))
+        on conflict(season_id,episode_number) do nothing;
+        s_id := null;
+      end if;
+    end loop;
+  end loop;
+end $;
+
+-- Reemplaza políticas anteriores de series para que una política permisiva vieja
+-- no permita que usuarios comunes escriban contenido.
+do $
+declare p record;
+begin
+  for p in select policyname from pg_policies where schemaname='public' and tablename='series'
+  loop
+    execute format('drop policy if exists %I on public.series',p.policyname);
+  end loop;
+end $;
+
 alter table public.series enable row level security;
 grant select,insert,update,delete on public.series to authenticated;
 drop policy if exists "Authenticated users can read series" on public.series;
