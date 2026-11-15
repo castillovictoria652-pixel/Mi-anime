@@ -25,7 +25,8 @@ async function setupMuxUploader(){
   const {data:{session}}=await supabase.auth.getSession();
   if(!session?.access_token)throw new Error('Inicia sesión para subir vídeos.');
   const base=(localStorage.getItem('miAnimeMuxApiUrl')||'').trim().replace(/\/$/,'');
-  const response=await fetch((base||'/api/mux')+'/create-upload',{method:'POST',headers:{Authorization:'Bearer '+session.access_token}});
+  if(!base)throw new Error('Primero conecta el Worker de Mux en Administración > Vídeos / Mux + Cloudinary.');
+  const response=await fetch(base+'/create-upload',{method:'POST',headers:{Authorization:'Bearer '+session.access_token}});
   const payload=await response.json().catch(()=>({}));
   if(!response.ok)throw new Error(payload.error||'No se pudo iniciar la carga en Mux.');
   activeMuxUploadId=payload.upload_id;
@@ -43,7 +44,8 @@ async function completeMuxUpload(){
  const deadline=Date.now()+12*60*1000;
  while(Date.now()<deadline){
   const base=(localStorage.getItem('miAnimeMuxApiUrl')||'').trim().replace(/\/$/,'');
-  const response=await fetch((base||'/api/mux')+'/upload-status?upload_id='+encodeURIComponent(activeMuxUploadId),{headers:{Authorization:'Bearer '+session.access_token}});
+  if(!base)throw new Error('Primero conecta el Worker de Mux en Administración > Vídeos / Mux + Cloudinary.');
+  const response=await fetch(base+'/upload-status?upload_id='+encodeURIComponent(activeMuxUploadId),{headers:{Authorization:'Bearer '+session.access_token}});
   const payload=await response.json().catch(()=>({}));
   if(!response.ok)throw new Error(payload.error||'No se pudo consultar el procesamiento de Mux.');
   if(payload.status==='ready'){
@@ -170,6 +172,9 @@ function newTitle(type){$('contentForm').reset();$('contentId').value='';$('cont
 $('contentForm').onsubmit=async e=>{e.preventDefault();if(!adminOnly())return;const btn=$('saveContent');btn.disabled=true;try{let url=$('contentVideo').value.trim(),cloudinary_public_id=null;const file=$('contentFile').files[0];if(file){const up=await uploadCloudinary(file,'mi-anime/'+($('contentType').value==='movie'?'peliculas':'series'),'contentUploadStatus');url=up.url;cloudinary_public_id=up.public_id;}let posterValue=$('contentPoster').value.trim()||$('contentPosterPath').value.trim();const imageFile=$('contentPosterFile').files[0];if(imageFile){if(!imageFile.type.startsWith('image/'))throw new Error('Selecciona un archivo de imagen.');if(imageFile.size>8*1024*1024)throw new Error('La portada no puede superar 8 MB.');msg('contentUploadStatus','Subiendo portada…');const ext=(imageFile.name.split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'')||'jpg';const path='posters/'+crypto.randomUUID()+'.'+ext;const {error:posterError}=await supabase.storage.from('mi-anime').upload(path,imageFile,{cacheControl:'3600',upsert:false,contentType:imageFile.type});if(posterError)throw posterError;posterValue=path;}const row={type:$('contentType').value,name:$('contentName').value.trim(),titulo:$('contentName').value.trim(),description:$('contentDescription').value.trim(),poster:posterValue,genres:$('contentGenres').value.trim(),rating:Number($('contentRating').value)||0,url};let res;if($('contentId').value)res=await supabase.from('series').update(row).eq('id',$('contentId').value);else res=await supabase.from('series').insert(row);if(res.error)throw res.error;modal('contentFormModal',false);await loadData();}catch(err){alert('No se pudo guardar: '+err.message);msg('contentUploadStatus',err.message);}finally{btn.disabled=false;}};
 async function deleteTitle(t){if(!confirm('Se eliminará el título y sus temporadas/episodios. ¿Continuar?'))return;for(const table of ['anime_episodes','anime_seasons']){const {error}=await supabase.from(table).delete().eq('series_id',String(t.id));if(error){alert(error.message);return;}}const {error}=await supabase.from('series').delete().eq('id',t.id);if(error)alert(error.message);else await loadData();}
 $('saveCloudConfig').onclick=()=>{state.cloud={name:$('cloudName').value.trim(),preset:$('cloudPreset').value.trim()};localStorage.setItem('miAnimeCloudinary',JSON.stringify(state.cloud));msg('cloudConfigStatus','Configuración guardada en este dispositivo.');};
+$('saveMuxConfig').onclick=()=>{const value=$('muxWorkerUrl').value.trim().replace(/\/$/,'');if(value&&!/^https:\/\/[a-z0-9.-]+\.workers\.dev$/i.test(value)){msg('muxConfigStatus','Usa la dirección HTTPS del Worker Mux que termina en workers.dev.');return;}if(!value){localStorage.removeItem('miAnimeMuxApiUrl');msg('muxConfigStatus','Conexión Mux eliminada de este dispositivo.');return;}localStorage.setItem('miAnimeMuxApiUrl',value);msg('muxConfigStatus','Dirección del Worker Mux guardada en este dispositivo.');};
+$('muxWorkerUrl').value=localStorage.getItem('miAnimeMuxApiUrl')||'';
+msg('muxConfigStatus',$('muxWorkerUrl').value?'Worker Mux configurado en este dispositivo.':'Falta conectar el Worker Mux para habilitar las subidas.');
 try{state.cloud=JSON.parse(localStorage.getItem('miAnimeCloudinary')||'{}');}catch{}$('cloudName').value=state.cloud.name||'';$('cloudPreset').value=state.cloud.preset||'';
 async function loadUsers(){const {data,error}=await supabase.from('anime_profiles').select('id,display_name,created_at').order('created_at',{ascending:false}).limit(100);if(error){$('userList').textContent=error.message;return;}$('statUsers').textContent=data.length;$('userList').replaceChildren(...data.map(u=>{const r=document.createElement('div');r.className='admin-row';r.innerHTML='<span><b>'+esc(u.display_name||'Usuario')+'</b><small>'+esc(u.id)+'</small></span>';return r;}));}
 $('profileButton').onclick=()=>{if(state.profile){$('profileName').value=state.profile.display_name||'';$('profileAvatar').value=state.profile.avatar_url||'';}modal('profileModal');};
