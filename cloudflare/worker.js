@@ -25,7 +25,7 @@ export default {
       const code = url.searchParams.get("code") || "";
       const fileid = url.searchParams.get("fileid") || "";
       if (!/^[a-zA-Z0-9_-]{8,120}$/.test(code)) return json({ error: "El código del enlace pCloud no es válido." }, 400);
-      if (!/^\\d{5,20}$/.test(fileid)) return json({ error: "Falta un fileid válido de pCloud." }, 400);
+      if (!/^\d{5,20}$/.test(fileid)) return json({ error: "Falta un fileid válido de pCloud." }, 400);
 
       try {
         const apiUrl = new URL("https://api.pcloud.com/getpublinkdownload");
