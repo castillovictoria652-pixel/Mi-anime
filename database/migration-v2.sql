@@ -108,7 +108,7 @@ declare
 begin
  for parent_row in
   select id::text as parent_id,episodes from public.series
-  where jsonb_typeof(episodes)='array' and jsonb_array_length(episodes)>0
+  where case when jsonb_typeof(episodes)='array' then jsonb_array_length(episodes)>0 else false end
  loop
   for ep in select value from jsonb_array_elements(parent_row.episodes)
   loop
