@@ -8,7 +8,7 @@
 <meta name="description" content="Mi Anime: biblioteca de series y películas con reproductor integrado.">
 <!-- Build Mi Anime: 2026-11-15 / Video.js 8.23.4 -->
 <title>Mi Anime · Biblioteca</title>
-<link href="https://vjs.zencdn.net/8.23.4/video-js.css" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/cloudinary-video-player@4.0.1/dist/player.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
 <style>
 :root{color-scheme:dark;--bg:#08090d;--panel:#141720;--panel2:#1b2030;--muted:#a7adbd;--accent:#e50914;--accent2:#ff3945;--line:#303646;--gold:#f4c15d;--shadow:0 24px 70px #0009}
 *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:radial-gradient(ellipse at 15% -10%,#3a1018 0,transparent 34%),radial-gradient(ellipse at 100% 15%,#151c35 0,transparent 32%),var(--bg);color:#f7f7fa;font:15px Inter,system-ui,Segoe UI,Arial,sans-serif;min-height:100vh}
@@ -73,18 +73,17 @@ input,textarea,select{border-radius:12px}
 </style>
 
 <style>
-/* Video.js: piel oscura y acentos rojos de Mi Anime */
-.player-stage .video-js{width:100%;height:100%;aspect-ratio:16/9;background:#000;font-family:Inter,system-ui,sans-serif}
-.player-stage .video-js .vjs-control-bar{background:linear-gradient(transparent,#08080bf2);height:4.2em}
-.player-stage .video-js .vjs-play-progress,.player-stage .video-js .vjs-volume-level{background:#e50914}
-.player-stage .video-js .vjs-play-progress:before{color:#ff3545}
-.player-stage .video-js .vjs-big-play-button{left:50%;top:50%;transform:translate(-50%,-50%);border:2px solid #fff;border-radius:50%;width:2.8em;height:2.8em;line-height:2.55em;background:#e50914d9;box-shadow:0 0 0 8px #ffffff20}
-.player-stage .video-js:hover .vjs-big-play-button{background:#ff2638}
-.player-stage .video-js .vjs-menu-button-popup .vjs-menu .vjs-menu-content{background:#15131b}
-.player-stage .video-js .vjs-menu li.vjs-selected,.player-stage .video-js .vjs-menu li:hover{background:#e50914}
-.player-stage .video-js .vjs-slider{background:#ffffff45}
-.player-stage .video-js .vjs-load-progress{background:#777}
-@media(max-width:600px){.player-stage .video-js{max-height:68vh}.player-stage .video-js .vjs-control-bar{height:3.6em}}
+/* Cloudinary Video Player: controles integrados en el propio reproductor */
+.player-stage .cld-video-player{width:100%;height:100%;aspect-ratio:16/9;background:#000;font-family:Inter,system-ui,sans-serif}
+.player-stage .cld-video-player .vjs-control-bar{background:linear-gradient(transparent,#08080bf2);height:4.2em}
+.player-stage .cld-video-player .vjs-play-progress,.player-stage .cld-video-player .vjs-volume-level{background:#e50914}
+.player-stage .cld-video-player .vjs-big-play-button{left:50%;top:50%;transform:translate(-50%,-50%);border:2px solid #fff;border-radius:50%;width:2.8em;height:2.8em;line-height:2.55em;background:#e50914d9;box-shadow:0 0 0 8px #ffffff20}
+.player-stage .cld-video-player .vjs-menu-button-popup .vjs-menu .vjs-menu-content{background:#15131b}
+.player-stage .cld-video-player .vjs-menu li.vjs-selected,.player-stage .cld-video-player .vjs-menu li:hover{background:#e50914}
+.player-stage .cld-video-player .vjs-slider{background:#ffffff45}
+.player-stage .cld-video-player .vjs-load-progress{background:#777}
+.player-stage .cld-video-player .vjs-control-bar{opacity:1}
+@media(max-width:600px){.player-stage .cld-video-player{max-height:68vh}.player-stage .cld-video-player .vjs-control-bar{height:3.6em}}
 </style>
 </head>
 <body>
@@ -105,13 +104,15 @@ input,textarea,select{border-radius:12px}
 <div class="modal" id="movieModal"><div class="dialog"><div class="row"><h2 class="grow">Añadir película</h2><button class="secondary" data-close="movieModal">Cerrar</button></div><form id="movieForm"><div class="field"><label>Título</label><input id="movieName" required maxlength="120"></div><div class="field"><label>Descripción</label><textarea id="movieDesc" rows="3" maxlength="500"></textarea></div><div class="field"><label>URL de portada (opcional)</label><input id="moviePoster" type="url" placeholder="https://..."></div><div class="field"><label>URL de banner (opcional)</label><input id="movieBanner" type="url" placeholder="https://..."></div><div class="row"><div class="field grow"><label>Año</label><input id="movieYear" type="number" min="1900" max="2100"></div><div class="field grow"><label>Clasificación</label><input id="movieRating" value="16"></div></div><div class="field"><label>Géneros separados por coma</label><input id="movieGenres" placeholder="Drama, Acción"></div><div class="field"><label>Enlace de vídeo (MP4/HLS) o subir archivo</label><input id="movieUrl" type="url" placeholder="https://..."></div><div class="field"><label>Subir archivo de película a la nube</label><input id="movieFile" type="file" accept="video/*"></div><p id="movieUploadStatus" class="notice"></p><button id="saveMovie" type="submit">Guardar película en la nube</button></form></div></div>
 <div class="modal" id="detailModal"><div class="dialog"><div class="row"><h2 id="detailTitle" class="grow"></h2><button class="secondary" data-close="detailModal">Cerrar</button></div><p id="detailDesc" class="muted"></p><div class="row"><button id="addEpisode">＋ Añadir episodio</button><button id="deleteSeries" class="danger">Eliminar serie</button></div><div id="episodeList"></div></div></div>
 <div class="modal" id="episodeModal"><div class="dialog"><div class="row"><h2 class="grow">Añadir episodio</h2><button class="secondary" data-close="episodeModal">Cerrar</button></div><form id="episodeForm"><div class="field"><label>Título</label><input id="episodeName" required maxlength="120"></div><div class="field"><label>Temporada</label><input id="episodeSeason" type="number" min="1" value="1" required></div><div class="field"><label>Número de episodio</label><input id="episodeNumber" type="number" min="1" value="1" required></div><div class="field"><label>Enlace de vídeo (MP4/HLS)</label><input id="episodeUrl" type="url" placeholder="https://..."></div><div class="field"><label>O subir vídeo desde este dispositivo</label><input id="episodeFile" type="file" accept="video/mp4,video/webm,video/ogg,video/quicktime"></div><p id="uploadStatus" class="notice"></p><button id="saveEpisode" type="submit">Guardar episodio</button></form></div></div>
-<div class="modal player-modal" id="playerModal"><div class="player-shell"><div class="player-top"><div><span class="player-kicker">MI ANIME ORIGINAL</span><h2 id="playerTitle">Reproduciendo</h2></div><button class="player-close" type="button" data-close="playerModal" aria-label="Cerrar reproductor">✕</button></div><div class="player-stage"><video id="player" class="video-js vjs-big-play-centered" playsinline preload="metadata"></video><iframe id="playerFrame" class="hidden" title="Reproductor externo" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe></div><p class="player-hint">MP4 y formatos compatibles con tu navegador. Usa la barra para avanzar y los botones para saltar 10 segundos.</p></div></div>
+<div class="modal player-modal" id="playerModal"><div class="player-shell"><div class="player-top"><div><span class="player-kicker">MI ANIME ORIGINAL</span><h2 id="playerTitle">Reproduciendo</h2></div><button class="player-close" type="button" data-close="playerModal" aria-label="Cerrar reproductor">✕</button></div><div class="player-stage"><video id="player" class="cld-video-player cld-video-player-skin-dark cld-fluid" controls playsinline preload="metadata"></video><iframe id="playerFrame" class="hidden" title="Reproductor externo" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe></div><p class="player-hint">MP4 y formatos compatibles con tu navegador. Usa la barra para avanzar y los botones para saltar 10 segundos.</p></div></div>
 <script type="module">
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 
 const SUPABASE_URL = 'https://decgateulvuuxofksmii.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_uoeZPmJbAQeDh-lrS27F0g_ZqE8HfWk';
-const VIDEO_BUCKET = 'episode-videos';
+const VIDEO_BUCKET = 'episode-videos'; // Compatibilidad con vídeos antiguos ya alojados en Supabase
+const CLOUDINARY_CLOUD_NAME = 'zkplrcm3';
+const CLOUDINARY_UPLOAD_PRESET = 'ml_default';
 const ADMIN_NAME = 'Eris';
 const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 const $ = id => document.getElementById(id);
@@ -192,34 +193,26 @@ function drivePreview(url) {
   return m ? `https://drive.google.com/file/d/${m[1]}/preview` : '';
 }
 const playerElement = $('player');
-const vjsPlayer = videojs(playerElement, {
-  controls: true, autoplay: false, preload: 'metadata', fluid: true, responsive: true, nativeControlsForTouch: false,
-  playbackRates: [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2],
-  controlBar: { volumePanel: { inline: false }, pictureInPictureToggle: true }
-});
-function autoFullscreenOnPlay() {
-  const root = vjsPlayer.el();
-  const request = () => {
-    try {
-      if (vjsPlayer.isFullscreen && vjsPlayer.isFullscreen()) return;
-      if (vjsPlayer.requestFullscreen) {
-        const result = vjsPlayer.requestFullscreen();
-        if (result && typeof result.catch === 'function') result.catch(() => {});
-      } else if (playerElement.webkitEnterFullscreen) {
-        playerElement.webkitEnterFullscreen();
-      }
-    } catch (_) {}
-  };
-  const bigPlay = root && root.querySelector('.vjs-big-play-button');
-  if (bigPlay) bigPlay.addEventListener('click', request);
-  root.addEventListener('keydown', event => {
-    if ((event.key === 'Enter' || event.key === ' ') &&
-        event.target && event.target.classList.contains('vjs-big-play-button')) request();
+let cloudinaryPlayer = null;
+const cloudinaryPlayerReady = (async () => {
+  if (!window.cloudinary || typeof window.cloudinary.player !== 'function') {
+    throw new Error('No se pudo cargar el reproductor de Cloudinary. Recarga la página.');
+  }
+  cloudinaryPlayer = await window.cloudinary.player('player', {
+    cloudName: CLOUDINARY_CLOUD_NAME,
+    controls: true,
+    autoplay: false,
+    fluid: true,
+    muted: false,
+    loop: false,
+    hideContextMenu: true,
+    pictureInPicture: true,
+    colors: { accent: '#e50914', base: '#09090d', text: '#ffffff' }
   });
-}
-autoFullscreenOnPlay();
+  return cloudinaryPlayer;
+})();
 function stopPlayer() {
-  try { vjsPlayer.pause(); vjsPlayer.reset(); } catch (_) {}
+  try { cloudinaryPlayer?.pause(); } catch (_) {}
   $('playerFrame').src='about:blank';
   playerElement.classList.remove('hidden'); $('playerFrame').classList.add('hidden');
 }
@@ -234,27 +227,57 @@ async function playSource(title, source, subtitleUrl='') {
     $('playerFrame').src=drive||url;
   } else {
     playerElement.classList.remove('hidden'); $('playerFrame').classList.add('hidden');
-    const cleanUrl=url.split('?')[0].toLowerCase();
-    const type=/\.m3u8$/.test(cleanUrl)?'application/x-mpegURL':
-      /\.webm$/.test(cleanUrl)?'video/webm':/\.ogg$/.test(cleanUrl)?'video/ogg':'video/mp4';
-    vjsPlayer.src({src:url,type});
-    if(subtitleUrl) vjsPlayer.addRemoteTextTrack({kind:'subtitles',label:'Español',srclang:'es',src:subtitleUrl,default:true},false);
+    playerElement.querySelectorAll('track').forEach(track => track.remove());
+    if (subtitleUrl) {
+      const track = document.createElement('track');
+      track.kind = 'subtitles'; track.label = 'Español'; track.srclang = 'es';
+      track.src = subtitleUrl; track.default = true; playerElement.append(track);
+    }
     modal('playerModal');
-    vjsPlayer.ready(()=>vjsPlayer.play().catch(()=>{}));
+    try {
+      const player = await cloudinaryPlayerReady;
+      player.source(url);
+      const playResult = player.play();
+      if (playResult && typeof playResult.catch === 'function') playResult.catch(() => {});
+    } catch (err) {
+      console.error(err);
+      alert('No se pudo iniciar el reproductor: ' + (err.message || 'Error desconocido'));
+    }
     return;
   }
   modal('playerModal');
 }
-async function uploadVideo(file, folder) {
+async function uploadVideo(file, folder, statusId) {
   if (!file || !file.type.startsWith('video/')) throw new Error('Selecciona un archivo de vídeo válido.');
-  const safeName = file.name.replace(/[^\w.-]/g, '_');
-  const path = `${folder}/${currentUser.id}/${crypto.randomUUID()}-${safeName}`;
-  const { error } = await supabase.storage.from(VIDEO_BUCKET).upload(path, file, {
-    contentType: file.type, upsert: false
+  const endpoint = `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/video/upload`;
+  const form = new FormData();
+  form.append('file', file);
+  form.append('upload_preset', CLOUDINARY_UPLOAD_PRESET);
+  form.append('folder', `mi-anime/${folder}`);
+  const result = await new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', endpoint);
+    xhr.upload.onprogress = event => {
+      if (event.lengthComputable && statusId) {
+        const percent = Math.round(event.loaded / event.total * 100);
+        $(statusId).textContent = `Subiendo a Cloudinary… ${percent}%`;
+      }
+    };
+    xhr.onload = () => {
+      let data = {};
+      try { data = JSON.parse(xhr.responseText || '{}'); } catch (_) {}
+      if (xhr.status >= 200 && xhr.status < 300) resolve(data);
+      else reject(new Error(data.error?.message || (xhr.status === 413
+        ? 'El vídeo supera el límite de subida directa. Reduce el tamaño o solicita carga por partes.'
+        : `Cloudinary rechazó la subida (HTTP ${xhr.status}). Verifica que ml_default sea un preset Unsigned.`)));
+    };
+    xhr.onerror = () => reject(new Error('Error de conexión al subir el vídeo a Cloudinary.'));
+    xhr.onabort = () => reject(new Error('La subida fue cancelada.'));
+    xhr.send(form);
   });
-  if (error) throw error;
-  const { data } = supabase.storage.from(VIDEO_BUCKET).getPublicUrl(path);
-  return { path, url: data.publicUrl };
+  if (!result.secure_url || !result.public_id) throw new Error('Cloudinary no devolvió la URL del vídeo.');
+  if (statusId) $(statusId).textContent = 'Vídeo subido. Guardando información…';
+  return { url: result.secure_url, publicId: result.public_id, bytes: result.bytes, format: result.format };
 }
 async function loadCatalog() {
   setStatus('Cargando biblioteca…');
@@ -373,9 +396,9 @@ $('movieForm').onsubmit = async e => {
   const btn = $('saveMovie'); btn.disabled = true;
   try {
     const name = cleanText($('movieName').value, 120), slug = slugify(name);
-    let source = $('movieUrl').value.trim(), storagePath = '';
+    let source = $('movieUrl').value.trim();
     const file = $('movieFile').files[0];
-    if (file) { $('movieUploadStatus').textContent = 'Subiendo vídeo…'; const uploaded = await uploadVideo(file, `movies/${slug}`); source = uploaded.url; storagePath = uploaded.path; }
+    if (file) { const uploaded = await uploadVideo(file, `movies/${slug}`, 'movieUploadStatus'); source = uploaded.url; }
     if (!source) throw new Error('Añade un enlace o selecciona un vídeo.');
     const { error } = await supabase.from('titles').insert({
       slug, name, kind: 'movie', synopsis: cleanText($('movieDesc').value),
@@ -387,13 +410,6 @@ $('movieForm').onsubmit = async e => {
       video_source_url: source, sort_order: 100
     });
     if (error) throw error;
-    if (storagePath) {
-      const { error: vError } = await supabase.from('episode_videos').insert({
-        title_slug: slug, season_number: 1, episode_number: 1, storage_path: storagePath,
-        public_url: source, source_url: source, source_type: 'upload'
-      });
-      if (vError) throw vError;
-    }
     e.target.reset(); $('movieUploadStatus').textContent = ''; modal('movieModal', false); await loadCatalog();
   } catch (err) { console.error(err); $('movieUploadStatus').textContent = err.message || 'No se pudo guardar la película.'; }
   finally { btn.disabled = false; }
@@ -445,13 +461,13 @@ $('episodeForm').onsubmit = async e => {
   const btn = $('saveEpisode'); btn.disabled = true;
   try {
     const season = Number($('episodeSeason').value), number = Number($('episodeNumber').value);
-    let videoUrl = $('episodeUrl').value.trim(), storagePath = null;
+    let videoUrl = $('episodeUrl').value.trim();
     const file = $('episodeFile').files[0];
-    if (file) { $('uploadStatus').textContent = 'Subiendo vídeo…'; const uploaded = await uploadVideo(file, `episodes/${s.slug}/s${season}`); videoUrl = uploaded.url; storagePath = uploaded.path; }
+    if (file) { const uploaded = await uploadVideo(file, `episodes/${s.slug}/s${season}`, 'uploadStatus'); videoUrl = uploaded.url; }
     if (!videoUrl) throw new Error('Añade un enlace o selecciona un vídeo.');
     const { error } = await supabase.from('episodes').insert({
       slug: s.slug, season, number, title: cleanText($('episodeName').value, 120),
-      synopsis: '', duration_min: 0, video_url: videoUrl, storage_path: storagePath
+      synopsis: '', duration_min: 0, video_url: videoUrl, storage_path: null
     });
     if (error) throw error;
     e.target.reset(); $('uploadStatus').textContent = ''; modal('episodeModal', false);
@@ -462,11 +478,12 @@ $('episodeForm').onsubmit = async e => {
 document.addEventListener('keydown',e=>{
   if(!$('playerModal').classList.contains('open')||playerElement.classList.contains('hidden'))return;
   if(['INPUT','SELECT','TEXTAREA'].includes(document.activeElement?.tagName))return;
-  if(e.code==='Space'){e.preventDefault();if(vjsPlayer.paused())vjsPlayer.play();else vjsPlayer.pause();}
-  else if(e.code==='ArrowLeft')vjsPlayer.currentTime(Math.max(0,vjsPlayer.currentTime()-10));
-  else if(e.code==='ArrowRight')vjsPlayer.currentTime(Math.min(vjsPlayer.duration()||Infinity,vjsPlayer.currentTime()+10));
-  else if(e.code==='ArrowUp')vjsPlayer.volume(Math.min(1,vjsPlayer.volume()+.05));
-  else if(e.code==='ArrowDown')vjsPlayer.volume(Math.max(0,vjsPlayer.volume()-.05));
+  if(!cloudinaryPlayer)return;
+  if(e.code==='Space'){e.preventDefault();if(cloudinaryPlayer.paused())cloudinaryPlayer.play();else cloudinaryPlayer.pause();}
+  else if(e.code==='ArrowLeft')cloudinaryPlayer.currentTime(Math.max(0,cloudinaryPlayer.currentTime()-10));
+  else if(e.code==='ArrowRight')cloudinaryPlayer.currentTime(Math.min(cloudinaryPlayer.duration()||Infinity,cloudinaryPlayer.currentTime()+10));
+  else if(e.code==='ArrowUp')cloudinaryPlayer.volume(Math.min(1,cloudinaryPlayer.volume()+.05));
+  else if(e.code==='ArrowDown')cloudinaryPlayer.volume(Math.max(0,cloudinaryPlayer.volume()-.05));
 });
 $('playerModal').addEventListener('click', e => { if (e.target === $('playerModal')) { stopPlayer(); modal('playerModal', false); } });
 document.querySelector('[data-close="playerModal"]').onclick = () => { stopPlayer(); modal('playerModal', false); };
@@ -495,5 +512,5 @@ if (initial.session?.user) {
   await connectSupabase(initial.session.user);
 } else setStatus('Inicia sesión', true);
 </script>
-<script src="https://vjs.zencdn.net/8.23.4/video.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/cloudinary-video-player@4.0.1/dist/player.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 </body></html>
