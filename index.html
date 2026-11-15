@@ -197,6 +197,27 @@ const vjsPlayer = videojs(playerElement, {
   playbackRates: [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2],
   controlBar: { volumePanel: { inline: false }, pictureInPictureToggle: true }
 });
+function autoFullscreenOnPlay() {
+  const root = vjsPlayer.el();
+  const request = () => {
+    try {
+      if (vjsPlayer.isFullscreen && vjsPlayer.isFullscreen()) return;
+      if (vjsPlayer.requestFullscreen) {
+        const result = vjsPlayer.requestFullscreen();
+        if (result && typeof result.catch === 'function') result.catch(() => {});
+      } else if (playerElement.webkitEnterFullscreen) {
+        playerElement.webkitEnterFullscreen();
+      }
+    } catch (_) {}
+  };
+  const bigPlay = root && root.querySelector('.vjs-big-play-button');
+  if (bigPlay) bigPlay.addEventListener('click', request);
+  root.addEventListener('keydown', event => {
+    if ((event.key === 'Enter' || event.key === ' ') &&
+        event.target && event.target.classList.contains('vjs-big-play-button')) request();
+  });
+}
+autoFullscreenOnPlay();
 function stopPlayer() {
   try { vjsPlayer.pause(); vjsPlayer.reset(); } catch (_) {}
   $('playerFrame').src='about:blank';
