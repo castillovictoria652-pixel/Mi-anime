@@ -229,48 +229,44 @@ async function startPlayer(ep,queue){
 }
 function updateQualityOptions(){const s=$('qualitySelect');s.innerHTML='<option value="auto">Automática</option>';const hls=state.hls;if(hls?.levels?.length){hls.levels.forEach((l,i)=>{const o=document.createElement('option');o.value=String(i);o.textContent=(l.height||'')+'p';s.append(o);});}s.onchange=()=>{if(state.hls)state.hls.currentLevel=s.value==='auto'?-1:Number(s.value);};}
 $('playbackRate').onchange=()=>{$('player').playbackRate=Number($('playbackRate').value);};
+function setFakeFullscreen(enabled){
+ const modalEl=$('playerModal'),shell=$('playerShell');
+ modalEl.classList.toggle('fake-player-fullscreen',enabled);
+ document.body.classList.toggle('fake-player-open',enabled);
+ $('fullscreenButton').textContent=enabled?'⛶ Salir de pantalla completa':'⛶ Pantalla completa';
+ msg('playerNotice',enabled?'Modo de pantalla completa adaptado para esta APK.':'');
+}
 function fullscreenError(error){
- console.warn('No se pudo activar pantalla completa:',error);
- msg('playerNotice','El navegador bloqueó la pantalla completa. Toca el botón otra vez o abre Mi Anime directamente en Chrome.');
+ console.warn('No se pudo activar pantalla completa nativa; usando modo ampliado:',error);
+ setFakeFullscreen(true);
 }
 function togglePlayerFullscreen(){
- const shell=$('playerShell'),video=$('player'),frame=$('drivePlayer');
+ const shell=$('playerShell'),video=$('player'),frame=$('drivePlayer'),modalEl=$('playerModal');
+ if(modalEl.classList.contains('fake-player-fullscreen')){setFakeFullscreen(false);return;}
  const active=document.fullscreenElement||document.webkitFullscreenElement;
  if(active){
-  try{const result=document.exitFullscreen?document.exitFullscreen():document.webkitExitFullscreen?.();result?.catch?.(fullscreenError);}catch(error){fullscreenError(error);}
+  try{const result=document.exitFullscreen?document.exitFullscreen():document.webkitExitFullscreen?.();result?.catch?.(()=>setFakeFullscreen(true));}catch(error){setFakeFullscreen(true);}
   return;
  }
- if(!frame.classList.contains('hidden')){
-  const request=frame.requestFullscreen||frame.webkitRequestFullscreen;
-  if(request){try{const result=request.call(frame);result?.catch?.(fullscreenError);return;}catch(error){fullscreenError(error);}}
+ const target=!frame.classList.contains('hidden')?frame:(/Android/i.test(navigator.userAgent)&&video.requestFullscreen?video:shell);
+ const request=target.requestFullscreen||target.webkitRequestFullscreen;
+ if(request){
+  try{const result=request.call(target);if(result&&typeof result.catch==='function')result.catch(fullscreenError);return;}
+  catch(error){fullscreenError(error);return;}
  }
- // En Android se solicita pantalla completa al propio vídeo: es la vía nativa más compatible.
- if(/Android/i.test(navigator.userAgent)&&video.requestFullscreen){
-  try{const result=video.requestFullscreen();result?.catch?.(fullscreenError);return;}catch(error){fullscreenError(error);}
- }
- if(shell.requestFullscreen){
-  try{const result=shell.requestFullscreen();result?.catch?.(fullscreenError);return;}catch(error){fullscreenError(error);}
- }
- if(shell.webkitRequestFullscreen){
-  try{shell.webkitRequestFullscreen();return;}catch(error){fullscreenError(error);}
- }
- if(video.requestFullscreen){
-  try{const result=video.requestFullscreen();result?.catch?.(fullscreenError);return;}catch(error){fullscreenError(error);}
- }
- if(video.webkitEnterFullscreen){
-  try{video.webkitEnterFullscreen();return;}catch(error){fullscreenError(error);}
- }
- msg('playerNotice','Este navegador no permite pantalla completa. Abre la página en Chrome o Samsung Internet.');
+ if(video.webkitEnterFullscreen){try{video.webkitEnterFullscreen();return;}catch(error){fullscreenError(error);return;}}
+ setFakeFullscreen(true);
 }
 $('fullscreenButton').onclick=togglePlayerFullscreen;
 function syncFullscreenButton(){
  const active=!!(document.fullscreenElement||document.webkitFullscreenElement);
- $('fullscreenButton').textContent=active?'⛶ Salir de pantalla completa':'⛶ Pantalla completa';
+ if(!$('playerModal').classList.contains('fake-player-fullscreen'))$('fullscreenButton').textContent=active?'⛶ Salir de pantalla completa':'⛶ Pantalla completa';
 }
 document.addEventListener('fullscreenchange',syncFullscreenButton);
 document.addEventListener('webkitfullscreenchange',syncFullscreenButton);
 $('player').addEventListener('webkitbeginfullscreen',()=>{$('fullscreenButton').textContent='⛶ Salir de pantalla completa';});
 $('player').addEventListener('webkitendfullscreen',()=>{$('fullscreenButton').textContent='⛶ Pantalla completa';});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('playerModal').classList.contains('fake-player-fullscreen'))setFakeFullscreen(false);});
 $('player').ontimeupdate=()=>{const ep=state.activeEpisode;if(ep?.id&&$('player').duration)saveProgress(ep,$('player').currentTime);};
 let lastProgress=0;async function saveProgress(ep,seconds){if(state.guest||!state.user?.id)return;const now=Date.now();if(now-lastProgress<12000&&seconds>2)return;lastProgress=now;const duration=$('player').duration||ep.duration_seconds||0;const {error}=await supabase.from('anime_watch_history').upsert({user_id:state.user.id,episode_id:ep.id,series_id:String(ep.series_id),progress_seconds:Math.floor(seconds),duration_seconds:Math.floor(duration),updated_at:new Date().toISOString()},{onConflict:'user_id,episode_id'});if(error)console.warn('No se pudo guardar progreso',error.message);}
 async function markEpisodeWatched(ep){if(!ep?.id)return;state.watched.add(String(ep.id));const duration=Math.floor($('player').duration||ep.duration_seconds||0);if(!state.guest&&state.user?.id){const row={user_id:state.user.id,episode_id:ep.id,series_id:String(ep.series_id),progress_seconds:duration||Math.floor($('player').currentTime||0),duration_seconds:duration,updated_at:new Date().toISOString()};const {error}=await supabase.from('anime_watch_history').upsert(row,{onConflict:'user_id,episode_id'});if(error)console.warn('No se pudo marcar como visto',error.message);else{const i=state.history.findIndex(h=>String(h.episode_id)===String(ep.id));if(i>=0)state.history[i]={...state.history[i],...row};else state.history.unshift(row);}}if(state.selected)renderEpisodes();}
