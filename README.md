@@ -46,3 +46,17 @@ Si el sitio está publicado como Worker con `workers.dev` (y no como Cloudflare 
 Despliega ese Worker y copia su URL `https://...workers.dev`. En Mi Anime abre Administración > Vídeos / Cloudinary, pega la URL en “URL del Worker Mux” y guarda. No pongas el token de Mux en `js/app.js`, HTML ni repositorio, ni lo envíes por el chat. Si el sitio se publica como Cloudflare Pages, también están disponibles las funciones en `functions/api/mux/` y se deben configurar las cuatro variables de entorno indicadas allí.
 
 La carga Mux aparece en el formulario de cada episodio; cuando Mux termina el procesamiento, el enlace HLS se rellena automáticamente. Pulsa Guardar episodio para persistirlo. Se conserva Cloudinary como alternativa. La URL pública de reproducción es `https://stream.mux.com/{PLAYBACK_ID}.m3u8`.
+
+
+## Subtítulos automáticos en tres idiomas (Mux Robots)
+El Worker Mux crea o reutiliza una Directiva de Mux Robots llamada “Mi Anime - Español, English y 日本語”. Cada nueva carga directa a Mux queda vinculada a esa Directiva:
+1. Mux genera subtítulos en español desde el audio.
+2. Mux Robots traduce el subtítulo al inglés.
+3. Mux Robots traduce el subtítulo al japonés.
+4. Las tres pistas quedan asociadas al activo de Mux y se ofrecen en el reproductor HLS.
+
+Los subtítulos automáticos VOD de Mux no tienen un cargo adicional de generación. Las traducciones usan Mux Robots; los primeros 100.000 AI units mensuales son gratuitos según la documentación de Mux. Las unidades adicionales pueden generar cargos. Las traducciones pueden tardar unos minutos después de que el vídeo esté listo.
+
+**Requisito:** el Access Token de Mux debe tener permisos Video Read + Write y Robots Read + Write. Si el token actual no tiene Robots, crea uno nuevo (los permisos de un token existente no se pueden ampliar) y actualiza los secretos MUX_TOKEN_ID y MUX_TOKEN_SECRET del Worker. Nunca pongas esos secretos en el repositorio ni en el navegador.
+
+**Alcance:** la automatización se aplica a los episodios nuevos que se carguen mediante el botón de Mux de Mi Anime. Los enlaces externos de Drive, pCloud, Cloudinary o MP4 no se procesan automáticamente por esta Directiva.
