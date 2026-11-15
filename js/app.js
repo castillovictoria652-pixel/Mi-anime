@@ -24,7 +24,9 @@ async function setupMuxUploader(){
  uploader.endpoint=async()=>{
   const {data:{session}}=await supabase.auth.getSession();
   if(!session?.access_token)throw new Error('Inicia sesión para subir vídeos.');
-  const response=await fetch('/api/mux/create-upload',{method:'POST',headers:{Authorization:'Bearer '+session.access_token}});
+  const base=(localStorage.getItem('miAnimeMuxApiUrl')||'').trim().replace(/\/$/,'');
+  if(!base)throw new Error('Configura primero la URL del Worker de Mux en Administración > Vídeos / Cloudinary.');
+  const response=await fetch(base+'/create-upload',{method:'POST',headers:{Authorization:'Bearer '+session.access_token}});
   const payload=await response.json().catch(()=>({}));
   if(!response.ok)throw new Error(payload.error||'No se pudo iniciar la carga en Mux.');
   activeMuxUploadId=payload.upload_id;
@@ -41,7 +43,8 @@ async function completeMuxUpload(){
  const {data:{session}}=await supabase.auth.getSession();if(!session?.access_token)throw new Error('La sesión expiró. Inicia sesión nuevamente.');
  const deadline=Date.now()+12*60*1000;
  while(Date.now()<deadline){
-  const response=await fetch('/api/mux/upload-status?upload_id='+encodeURIComponent(activeMuxUploadId),{headers:{Authorization:'Bearer '+session.access_token}});
+  const base=(localStorage.getItem('miAnimeMuxApiUrl')||'').trim().replace(/\/$/,'');
+  const response=await fetch(base+'/upload-status?upload_id='+encodeURIComponent(activeMuxUploadId),{headers:{Authorization:'Bearer '+session.access_token}});
   const payload=await response.json().catch(()=>({}));
   if(!response.ok)throw new Error(payload.error||'No se pudo consultar el procesamiento de Mux.');
   if(payload.status==='ready'){
