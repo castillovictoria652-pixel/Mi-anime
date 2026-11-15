@@ -5,7 +5,7 @@ const SUPABASE_KEY='sb_publishable_aP98H4hFuo7qZiPQbKeKIg_0-SJnu7-';
 const ADMIN_EMAIL='castillovictoria652@gmail.com';
 const supabase=createClient(SUPABASE_URL,SUPABASE_KEY);
 const $=id=>document.getElementById(id);
-const state={user:null,admin:false,titles:[],seasons:[],episodes:[],genres:[],watchlist:new Set(),history:[],selected:null,selectedSeason:null,activeEpisode:null,episodeQueue:[],hls:null,view:'home',cloud:{name:'',preset:''},profile:null};
+const state={user:null,admin:false,titles:[],seasons:[],episodes:[],genres:[],watchlist:new Set(),history:[],selected:null,selectedSeason:null,activeEpisode:null,episodeQueue:[],hls:null,plyr:null,view:'home',cloud:{name:'',preset:''},profile:null};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const msg=(id,text)=>{if($(id))$(id).textContent=text||''};
 const modal=(id,open=true)=>$(id).classList.toggle('open',open);
@@ -15,8 +15,9 @@ const isDrive=u=>/drive\.google\.com/.test(u||'');
 const driveEmbed=u=>{const m=(u||'').match(/\/d\/([\w-]+)/)|| (u||'').match(/[?&]id=([\w-]+)/);return m?'https://drive.google.com/file/d/'+m[1]+'/preview':u;};
 const cloudVideo=u=>/res\.cloudinary\.com/.test(u||'');
 const videoUrl=u=>{if(!u)return '';if(isDrive(u))return driveEmbed(u);return u;};
+if(window.Plyr){state.plyr=new Plyr('#player',{controls:['play-large','play','progress','current-time','duration','mute','volume','captions','settings','pip','fullscreen'],settings:['captions'],tooltips:{controls:true,seek:true},hideControls:true,resetOnEnd:false});}
 function openModal(id){modal(id,true)}
-function closeAllPlayer(){if(state.hls){state.hls.destroy();state.hls=null;} $('player').pause();$('player').removeAttribute('src');$('player').load();$('drivePlayer').src='';$('drivePlayer').classList.add('hidden');$('player').classList.remove('hidden');}
+function closeAllPlayer(){if(state.hls){state.hls.destroy();state.hls=null;} state.plyr?.pause(); $('player').pause();$('player').removeAttribute('src');$('player').load();$('drivePlayer').src='';$('drivePlayer').classList.add('hidden');$('player').classList.remove('hidden');}
 document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.close==='playerModal')closeAllPlayer();modal(b.dataset.close,false);}));
 document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',e=>{if(e.target===m){if(m.id==='playerModal')closeAllPlayer();modal(m.id,false);}}));
 function applyUser(user){state.user=user;state.admin=!!user&&String(user.email||'').toLowerCase()===ADMIN_EMAIL;$('adminOpen').classList.toggle('hidden',!state.admin);$('profileButton').textContent=(user?.email||'U').slice(0,1).toUpperCase();}
