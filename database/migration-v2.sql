@@ -195,4 +195,23 @@ insert into public.anime_profiles(id,display_name)
 select id,coalesce(raw_user_meta_data->>'name','') from auth.users
 on conflict(id) do nothing;
 
+
+-- Acceso de lectura a vídeos antiguos del bucket privado para enlaces firmados.
+insert into storage.buckets(id,name,public)
+values('mi-anime','mi-anime',false)
+on conflict(id) do nothing;
+drop policy if exists "Mi Anime authenticated video read" on storage.objects;
+create policy "Mi Anime authenticated video read" on storage.objects
+ for select to authenticated using(bucket_id='mi-anime');
+drop policy if exists "Mi Anime Eris video upload" on storage.objects;
+create policy "Mi Anime Eris video upload" on storage.objects
+ for insert to authenticated with check(bucket_id='mi-anime' and lower(coalesce(auth.jwt()->>'email',''))='castillovictoria652@gmail.com');
+drop policy if exists "Mi Anime Eris video update" on storage.objects;
+create policy "Mi Anime Eris video update" on storage.objects
+ for update to authenticated using(bucket_id='mi-anime' and lower(coalesce(auth.jwt()->>'email',''))='castillovictoria652@gmail.com')
+ with check(bucket_id='mi-anime' and lower(coalesce(auth.jwt()->>'email',''))='castillovictoria652@gmail.com');
+drop policy if exists "Mi Anime Eris video delete" on storage.objects;
+create policy "Mi Anime Eris video delete" on storage.objects
+ for delete to authenticated using(bucket_id='mi-anime' and lower(coalesce(auth.jwt()->>'email',''))='castillovictoria652@gmail.com');
+
 notify pgrst,'reload schema';
