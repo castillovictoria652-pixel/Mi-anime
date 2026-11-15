@@ -1,0 +1,63 @@
+const APP_ORIGIN = "https://netflix.castillovictoria652.workers.dev";
+
+function json(data, status = 200) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "no-store",
+      "Access-Control-Allow-Origin": APP_ORIGIN,
+      "Vary": "Origin"
+    }
+  });
+}
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+
+    if (url.pathname === "/api/pcloud-video") {
+      const origin = request.headers.get("Origin") || "";
+      if (origin && origin !== APP_ORIGIN) return json({ error: "Origen no autorizado." }, 403);
+      if (request.method !== "GET") return json({ error: "Método no permitido." }, 405);
+
+      const code = url.searchParams.get("code") || "";
+      if (!/^[a-zA-Z0-9_-]{8,120}$/.test(code)) return json({ error: "El código del enlace pCloud no es válido." }, 400);
+
+      try {
+        const apiUrl = new URL("https://api.pcloud.com/getpubvideolinks");
+        apiUrl.searchParams.set("code", code);
+        const apiResponse = await fetch(apiUrl.toString(), {
+          headers: {
+            "Referer": "https://my.pcloud.com/",
+            "Origin": "https://my.pcloud.com"
+          }
+        });
+        const payload = await apiResponse.json();
+        if (!apiResponse.ok || payload.result !== 0) {
+          return json({ error: payload.error || "pCloud no pudo generar el enlace de reproducción.", pcloud_code: payload.result ?? null }, 502);
+        }
+
+        const variants = Array.isArray(payload.variants) ? payload.variants : [];
+        if (!variants.length) return json({ error: "pCloud no encontró versiones reproducibles para este archivo." }, 404);
+
+        const variant = variants.slice().sort((a, b) => Number(b.width || 0) - Number(a.width || 0))[0];
+        const host = Array.isArray(variant.hosts) ? variant.hosts[0] : "";
+        if (!host || !variant.path) return json({ error: "pCloud devolvió un enlace incompleto." }, 502);
+
+        const streamUrl = "https://" + host + variant.path;
+        return json({
+          url: streamUrl,
+          duration: Number(variant.duration || 0),
+          width: Number(variant.width || 0),
+          height: Number(variant.height || 0),
+          expires: variant.expires || null
+        });
+      } catch (error) {
+        return json({ error: "No se pudo conectar con pCloud: " + (error?.message || "error desconocido") }, 502);
+      }
+    }
+
+    return env.ASSETS.fetch(request);
+  }
+};
