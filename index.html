@@ -67,6 +67,21 @@ input,textarea,select{border-radius:12px}
 .player-stage{position:relative;background:#000;aspect-ratio:16/9;max-height:72vh;display:flex;align-items:center;justify-content:center;overflow:hidden}.player-stage video,.player-stage iframe{width:100%;height:100%;max-height:none;aspect-ratio:16/9;object-fit:contain;border:0;border-radius:0;background:#000}.player-stage iframe{position:absolute;inset:0}.player-stage video{position:absolute;inset:0}.player-controls{position:absolute;left:0;right:0;bottom:0;padding:45px 22px 15px;background:linear-gradient(transparent,#000e 42%,#000f);opacity:0;transition:opacity .2s;z-index:3}.player-stage:hover .player-controls,.player-stage:focus-within .player-controls,.player-controls:has(input:focus){opacity:1}.seek-row{display:flex;align-items:center;gap:12px;font-size:11px;font-variant-numeric:tabular-nums;text-shadow:0 1px 3px #000}.seek-row input{flex:1;min-width:0;height:5px;padding:0;accent-color:#f31326;cursor:pointer;background:#ffffff55;border:0;border-radius:9px}.control-row,.control-group{display:flex;align-items:center;gap:9px}.control-row{justify-content:space-between;margin-top:12px}.control-btn{min-width:38px;height:36px;padding:0 9px;border-radius:8px;background:#ffffff13;border:1px solid #ffffff22;box-shadow:none;color:#fff;font-size:13px}.control-btn:hover,.player-close:hover{background:#e50914;border-color:#ff4a58;transform:none}.volume-bar{width:82px;height:4px;padding:0;accent-color:#fff;border:0;background:#ffffff55}.speed-select{width:auto;padding:7px 8px;background:#171717;border:1px solid #ffffff30;border-radius:8px;font-size:12px}.big-play{position:absolute;z-index:2;left:50%;top:50%;transform:translate(-50%,-50%);width:68px;height:68px;border-radius:50%;padding:0;background:#e50914e8;border:2px solid #ffffffb0;box-shadow:0 0 0 9px #ffffff20,0 8px 35px #000b;font-size:23px;opacity:0;transition:opacity .2s}.player-stage.paused .big-play{opacity:1}.player-stage.paused .player-controls{opacity:1}.big-play:hover{transform:translate(-50%,-50%) scale(1.07)}.player-hint{margin:0;padding:12px 20px;color:#a7a0ad;font-size:11px;background:#0d0e14}
 @media(max-width:600px){.player-modal{padding:0;align-items:center}.player-shell{border-radius:0;width:100%;border-left:0;border-right:0}.player-top{padding:12px 14px}.player-stage{aspect-ratio:16/9;max-height:68vh}.player-controls{padding:34px 10px 9px;opacity:1}.control-row,.control-group{gap:5px}.control-btn{min-width:31px;height:32px;padding:0 6px;font-size:11px}.volume-bar{width:48px}.seek-row{gap:7px;font-size:10px}.big-play{width:54px;height:54px}.player-hint{padding:9px 13px}}
 </style>
+
+<style>
+/* Video.js: piel oscura y acentos rojos de Mi Anime */
+.player-stage .video-js{width:100%;height:100%;aspect-ratio:16/9;background:#000;font-family:Inter,system-ui,sans-serif}
+.player-stage .video-js .vjs-control-bar{background:linear-gradient(transparent,#08080bf2);height:4.2em}
+.player-stage .video-js .vjs-play-progress,.player-stage .video-js .vjs-volume-level{background:#e50914}
+.player-stage .video-js .vjs-play-progress:before{color:#ff3545}
+.player-stage .video-js .vjs-big-play-button{left:50%;top:50%;transform:translate(-50%,-50%);border:2px solid #fff;border-radius:50%;width:2.8em;height:2.8em;line-height:2.55em;background:#e50914d9;box-shadow:0 0 0 8px #ffffff20}
+.player-stage .video-js:hover .vjs-big-play-button{background:#ff2638}
+.player-stage .video-js .vjs-menu-button-popup .vjs-menu .vjs-menu-content{background:#15131b}
+.player-stage .video-js .vjs-menu li.vjs-selected,.player-stage .video-js .vjs-menu li:hover{background:#e50914}
+.player-stage .video-js .vjs-slider{background:#ffffff45}
+.player-stage .video-js .vjs-load-progress{background:#777}
+@media(max-width:600px){.player-stage .video-js{max-height:68vh}.player-stage .video-js .vjs-control-bar{height:3.6em}}
+</style>
 </head>
 <body>
 <section id="loginView" class="login">
