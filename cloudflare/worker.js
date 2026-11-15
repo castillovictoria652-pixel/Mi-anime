@@ -16,7 +16,6 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
-
     if (url.pathname === "/api/pcloud-stream") {
       const origin = request.headers.get("Origin") || "";
       if (origin && origin !== APP_ORIGIN) return json({ error: "Origen no autorizado." }, 403);
@@ -28,47 +27,67 @@ export default {
       if (!/^\d{5,20}$/.test(fileid)) return json({ error: "Falta un fileid válido de pCloud." }, 400);
 
       try {
-        const apiUrl = new URL("https://api.pcloud.com/getpubvideolinks");
-        apiUrl.searchParams.set("code", code);
-        apiUrl.searchParams.set("fileid", fileid);
-        const apiResponse = await fetch(apiUrl.toString(), {
-          headers: { "Referer": "https://my.pcloud.com/", "Origin": "https://my.pcloud.com" }
-        });
-        const payload = await apiResponse.json();
-        if (!apiResponse.ok || payload.result !== 0) {
-          return json({ error: payload.error || "pCloud no pudo generar el enlace de reproducción.", pcloud_code: payload.result ?? null }, 502);
-        }
-
-        const variants = Array.isArray(payload.variants) ? payload.variants : [];
-        const variant = variants.find(item => item.isoriginal) || variants.slice().sort((a, b) => Number(b.width || 0) - Number(a.width || 0))[0];
-        const hosts = Array.isArray(variant?.hosts) ? variant.hosts : [];
-        if (!hosts.length || !variant?.path) return json({ error: "pCloud no devolvió una variante reproducible para este episodio." }, 502);
-
-        const upstreamHeaders = new Headers({
-          "Referer": "https://my.pcloud.com/",
-          "Origin": "https://my.pcloud.com"
-        });
         const range = request.headers.get("Range");
+        const upstreamHeaders = new Headers({ "Referer": "https://my.pcloud.com/" });
         if (range) upstreamHeaders.set("Range", range);
+
+        // Probar primero la variante de vídeo y después el enlace público de descarga.
+        // Algunos archivos devuelven una variante de vídeo válida pero un host 410.
+        const linkMethods = ["getpubvideolinks", "getpublinkdownload"];
         let upstream = null;
-        let upstreamHost = "";
-        for (const host of hosts) {
-          try {
-            const candidate = await fetch("https://" + host + variant.path, {
-              method: request.method,
-              headers: upstreamHeaders,
-              redirect: "follow"
-            });
-            if (candidate.ok || candidate.status === 206) {
-              upstream = candidate;
-              upstreamHost = host;
-              break;
+        let lastStatus = 0;
+        let lastError = "";
+
+        for (const method of linkMethods) {
+          const apiUrl = new URL("https://api.pcloud.com/" + method);
+          apiUrl.searchParams.set("code", code);
+          apiUrl.searchParams.set("fileid", fileid);
+          const apiResponse = await fetch(apiUrl.toString(), {
+            headers: { "Referer": "https://my.pcloud.com/" }
+          });
+          const payload = await apiResponse.json();
+          if (!apiResponse.ok || payload.result !== 0) {
+            lastError = payload.error || (method + " no pudo generar el enlace.");
+            lastStatus = apiResponse.status || 502;
+            continue;
+          }
+
+          let candidates = [];
+          if (Array.isArray(payload.variants)) {
+            candidates = payload.variants.slice().sort((a, b) => Number(!!b.isoriginal) - Number(!!a.isoriginal));
+          } else if (payload.path && Array.isArray(payload.hosts)) {
+            candidates = [payload];
+          }
+
+          for (const candidate of candidates) {
+            if (!candidate.path || !Array.isArray(candidate.hosts)) continue;
+            for (const host of candidate.hosts) {
+              try {
+                const response = await fetch("https://" + host + candidate.path, {
+                  method: request.method,
+                  headers: upstreamHeaders,
+                  redirect: "follow"
+                });
+                if (response.ok || response.status === 206) {
+                  upstream = response;
+                  break;
+                }
+                lastStatus = response.status;
+                lastError = "pCloud host " + host + " devolvió HTTP " + response.status + ".";
+              } catch (error) {
+                lastError = error?.message || "No se pudo contactar el servidor de pCloud.";
+              }
             }
-            upstream = candidate;
-          } catch (_) {}
+            if (upstream) break;
+          }
+          if (upstream) break;
         }
-        if (!upstream || (!upstream.ok && upstream.status !== 206)) {
-          return json({ error: "pCloud no entregó el vídeo desde sus servidores. HTTP " + (upstream?.status || "sin respuesta") + "." }, 502);
+
+        if (!upstream) {
+          return json({
+            error: lastError || "pCloud no entregó el vídeo desde sus servidores.",
+            upstream_status: lastStatus || null
+          }, 502);
         }
 
         const headers = new Headers({
@@ -99,37 +118,23 @@ export default {
       if (request.method !== "GET") return json({ error: "Método no permitido." }, 405);
 
       const code = url.searchParams.get("code") || "";
-      if (!/^[a-zA-Z0-9_-]{8,120}$/.test(code)) return json({ error: "El código del enlace pCloud no es válido." }, 400);
-
+      const fileid = url.searchParams.get("fileid") || "";
+      if (!/^[a-zA-Z0-9_-]{8,120}$/.test(code) || !/^\d{5,20}$/.test(fileid)) {
+        return json({ error: "Se requiere un código público y un fileid válido." }, 400);
+      }
       try {
         const apiUrl = new URL("https://api.pcloud.com/getpubvideolinks");
         apiUrl.searchParams.set("code", code);
-        const apiResponse = await fetch(apiUrl.toString(), {
-          headers: {
-            "Referer": "https://my.pcloud.com/",
-            "Origin": "https://my.pcloud.com"
-          }
-        });
-        const payload = await apiResponse.json();
-        if (!apiResponse.ok || payload.result !== 0) {
-          return json({ error: payload.error || "pCloud no pudo generar el enlace de reproducción.", pcloud_code: payload.result ?? null }, 502);
+        apiUrl.searchParams.set("fileid", fileid);
+        const response = await fetch(apiUrl.toString(), { headers: { "Referer": "https://my.pcloud.com/" } });
+        const payload = await response.json();
+        if (!response.ok || payload.result !== 0) {
+          return json({ error: payload.error || "pCloud no pudo generar el enlace.", pcloud_code: payload.result ?? null }, 502);
         }
-
-        const variants = Array.isArray(payload.variants) ? payload.variants : [];
-        if (!variants.length) return json({ error: "pCloud no encontró versiones reproducibles para este archivo." }, 404);
-
-        const variant = variants.slice().sort((a, b) => Number(b.width || 0) - Number(a.width || 0))[0];
-        const host = Array.isArray(variant.hosts) ? variant.hosts[0] : "";
-        if (!host || !variant.path) return json({ error: "pCloud devolvió un enlace incompleto." }, 502);
-
-        const streamUrl = "https://" + host + variant.path;
-        return json({
-          url: streamUrl,
-          duration: Number(variant.duration || 0),
-          width: Number(variant.width || 0),
-          height: Number(variant.height || 0),
-          expires: variant.expires || null
-        });
+        return json({ variants: (payload.variants || []).map(v => ({
+          width: v.width || 0, height: v.height || 0, duration: v.duration || 0,
+          isoriginal: !!v.isoriginal, hosts: v.hosts || [], expires: v.expires || null
+        })) });
       } catch (error) {
         return json({ error: "No se pudo conectar con pCloud: " + (error?.message || "error desconocido") }, 502);
       }
