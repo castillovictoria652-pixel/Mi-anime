@@ -1,41 +1,36 @@
-MI ANIME - VERSIÓN SUPABASE
+MI ANIME · GUÍA DE PUBLICACIÓN
 
-ARCHIVOS
-- index.html: aplicación web.
-- supabase.sql: tablas, políticas de seguridad y bucket de vídeos.
+ESTRUCTURA DEL PROYECTO
+- index.html: estructura de la aplicación.
+- css/style.css: estilos base.
+- css/netflix.css: tema oscuro y diseño tipo streaming.
+- css/responsive.css: adaptación a móviles y tabletas.
+- css/player.css: estilos del reproductor y episodios.
+- js/app.js: inicio de sesión, Supabase, catálogo, episodios y administración.
+- supabase.sql: tablas, políticas y bucket inicial.
+- database/supabase-admin.sql: reparación de permisos del administrador.
 
-PASO 1: PREPARAR SUPABASE
-1. Abre https://supabase.com/dashboard e ingresa a tu proyecto.
-2. Entra en SQL Editor.
-3. Pulsa New query.
-4. Abre el archivo supabase.sql, copia todo su contenido y pégalo en SQL Editor.
-5. Pulsa Run. Debe terminar sin errores.
+PUBLICACIÓN EN CLOUDFLARE
+1. Mantén todos los archivos y carpetas en la raíz del proyecto.
+2. Cloudflare debe publicar la raíz del repositorio y servir index.html como entrada.
+3. No subas únicamente index.html: también se necesitan las carpetas css y js.
+4. Espera a que termine el despliegue automático y abre la URL HTTPS.
 
-IMPORTANTE SI YA HABÍAS EJECUTADO EL SQL ANTERIOR:
-Este archivo ahora incluye ALTER TABLE ... ADD COLUMN IF NOT EXISTS para corregir tablas existentes. Ejecuta TODO el archivo actualizado otra vez. Esto agrega la columna description que faltaba y recarga la caché del esquema de Supabase. No borra tus series existentes.
+SUPABASE
+La aplicación utiliza Supabase Auth y la tabla public.series. Las operaciones de escritura están protegidas por Row Level Security (RLS). La clave publishable del navegador no es una clave secreta. Nunca publiques una service_role o secret key.
 
-PASO 2: CREAR LA CUENTA ADMINISTRADORA
-1. Abre la aplicación index.html desde un alojamiento web HTTPS.
-2. Pulsa Crear cuenta.
-3. Registra la cuenta con el correo administrador indicado para Eris y la contraseña que tú elegiste.
-4. Si Supabase solicita confirmar el correo, abre el mensaje de confirmación.
-5. Inicia sesión. El panel de administración aparecerá para esa dirección de correo.
+ADMINISTRADOR
+El correo administrador configurado es castillovictoria652@gmail.com (Eris).
+- La cuenta debe existir en Supabase Auth y haber confirmado el correo si la confirmación está habilitada.
+- Si el panel de administración no aparece, inicia sesión con ese correo exacto.
+- Si puedes entrar pero no puedes guardar contenido, abre Supabase SQL Editor en el mismo proyecto configurado en js/app.js y ejecuta database/supabase-admin.sql.
+- Después cierra sesión y vuelve a entrar para renovar la sesión.
+- El script no cambia contraseñas ni elimina series o películas. Las escrituras siguen limitadas a ese correo por RLS.
 
-IMPORTANTE: la contraseña no está escrita en el código ni en el SQL. Si esa cuenta ya existe en Firebase, no se migra automáticamente: debes crearla también en Supabase.
+CONTENIDO Y VÍDEOS
+- El catálogo guarda series y películas en public.series.
+- Los episodios se guardan en el campo episodes.
+- Los vídeos subidos usan el bucket privado mi-anime y enlaces firmados temporales.
+- El límite de carga depende de la configuración y el plan de Supabase.
 
-PASO 3: PUBLICAR LA APLICACIÓN
-Sube index.html a un alojamiento web estático que admita HTTPS (por ejemplo, Netlify, Cloudflare Pages o GitHub Pages). Luego abre la dirección publicada desde el teléfono o la computadora.
-
-CÓMO FUNCIONA
-- El inicio de sesión y registro usan Supabase Auth.
-- Los datos se guardan en la tabla public.series.
-- Los cambios se sincronizan en tiempo real cuando Realtime está habilitado.
-- Los vídeos subidos se guardan en el bucket privado mi-anime y la aplicación crea enlaces firmados temporales para reproducirlos.
-- Los usuarios autenticados pueden ver la biblioteca; solo la cuenta administradora indicada puede añadir, editar o borrar contenido.
-
-LÍMITES Y SEGURIDAD
-- La clave sb_publishable_ se utiliza en el navegador y está diseñada para ser pública. Nunca coloques una service_role o secret key en index.html.
-- El bucket se configura con un límite inicial de 50 MB por archivo. Puedes cambiarlo según los límites permitidos por tu plan de Supabase.
-- El espacio y el ancho de banda dependen de tu plan de Supabase; no son ilimitados.
-- Los datos existentes en Firebase no se copian automáticamente a Supabase.
-- Para que las políticas de administrador funcionen, el usuario debe iniciar sesión en Supabase con el correo configurado en supabase.sql.
+Si el sitio ya está publicado y no ves los cambios, revisa que Cloudflare esté conectado a la rama main y espera el nuevo despliegue.
