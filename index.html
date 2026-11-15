@@ -253,7 +253,7 @@ async function uploadVideo(file, folder, statusId) {
   const form = new FormData();
   form.append('file', file);
   form.append('upload_preset', CLOUDINARY_UPLOAD_PRESET);
-  form.append('folder', `mi-anime/${folder}`);
+  form.append('asset_folder', `Mi-Anime/${folder}`);
   const result = await new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open('POST', endpoint);
@@ -398,7 +398,7 @@ $('movieForm').onsubmit = async e => {
     const name = cleanText($('movieName').value, 120), slug = slugify(name);
     let source = $('movieUrl').value.trim();
     const file = $('movieFile').files[0];
-    if (file) { const uploaded = await uploadVideo(file, `movies/${slug}`, 'movieUploadStatus'); source = uploaded.url; }
+    if (file) { const uploaded = await uploadVideo(file, `Peliculas/${slug}`, 'movieUploadStatus'); source = uploaded.url; }
     if (!source) throw new Error('Añade un enlace o selecciona un vídeo.');
     const { error } = await supabase.from('titles').insert({
       slug, name, kind: 'movie', synopsis: cleanText($('movieDesc').value),
@@ -463,7 +463,7 @@ $('episodeForm').onsubmit = async e => {
     const season = Number($('episodeSeason').value), number = Number($('episodeNumber').value);
     let videoUrl = $('episodeUrl').value.trim();
     const file = $('episodeFile').files[0];
-    if (file) { const uploaded = await uploadVideo(file, `episodes/${s.slug}/s${season}`, 'uploadStatus'); videoUrl = uploaded.url; }
+    if (file) { const uploaded = await uploadVideo(file, `Series/${s.slug}/Temporada-${season}`, 'uploadStatus'); videoUrl = uploaded.url; }
     if (!videoUrl) throw new Error('Añade un enlace o selecciona un vídeo.');
     const { error } = await supabase.from('episodes').insert({
       slug: s.slug, season, number, title: cleanText($('episodeName').value, 120),
