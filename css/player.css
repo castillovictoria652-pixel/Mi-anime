@@ -7,3 +7,6 @@
 .player-stage .plyr--video.plyr--hide-controls .plyr__controls{opacity:0;pointer-events:none}
 .player-stage .plyr__control--overlaid{background:#e50914}
 .player-stage .plyr__control:hover{background:#e50914}
+
+/* Controles adicionales dentro del área de vídeo */
+.player-stage{position:relative!important;overflow:hidden}.player-stage>.player-tools{position:absolute!important;inset:auto 0 0 0!important;z-index:50!important;width:100%!important;display:flex!important;justify-content:center!important;align-items:center!important;flex-wrap:wrap!important;gap:8px!important;padding:34px 12px 12px!important;background:linear-gradient(0deg,rgba(0,0,0,.96),rgba(0,0,0,.7) 68%,transparent)!important}.player-stage>.player-tools button{font-size:12px!important;padding:8px 10px!important}.player-stage>.player-tools label{font-size:11px!important;color:#fff!important}.player-stage>.player-tools select{max-width:100px!important;font-size:12px!important;padding:7px!important}@media(max-width:650px){.player-stage>.player-tools{gap:5px!important;padding:30px 6px 8px!important}.player-stage>.player-tools button{font-size:10px!important;padding:7px 8px!important}.player-stage>.player-tools select{max-width:78px!important;font-size:10px!important}}
