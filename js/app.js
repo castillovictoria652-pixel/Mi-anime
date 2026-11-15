@@ -192,10 +192,13 @@ async function startPlayer(ep,queue){
    if(payload.duration&&!ep.duration_seconds)ep.duration_seconds=payload.duration;
    $('playerNotice').textContent='';
   }catch(error){
-   $('player').classList.add('hidden');
-   $('drivePlayer').classList.remove('hidden');
-   $('drivePlayer').src=originalUrl;
-   $('playerNotice').textContent='No se pudo generar el vídeo directo desde pCloud: '+error.message;
+   // No cargar el enlace público como iframe: eso muestra la página web de pCloud
+   // en lugar del vídeo. Mantener el reproductor de vídeo y mostrar el error.
+   $('drivePlayer').classList.add('hidden');
+   $('player').classList.remove('hidden');
+   $('player').removeAttribute('src');
+   $('player').load();
+   $('playerNotice').textContent='No se pudo obtener el vídeo de pCloud: '+error.message+' Verifica que el enlace sea público y corresponda directamente a un archivo de vídeo.';
    modal('playerModal');
    return;
   }
