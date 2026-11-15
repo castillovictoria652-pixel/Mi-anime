@@ -71,7 +71,7 @@ async function completeMuxUpload(){
 setupMuxUploader();
 if(window.Plyr){state.plyr=new Plyr('#player',{controls:['play-large','play','progress','current-time','duration','mute','volume','captions','settings','pip'],settings:['captions'],tooltips:{controls:true,seek:true},hideControls:true,resetOnEnd:false});}
 function openModal(id){modal(id,true)}
-function closeAllPlayer(){if(state.hls){state.hls.destroy();state.hls=null;} state.plyr?.pause(); $('player').pause();$('player').removeAttribute('src');$('player').load();const oldFrame=$('drivePlayer');if(oldFrame){const freshFrame=oldFrame.cloneNode(false);freshFrame.removeAttribute('src');freshFrame.classList.add('hidden');oldFrame.replaceWith(freshFrame);} $('player').classList.remove('hidden');}
+function closeAllPlayer(){if(state.hls){state.hls.destroy();state.hls=null;} state.plyr?.pause(); $('player').pause();$('player').querySelectorAll('track').forEach(track=>track.remove());$('subtitleToggle')?.classList.add('hidden');$('player').removeAttribute('src');$('player').load();const oldFrame=$('drivePlayer');if(oldFrame){const freshFrame=oldFrame.cloneNode(false);freshFrame.removeAttribute('src');freshFrame.classList.add('hidden');oldFrame.replaceWith(freshFrame);} $('player').classList.remove('hidden');}
 document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.close==='playerModal')closeAllPlayer();modal(b.dataset.close,false);}));
 document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',e=>{if(e.target===m){if(m.id==='playerModal')closeAllPlayer();modal(m.id,false);}}));
 function applyUser(user){state.user=user;state.guest=!user;state.admin=!!user&&String(user.email||'').toLowerCase()===ADMIN_EMAIL;$('adminOpen').classList.toggle('hidden',!state.admin);$('profileButton').textContent=(user?.email||'U').slice(0,1).toUpperCase();}
@@ -179,7 +179,7 @@ async function startPlayer(ep,queue){
  $('playerTitle').textContent=ep.title||ep.name||'Reproduciendo';
  const originalUrl=ep.source_url||ep.url;
  let source=resolveSource(originalUrl),url=source.url;
- $('playerNotice').textContent='';
+ $('playerNotice').textContent='';$('subtitleToggle').classList.add('hidden');
  if(source.mode==='pcloud'){
   $('playerNotice').textContent='Conectando con pCloud…';
   try{
@@ -238,7 +238,7 @@ function syncEpisodeButtons(){const i=state.episodeQueue.findIndex(x=>String(x.i
 $('player').onended=async()=>{const finished=state.activeEpisode;await markEpisodeWatched(finished);const i=state.episodeQueue.findIndex(x=>String(x.id)===String(finished?.id));if(i>=0&&state.episodeQueue[i+1])playEpisode(state.episodeQueue[i+1]);else $('playerNotice').textContent='¡Has terminado esta serie por ahora!';};
 $('nextEpisode').onclick=()=>{const i=state.episodeQueue.findIndex(x=>String(x.id)===String(state.activeEpisode?.id));if(i>=0&&state.episodeQueue[i+1])playEpisode(state.episodeQueue[i+1]);};
 $('prevEpisode').onclick=()=>{const i=state.episodeQueue.findIndex(x=>String(x.id)===String(state.activeEpisode?.id));if(i>0)playEpisode(state.episodeQueue[i-1]);};
-$('episodesButton').onclick=()=>{const seriesId=state.activeEpisode?.series_id;if(!seriesId)return;closeAllPlayer();modal('playerModal',false);openDetails(seriesId);};
+$('episodesButton').onclick=()=>{const seriesId=state.activeEpisode?.series_id;if(!seriesId)return;if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});closeAllPlayer();modal('playerModal',false);openDetails(seriesId);};
 $('subtitleToggle').onclick=()=>{const tracks=$('player').textTracks;let showing=false;for(let i=0;i<tracks.length;i++){if(tracks[i].kind==='subtitles'||tracks[i].kind==='captions'){tracks[i].mode=tracks[i].mode==='showing'?'disabled':'showing';showing=tracks[i].mode==='showing';}}$('subtitleToggle').textContent='Subtítulos: '+(showing?'Activados':'Desactivados');};
 async function toggleWatchlist(id){if(state.guest){alert('Inicia sesión para usar Mi lista.');return;}const key=String(id);if(state.watchlist.has(key)){const {error}=await supabase.from('anime_watchlist').delete().eq('user_id',state.user.id).eq('series_id',key);if(error)alert(error.message);else state.watchlist.delete(key);}else{const {error}=await supabase.from('anime_watchlist').insert({user_id:state.user.id,series_id:key});if(error)alert(error.message);else state.watchlist.add(key);}if(state.selected) $('toggleWatchlist').textContent=state.watchlist.has(key)?'✓ En mi lista':'＋ Mi lista';render();}
 $('adminOpen').onclick=()=>{if(!adminOnly())return;renderAdmin();modal('adminModal');};
