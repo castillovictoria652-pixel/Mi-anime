@@ -22,6 +22,7 @@ export function initRustEngine() {
       };
       window.miAnimeRust = engine;
       document.documentElement.dataset.rustEngine = 'ready';
+      document.dispatchEvent(new CustomEvent('mianime:rust-ready', { detail: { version: engine.version } }));
       console.info(engine.version);
       return engine;
     } catch (error) {
