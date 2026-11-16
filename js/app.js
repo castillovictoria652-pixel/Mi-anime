@@ -1,4 +1,7 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+import { initRustEngine } from './rust-engine.js';
+
+const rustEngineReady = initRustEngine();
 
 const SUPABASE_URL='https://decgateulvuuxofksmii.supabase.co';
 const SUPABASE_KEY='sb_publishable_uoeZPmJbAQeDh-lrS27F0g_ZqE8HfWk';
@@ -73,7 +76,7 @@ async function completeMuxUpload(){
  throw new Error('Mux sigue procesando el vídeo. Espera un poco y vuelve a intentarlo; no cierres el formulario todavía.');
 }
 setupMuxUploader();
-// Rust/WASM se inicializa de forma opcional; el fallback JavaScript mantiene compatibilidad.
+// Rust/WASM aporta normalización y clasificación compartidas; JavaScript conserva el fallback.
 // Reproductor HTML5 nativo: se elimina Plyr para evitar que reaparezca la interfaz anterior.
 function openModal(id){modal(id,true)}
 function closeAllPlayer(){try{if(screen.orientation?.unlock)screen.orientation.unlock();}catch(e){}if(document.fullscreenElement&&$('playerShell')?.contains(document.fullscreenElement))document.exitFullscreen?.().catch(()=>{});if(state.plyrSettingsObserver){state.plyrSettingsObserver.disconnect();state.plyrSettingsObserver=null;}if(state.videojs){try{state.videojs.pause();state.videojs.reset();}catch(e){console.warn('No se pudo reiniciar Video.js',e);}}$('playerStage')?.classList.remove('pcloud-native-player');$('playerModal')?.classList.remove('fake-player-fullscreen');document.body.classList.remove('fake-player-open');if(state.hls){state.hls.destroy();state.hls=null;}const video=$('player');if(video){video.pause();video.querySelectorAll('track').forEach(track=>track.remove());video.removeAttribute('src');video.load();}const oldFrame=$('drivePlayer');if(oldFrame){const freshFrame=oldFrame.cloneNode(false);freshFrame.removeAttribute('src');freshFrame.classList.add('hidden');oldFrame.replaceWith(freshFrame);}if(state.videojs)state.videojs.el()?.classList.add('hidden');else video?.classList.add('hidden');}
@@ -136,7 +139,7 @@ function renderHomeShelves(all){
 }
 function render(){
  $('profileButton').classList.toggle('hidden',state.guest);$('logout').classList.toggle('hidden',state.guest);
- const q=$('search').value.toLowerCase().trim(),genre=$('genreFilter').value,sort=$('sortFilter').value;
+ const rawQuery=$('search').value;const q=(window.miAnimeRust?.normalizeSearchQuery(rawQuery)||rawQuery.trim().replace(/\\s+/g,' ').toLowerCase()),genre=$('genreFilter').value,sort=$('sortFilter').value;
  $('genreFilter').innerHTML='<option value="">Todos los géneros</option>'+state.genres.map(g=>'<option>'+esc(g)+'</option>').join('');$('genreFilter').value=genre;
  const all=state.titles.filter(t=>(!q||(t.name+' '+t.description+' '+t.genres).toLowerCase().includes(q))&&(!genre||String(t.genres||'').split(',').map(x=>x.trim()).includes(genre)));
  let items=all;
@@ -340,4 +343,4 @@ $('profileForm').onsubmit=async e=>{e.preventDefault();const {error}=await supab
 $('resetPassword').onclick=async()=>{const {error}=await supabase.auth.resetPasswordForEmail(state.user.email,{redirectTo:location.origin});alert(error?error.message:'Te enviamos el enlace de recuperación.');};
 async function boot(user){applyUser(user);if(!user&&!state.guest){$('appView').classList.add('hidden');$('loginView').classList.remove('hidden');return;}$('loginView').classList.add('hidden');$('appView').classList.remove('hidden');try{await loadData();}catch(err){console.error(err);alert('La aplicación necesita actualizar la base de datos en Supabase: '+err.message);}}
 supabase.auth.onAuthStateChange((_event,session)=>{setTimeout(()=>boot(session?.user||null),0);});
-const {data:{session}}=await supabase.auth.getSession();if(session)await boot(session.user);else authMode('login');
+const {data:{session}}=await supabase.auth.getSession();if(session)await boot(session.user);else authMode('login');\n// Re-render once Rust/WASM is ready so the same Rust query normalization is used by the UI.\nrustEngineReady.then(engine=>{if(engine)render();});
