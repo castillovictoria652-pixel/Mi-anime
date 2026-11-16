@@ -244,9 +244,15 @@ function playEpisode(ep){const queue=state.episodes.filter(x=>String(x.series_id
 
 function refreshPlayerGeometry(){
  const update=()=>requestAnimationFrame(()=>{
-  const shell=$('playerShell'),stage=$('playerStage');
-  const isShellFullscreen=!!(shell&&document.fullscreenElement===shell);
-  if(stage&&!isShellFullscreen){stage.style.removeProperty('top');stage.style.removeProperty('height');stage.style.removeProperty('width');stage.style.removeProperty('transform');}
+  const shell=$('playerShell'),stage=$('playerStage'),video=$('player');
+  if(stage&&video){
+   const w=Number(video.videoWidth||state.videojs?.videoWidth?.()||0);
+   const h=Number(video.videoHeight||state.videojs?.videoHeight?.()||0);
+   const known=w>0&&h>0;
+   stage.classList.toggle('video-is-portrait',known&&h>w);
+   stage.classList.toggle('video-is-landscape',known&&w>=h);
+   stage.classList.toggle('video-aspect-unknown',!known);
+  }
   if(state.videojs){try{state.videojs.trigger('resize');}catch(e){}}
  });
  update();setTimeout(update,120);setTimeout(update,350);
