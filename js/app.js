@@ -1,4 +1,5 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+import { initRustEngine } from './rust-engine.js';
 
 const SUPABASE_URL='https://decgateulvuuxofksmii.supabase.co';
 const SUPABASE_KEY='sb_publishable_uoeZPmJbAQeDh-lrS27F0g_ZqE8HfWk';
@@ -73,6 +74,8 @@ async function completeMuxUpload(){
  throw new Error('Mux sigue procesando el vídeo. Espera un poco y vuelve a intentarlo; no cierres el formulario todavía.');
 }
 setupMuxUploader();
+// Rust/WASM se inicializa de forma opcional; el fallback JavaScript mantiene compatibilidad.
+initRustEngine().catch(error=>console.warn('Rust/WASM no disponible; se mantiene el motor JavaScript.',error));
 // Reproductor HTML5 nativo: se elimina Plyr para evitar que reaparezca la interfaz anterior.
 function openModal(id){modal(id,true)}
 function closeAllPlayer(){if(state.plyrSettingsObserver){state.plyrSettingsObserver.disconnect();state.plyrSettingsObserver=null;}if(state.videojs){try{state.videojs.pause();state.videojs.reset();}catch(e){console.warn('No se pudo reiniciar Video.js',e);}}$('playerStage')?.classList.remove('pcloud-native-player');$('playerModal')?.classList.remove('fake-player-fullscreen');document.body.classList.remove('fake-player-open');if(state.hls){state.hls.destroy();state.hls=null;}const video=$('player');if(video){video.pause();video.querySelectorAll('track').forEach(track=>track.remove());video.removeAttribute('src');video.load();}state.subtitleCues=[];state.subtitleEnabled=true;state.subtitleSource=null;const subtitleOverlay=$('subtitleOverlay');if(subtitleOverlay){subtitleOverlay.textContent='';subtitleOverlay.style.display='none';}$('subtitleToggle')?.classList.add('hidden');$('subtitleLanguageWrap')?.classList.add('hidden');if($('subtitleLanguage'))$('subtitleLanguage').innerHTML='<option value="-1">Desactivados</option>';const oldFrame=$('drivePlayer');if(oldFrame){const freshFrame=oldFrame.cloneNode(false);freshFrame.removeAttribute('src');freshFrame.classList.add('hidden');oldFrame.replaceWith(freshFrame);}if(state.videojs)state.videojs.el()?.classList.add('hidden');else video?.classList.add('hidden');}
@@ -365,6 +368,8 @@ function vttSeconds(value){
  return NaN;
 }
 function parseVttCues(source){
+ const rustCues=window.miAnimeRust?.parseVtt?.(String(source||''));
+ if(Array.isArray(rustCues))return rustCues;
  const lines=String(source||'').replaceAll(String.fromCharCode(0xFEFF),'').replaceAll(String.fromCharCode(13),'').split(String.fromCharCode(10)),cues=[];
  for(let i=0;i<lines.length;i++){
   if(!lines[i].includes('-->'))continue;
