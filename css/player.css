@@ -170,3 +170,7 @@ body.fake-player-open{overflow:hidden!important;overscroll-behavior:none!importa
  .detail-body{padding-left:6%;padding-right:6%}
  .netflix-episode{padding:20px 14px!important}
 }
+
+/* Evita que el control nativo del video abra el fullscreen del sistema. */
+#player::-webkit-media-controls-fullscreen-button{display:none!important;-webkit-appearance:none!important}
+#player::-webkit-media-controls-overflow-button{display:none!important}
