@@ -26,7 +26,7 @@ const isPcloud=u=>/(?:pcloud\.link|pcloud\.com)/i.test(u||'');
 const isPcloudStream=u=>/\/api\/pcloud-stream\?/i.test(u||'');
 const pcloudCode=u=>{try{return new URL(u).searchParams.get('code')||new URL(u).hash.match(/(?:^|[&?])code=([^&]+)/)?.[1]||'';}catch{return '';}};
 const dropboxRaw=u=>{try{const x=new URL(u);x.searchParams.delete('dl');x.searchParams.set('raw','1');return x.toString();}catch{return u;}};
-const iframeEmbed=u=>{try{const x=new URL(u),host=x.hostname.replace(/^www\./,'');if(host==='youtube.com'||host==='m.youtube.com'||host==='youtu.be'){let id=x.searchParams.get('v')||x.pathname.split('/').filter(Boolean).pop();const parts=x.pathname.split('/').filter(Boolean);if(['embed','shorts','live'].includes(parts[0]))id=parts[1];return id?'https://www.youtube.com/embed/'+id:u;}if(host==='vimeo.com'||host==='player.vimeo.com'){const id=x.pathname.split('/').filter(Boolean).pop();return id?'https://player.vimeo.com/video/'+id:u;}if(host==='dai.ly'||host==='dailymotion.com'){const m=x.pathname.match(/(?:video\/|\/)([a-zA-Z0-9]+)/);return m?'https://www.dailymotion.com/embed/video/'+m[1]:u;}if(isDrive(u))return driveEmbed(u);if(isMega(u))return megaEmbed(u);return u;}catch{return u;}};
+const iframeEmbed=u=>{try{const x=new URL(u),host=x.hostname.replace(/^www\./,'');if(host==='youtube.com'||host==='m.youtube.com'||host==='youtu.be'){let id=x.searchParams.get('v')||x.pathname.split('/').filter(Boolean).pop();const parts=x.pathname.split('/').filter(Boolean);if(['embed','shorts','live'].includes(parts[0]))id=parts[1];return id?'https://www.youtube.com/embed/'+id+'?'+new URLSearchParams({autoplay:'1',controls:'1',enablejsapi:'1',playsinline:'1',rel:'0',iv_load_policy:'3',cc_load_policy:'1',fs:'1',modestbranding:'1',origin:location.origin}).toString():u;}if(host==='vimeo.com'||host==='player.vimeo.com'){const id=x.pathname.split('/').filter(Boolean).pop();return id?'https://player.vimeo.com/video/'+id:u;}if(host==='dai.ly'||host==='dailymotion.com'){const m=x.pathname.match(/(?:video\/|\/)([a-zA-Z0-9]+)/);return m?'https://www.dailymotion.com/embed/video/'+m[1]:u;}if(isDrive(u))return driveEmbed(u);if(isMega(u))return megaEmbed(u);return u;}catch{return u;}};
 const isDirectMedia=u=>/\.(?:mp4|m4v|webm|ogv|mov|m3u8|mpd)(?:$|[?#])/i.test(u||'')||muxVideo(u)||cloudVideo(u)||isDropbox(u)||isPcloudStream(u);
 const resolveSource=u=>{if(!u)return {url:'',mode:'video'};if(isPcloud(u))return {url:u,mode:'pcloud'};if(isPcloudStream(u))return {url:u,mode:'video'};if(isDropbox(u))return {url:dropboxRaw(u),mode:'video'};if(isDrive(u)||isMega(u)||/youtube\.com|youtu\.be|vimeo\.com|dailymotion\.com|dai\.ly/i.test(u))return {url:iframeEmbed(u),mode:'iframe'};if(isDirectMedia(u))return {url:u,mode:'video'};return {url:iframeEmbed(u),mode:'iframe'};};
 const videoUrl=u=>resolveSource(u).url;
@@ -545,7 +545,7 @@ async function startPlayer(ep,queue){
   $('player').classList.add('hidden');
   $('drivePlayer').classList.remove('hidden');
   $('drivePlayer').src=url;
-  $('playerNotice').textContent='Contenido abierto mediante el reproductor externo del proveedor.';
+  $('playerNotice').textContent=/youtube\.com\/embed\//i.test(url)?'Reproductor oficial de YouTube: controles, subtítulos CC, velocidad y pantalla completa.':'Contenido abierto mediante el reproductor externo del proveedor.';
  }else{
   $('drivePlayer').classList.add('hidden');
   $('player').classList.remove('hidden');
