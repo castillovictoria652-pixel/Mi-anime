@@ -75,7 +75,7 @@ async function completeMuxUpload(){
 setupMuxUploader();
 // Reproductor HTML5 nativo: se elimina Plyr para evitar que reaparezca la interfaz anterior.
 function openModal(id){modal(id,true)}
-function closeAllPlayer(){$('playerModal')?.classList.remove('fake-player-fullscreen');document.body.classList.remove('fake-player-open');if(state.hls){state.hls.destroy();state.hls=null;} $('player').pause();state.subtitleCues=[];state.subtitleEnabled=true;const subtitleOverlay=$('subtitleOverlay');if(subtitleOverlay){subtitleOverlay.textContent='';subtitleOverlay.style.display='none';}$('player').querySelectorAll('track').forEach(track=>track.remove());$('subtitleToggle')?.classList.add('hidden');$('subtitleLanguageWrap')?.classList.add('hidden');if($('subtitleLanguage'))$('subtitleLanguage').innerHTML='<option value="-1">Desactivados</option>';$('player').removeAttribute('src');$('player').load();const oldFrame=$('drivePlayer');if(oldFrame){const freshFrame=oldFrame.cloneNode(false);freshFrame.removeAttribute('src');freshFrame.classList.add('hidden');oldFrame.replaceWith(freshFrame);} $('player').classList.remove('hidden');}
+function closeAllPlayer(){$('playerStage')?.classList.remove('pcloud-native-player');$('playerModal')?.classList.remove('fake-player-fullscreen');document.body.classList.remove('fake-player-open');if(state.hls){state.hls.destroy();state.hls=null;} $('player').pause();state.subtitleCues=[];state.subtitleEnabled=true;const subtitleOverlay=$('subtitleOverlay');if(subtitleOverlay){subtitleOverlay.textContent='';subtitleOverlay.style.display='none';}$('player').querySelectorAll('track').forEach(track=>track.remove());$('subtitleToggle')?.classList.add('hidden');$('subtitleLanguageWrap')?.classList.add('hidden');if($('subtitleLanguage'))$('subtitleLanguage').innerHTML='<option value="-1">Desactivados</option>';$('player').removeAttribute('src');$('player').load();const oldFrame=$('drivePlayer');if(oldFrame){const freshFrame=oldFrame.cloneNode(false);freshFrame.removeAttribute('src');freshFrame.classList.add('hidden');oldFrame.replaceWith(freshFrame);} $('player').classList.remove('hidden');}
 document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.close==='playerModal'){if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});closeAllPlayer();}modal(b.dataset.close,false);}));
 document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',e=>{if(e.target===m){if(m.id==='playerModal')closeAllPlayer();modal(m.id,false);}}));
 function applyUser(user){state.user=user;state.guest=!user;state.admin=!!user&&String(user.email||'').toLowerCase()===ADMIN_EMAIL;$('adminOpen').classList.toggle('hidden',!state.admin);$('profileButton').textContent=(user?.email||'U').slice(0,1).toUpperCase();}
@@ -412,23 +412,23 @@ async function startPlayer(ep,queue){
  let source=resolveSource(originalUrl),url=source.url;
  $('playerNotice').textContent='';$('subtitleToggle').classList.add('hidden');$('subtitleStyleButton').classList.add('hidden');$('player').classList.add('netflix-cue-style');$('subtitleStyleButton').textContent='Fuente: Netflix ✓';
  if(source.mode==='pcloud'){
-  $('playerNotice').textContent='Conectando con pCloud…';
   try{
    const code=pcloudCode(originalUrl);
    if(!code)throw new Error('No se pudo leer el código del enlace público.');
-   // Transmitir a través del Worker de Mi Anime: mantiene las peticiones Range
-   // necesarias para que el navegador pueda calcular duración y buscar en el vídeo.
-   const fileid=new URL(originalUrl).searchParams.get('fileid');url='/api/pcloud-stream?code='+encodeURIComponent(code)+(fileid?'&fileid='+encodeURIComponent(fileid):'');
-   source={url,mode:'video'};
-   $('playerNotice').textContent='';
+   const fileid=new URL(originalUrl).searchParams.get('fileid');
+   const pcloudUrl='https://u.pcloud.link/publink/show?code='+encodeURIComponent(code)+(fileid?'&fileid='+encodeURIComponent(fileid):'');
+   // Abrir la página pública de pCloud para usar su reproductor oficial integrado.
+   $('player').pause();
+   $('player').classList.add('hidden');
+   $('drivePlayer').classList.remove('hidden');
+   $('drivePlayer').src=pcloudUrl;
+   $('playerStage').classList.add('pcloud-native-player');
+   $('playerNotice').innerHTML='Reproductor oficial de pCloud. Si no aparece dentro de Mi Anime, <a href="'+esc(pcloudUrl)+'" target="_blank" rel="noopener noreferrer" style="color:#fff;text-decoration:underline">ábrelo directamente en pCloud</a>.';
+   modal('playerModal');
+   syncEpisodeButtons();
+   return;
   }catch(error){
-   // No cargar el enlace público como iframe: eso muestra la página web de pCloud
-   // en lugar del vídeo. Mantener el reproductor de vídeo y mostrar el error.
-   $('drivePlayer').classList.add('hidden');
-   $('player').classList.remove('hidden');
-   $('player').removeAttribute('src');
-   $('player').load();
-   $('playerNotice').textContent='No se pudo obtener el vídeo de pCloud: '+error.message+' Verifica que el enlace sea público y corresponda directamente a un archivo de vídeo.';
+   $('playerNotice').textContent='No se pudo abrir el reproductor de pCloud: '+error.message;
    modal('playerModal');
    return;
   }
