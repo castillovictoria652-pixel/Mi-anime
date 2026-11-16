@@ -282,8 +282,11 @@ function ensureSubtitleOverlay(){
  if(!overlay){overlay=document.createElement('div');overlay.id='subtitleOverlay';}
  // En pantalla completa adaptada, sacar la capa del escenario evita que
  // los contenedores del reproductor la recorten o creen otra capa visual.
- const fullscreen=$('playerModal')?.classList.contains('fake-player-fullscreen');
- const target=fullscreen?document.body:stage;
+ const modalEl=$('playerModal');
+ const fullscreen=modalEl?.classList.contains('fake-player-fullscreen');
+ // La capa queda como hermana del reproductor, dentro del modal fullscreen.
+ // Así no queda detrás del modal ni atrapada dentro del escenario del vídeo.
+ const target=fullscreen?modalEl:stage;
  if(overlay.parentElement!==target)target.appendChild(overlay);
  stage.style.position='relative';
  Object.assign(overlay.style,{position:'absolute',left:'5%',right:'auto',bottom:'8%',width:'90%',zIndex:'120',textAlign:'center',color:'#fff',fontFamily:'"Netflix Sans","Helvetica Neue",Helvetica,Arial,sans-serif',fontSize:'clamp(18px,3.4vw,30px)',fontWeight:'600',lineHeight:'1.35',textShadow:'0 2px 4px #000,0 0 7px #000',whiteSpace:'pre-line',pointerEvents:'none',display:'none',padding:'4px 9px',background:'transparent',borderRadius:'0'});
@@ -303,15 +306,17 @@ function positionSubtitleOverlay(overlay){
   left=vr.left+(vr.width-width)/2;top=vr.top+(vr.height-height)/2;
  }
  const inset=width*.04;
- if(fullscreen&&overlay.parentElement===document.body){
-  // Capa independiente del reproductor: permanece encima del vídeo en móvil/WebView.
-  overlay.style.position='fixed';
-  overlay.style.left=Math.max(0,left+inset)+'px';
+ if(fullscreen&&overlay.parentElement===$('playerModal')){
+  // Capa superior del modal: hermana del reproductor y por encima de shell/video.
+  const mr=$('playerModal').getBoundingClientRect();
+  overlay.style.position='absolute';
+  overlay.style.left=Math.max(0,left-mr.left+inset)+'px';
   overlay.style.right='auto';
   overlay.style.width=Math.max(0,width-inset*2)+'px';
-  overlay.style.top='auto';
-  overlay.style.bottom=Math.max(0,window.innerHeight-(top+height)+height*.065)+'px';
+  overlay.style.top=Math.max(0,top-mr.top+height*.80)+'px';
+  overlay.style.bottom='auto';
   overlay.style.zIndex='2147483647';
+  overlay.style.pointerEvents='none';
  }else{
   // Coordenadas relativas al escenario para el modo normal.
   overlay.style.position='absolute';
@@ -498,7 +503,7 @@ function setFakeFullscreen(enabled){
  modalEl.classList.toggle('fake-player-fullscreen',enabled);
  const subtitleLayer=$('subtitleOverlay');
  if(subtitleLayer){
-  const target=enabled?document.body:$('playerStage');
+  const target=enabled?modalEl:$('playerStage');
   if(subtitleLayer.parentElement!==target)target.appendChild(subtitleLayer);
  }
  document.body.classList.toggle('fake-player-open',enabled);
