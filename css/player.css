@@ -397,3 +397,39 @@ body.fake-player-open{overflow:hidden!important;overscroll-behavior:none!importa
   width:min(100%,calc(76dvh * 9 / 16))!important;height:min(76dvh,680px)!important;
  }
 }
+
+
+/* Centrado vertical también en reproducción normal: el vídeo no queda pegado arriba. */
+.player-modal:not(.fake-player-fullscreen) .player-shell{
+ display:flex!important;flex-direction:column!important;
+ height:min(82dvh,760px)!important;max-height:92dvh!important;
+ min-height:0!important;margin:auto!important;
+}
+.player-modal:not(.fake-player-fullscreen) .player-top{
+ flex:0 0 48px!important;min-height:48px!important;
+}
+.player-modal:not(.fake-player-fullscreen) .player-stage{
+ flex:1 1 0!important;min-height:0!important;max-height:none!important;
+ width:100%!important;height:auto!important;aspect-ratio:auto!important;
+ display:flex!important;align-items:center!important;justify-content:center!important;
+ margin:0 auto!important;overflow:hidden!important;
+}
+.player-modal:not(.fake-player-fullscreen) .player-stage .video-js{
+ position:relative!important;inset:auto!important;flex:0 0 auto!important;
+ width:100%!important;height:100%!important;min-height:0!important;max-height:100%!important;
+ margin:auto!important;
+}
+.player-modal:not(.fake-player-fullscreen) .player-stage.video-is-portrait .video-js{
+ width:min(100%,calc((82dvh - 74px) * 9 / 16))!important;
+ height:100%!important;aspect-ratio:9/16!important;
+}
+.player-modal:not(.fake-player-fullscreen) .player-stage.video-is-landscape .video-js{
+ width:100%!important;height:100%!important;aspect-ratio:auto!important;
+}
+.player-modal:not(.fake-player-fullscreen) .player-stage .video-js .vjs-tech{
+ position:absolute!important;inset:0!important;width:100%!important;height:100%!important;
+ object-fit:contain!important;object-position:center center!important;
+}
+.player-modal:not(.fake-player-fullscreen) #playerNotice{
+ flex:0 0 auto!important;max-height:42px!important;overflow:hidden!important;
+}
