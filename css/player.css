@@ -39,7 +39,7 @@ body.fake-player-open{overflow:hidden!important;overscroll-behavior:none!importa
 
 
 /* Subtítulos estilo Netflix: sans serif limpia, blanco, sombra oscura y centrado */
-#player::cue {
+#player.netflix-cue-style::cue {
   font-family: Arial, Helvetica, sans-serif;
   color: #fff;
   background: rgba(0,0,0,.58);
@@ -47,7 +47,7 @@ body.fake-player-open{overflow:hidden!important;overscroll-behavior:none!importa
   font-size: 1.15em;
   line-height: 1.35;
 }
-#player::cue(b) { font-weight: 700; }
+#player.netflix-cue-style::cue(b) { font-weight: 700; }
 @media (max-width: 650px) {
-  #player::cue { font-size: 1em; }
+  #player.netflix-cue-style::cue { font-size: 1em; }
 }
