@@ -1,1 +1,243 @@
-.hero:after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#090909 0%,transparent 32%);pointer-events:none}.hero-shade{display:none}.anime-card .card-meta{min-height:62px}.catalog-grid{padding-bottom:35px}.detail-hero{background-color:#171717}.detail-hero:after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#151515,transparent 60%);pointer-events:none}.detail-copy{z-index:1}.admin-panel hr{border:0;border-top:1px solid #333;margin:20px 0}.episode-row .danger{padding:9px 12px}
+/* Mi Anime — experiencia visual inspirada en Netflix */
+:root{
+ --bg:#080808;--panel:#181818;--panel-2:#222;--line:#343434;--red:#e50914;
+ --muted:#a3a3a3;--white:#f5f5f1;--font:"Netflix Sans","Helvetica Neue",Helvetica,Arial,sans-serif;
+}
+html{background:var(--bg);scroll-behavior:smooth}
+body{font-family:var(--font);background:#080808;color:var(--white);letter-spacing:.05px}
+button,input,select,textarea{font-family:var(--font)}
+button{transition:background .18s ease,color .18s ease,transform .18s ease,opacity .18s ease}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.primary{background:#f5f5f1;color:#111;border-radius:4px;font-weight:750}
+.primary:hover{background:#dcdcd8;transform:translateY(-1px)}
+.secondary{background:rgba(109,109,110,.72);color:#fff;border-radius:4px}
+.secondary:hover{background:rgba(109,109,110,.48)}
+.danger{background:#8f1119;color:#fff;border-radius:4px}
+.ghost,.text-button{border-radius:4px}
+
+/* Navegación */
+.topbar{height:68px;padding:0 4.2%;gap:34px;position:sticky;top:0;z-index:25;
+ background:linear-gradient(180deg,rgba(0,0,0,.96),rgba(0,0,0,.78));backdrop-filter:blur(12px);
+ transition:background .2s}
+.brand{font-size:25px;letter-spacing:-1.4px;font-weight:950;color:#e50914}
+.brand span{color:#fff;letter-spacing:-.8px}
+.main-nav{gap:21px}
+.nav-item{padding:8px 0;background:transparent;color:#d2d2d2;font-size:13px;font-weight:500;white-space:nowrap}
+.nav-item:hover,.nav-item.active{color:#fff}
+.nav-item.active{font-weight:800}
+.top-right{gap:16px}
+.searchbox{height:35px;border:1px solid transparent;background:transparent;padding:4px 8px;transition:all .2s}
+.searchbox:focus-within{border-color:#fff;background:#111}
+.searchbox span{font-size:22px;color:#fff}
+.searchbox input{width:0;transition:width .2s;font-size:13px}
+.searchbox:focus-within input,.searchbox:hover input{width:165px}
+.avatar{width:34px;height:34px;border-radius:4px;background:#e50914;font-weight:800}
+.admin-button{background:#292929;border:1px solid #555;border-radius:4px;font-size:12px}
+.ghost{font-size:12px;color:#ddd;padding:8px 10px}
+#offlineStatus{padding:0 4.2%;color:#f4c56a;font-size:12px}
+
+/* Portada principal */
+.hero{height:min(70vw,650px);min-height:490px;padding:0 5.5%;align-items:center;background-position:center 24%;background-size:cover}
+.hero:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#080808 0%,rgba(8,8,8,.76) 31%,rgba(8,8,8,.2) 67%,transparent 100%);pointer-events:none}
+.hero:after{background:linear-gradient(0deg,#080808 0%,rgba(8,8,8,.16) 24%,transparent 65%)}
+.hero-inner{max-width:590px;padding-top:55px}
+.eyebrow{font-size:10px;letter-spacing:3px;color:#e5e5e5;font-weight:800}
+.hero h1{font-size:clamp(42px,5.8vw,76px);font-weight:900;letter-spacing:-2.5px;line-height:.98;margin:17px 0 18px;text-shadow:0 2px 20px #000}
+.hero p{font-size:16px;line-height:1.55;color:#e5e5e5;text-shadow:0 1px 4px #000;max-width:510px}
+.hero-actions{gap:10px;margin-top:25px}
+.hero-actions button{min-height:43px;padding:11px 23px;font-size:14px}
+.hero-actions .secondary{background:rgba(109,109,110,.72)}
+.shelf,.catalog-wrap{padding:15px 4.2% 35px}
+.shelf{padding-top:0}
+.catalog-head,.shelf-head{margin-bottom:15px;align-items:center}
+.catalog-head .eyebrow{display:none}
+.catalog-head h2,.shelf h2{font-size:21px;font-weight:750;letter-spacing:-.45px;margin:0}
+.filters select{background:#181818;border:1px solid #555;color:#ddd;border-radius:3px;font-size:12px;padding:9px 28px 9px 11px}
+.filters select:hover{border-color:#aaa}
+
+/* Catálogo: pósteres cinematográficos */
+.catalog-grid{grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:28px 10px;padding:0 0 25px}
+.anime-card{position:relative;border-radius:4px;overflow:visible;transform-origin:center center}
+.anime-card:hover{z-index:3;transform:scale(1.055)}
+.card-poster{height:auto;aspect-ratio:2/3;border-radius:4px;background:#181818;box-shadow:0 3px 12px rgba(0,0,0,.38);overflow:hidden}
+.card-poster:after{content:"";position:absolute;inset:45% 0 0;background:linear-gradient(0deg,rgba(0,0,0,.68),transparent);opacity:0;transition:opacity .2s}
+.anime-card:hover .card-poster:after{opacity:1}
+.card-poster img{transition:transform .35s ease;object-fit:cover}
+.anime-card:hover .card-poster img{transform:scale(1.04)}
+.card-type{top:9px;left:9px;background:#e50914;color:white;border-radius:2px;font-size:8px;font-weight:800;letter-spacing:1px;padding:5px 7px}
+.card-play{z-index:2;right:10px;bottom:10px;width:36px;height:36px;background:#fff;color:#111;border:0;opacity:0;transform:translateY(5px);transition:all .18s}
+.anime-card:hover .card-play{opacity:1;transform:translateY(0)}
+.card-meta{padding:9px 2px 2px;gap:5px;min-height:0!important}
+.card-meta b{font-size:13px;font-weight:700;color:#e5e5e5}
+.card-meta small{font-size:11px;color:#a3a3a3}
+.poster-row{gap:9px;padding:4px 2px 14px}
+.continue-card{min-width:245px;max-width:245px;background:#1c1c1c;border-radius:4px;padding:7px;transition:background .2s}
+.continue-card:hover{background:#292929}
+.continue-card img{width:68px;height:78px;border-radius:3px}
+.continue-card b{font-size:12px}
+.continue-card small{font-size:11px}
+
+/* Fichas y episodios */
+.modal{background:rgba(0,0,0,.78);backdrop-filter:blur(5px);padding:24px}
+.modal-panel{background:#181818;border:0;border-radius:6px;box-shadow:0 18px 70px #000;max-height:94vh}
+.detail-panel{width:min(1050px,96vw)}
+.detail-hero{min-height:430px;padding:42px 48px;background-position:center 25%;position:relative}
+.detail-hero:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#181818 0%,rgba(24,24,24,.78) 42%,rgba(24,24,24,.08) 100%)}
+.detail-hero:after{background:linear-gradient(0deg,#181818 0%,transparent 60%)}
+.detail-copy{z-index:2;max-width:550px}
+.detail-copy h2{font-size:clamp(32px,4vw,48px);font-weight:900;letter-spacing:-1.3px}
+.detail-copy p{font-size:14px;line-height:1.65;color:#ddd}
+.detail-actions{gap:9px}
+.detail-actions button{font-size:13px;padding:10px 18px}
+.detail-body{padding:10px 42px 36px}
+.season-toolbar{gap:9px;padding:8px 0 16px;border-bottom:1px solid #333}
+.season-toolbar h3{font-size:20px;font-weight:750}
+.season-toolbar select{background:#242424;color:#fff;border:1px solid #555;border-radius:3px;padding:9px 30px 9px 11px}
+.season-toolbar button{font-size:11px;padding:9px 11px}
+.episode-list{gap:0;margin-top:4px}
+.episode-row{position:relative;background:transparent;border-bottom:1px solid #333;border-radius:0;padding:15px 8px;min-height:100px;transition:background .18s}
+.episode-row:hover{background:#242424}
+.episode-thumb{width:145px;height:82px;flex:0 0 145px;border-radius:3px;background:linear-gradient(135deg,#303030,#111);font-size:21px;color:#ddd}
+.episode-info b{font-size:14px}
+.episode-info p{font-size:12px;line-height:1.45;color:#aaa}
+.episode-info small{font-size:11px;color:#888}
+.episode-row button{font-size:11px;padding:8px 11px}
+
+/* Panel de administración y menús */
+.admin-panel{width:min(1100px,97vw);padding:30px 34px;background:#141414}
+.modal-head{padding-bottom:16px;border-bottom:1px solid #333}
+.modal-head h2{font-size:25px;font-weight:850;letter-spacing:-.6px}
+.modal-head .eyebrow{color:#e50914}
+.modal-x{width:36px;height:36px;display:grid;place-items:center;border-radius:50%;background:rgba(0,0,0,.55);font-size:25px;line-height:1}
+.modal-x:hover{background:#333}
+.admin-tabs{gap:0;margin:18px 0 22px;border-bottom:1px solid #383838;overflow-x:auto}
+.admin-tabs button{white-space:nowrap;border-radius:0;padding:13px 19px;font-size:12px;font-weight:650;color:#aaa}
+.admin-tabs button:hover{color:#fff;background:#202020}
+.admin-tabs button.active{color:#fff;border-bottom:3px solid #e50914}
+.admin-section{padding:8px 0 15px}
+.admin-section h3{font-size:18px;margin:12px 0}
+.stat-grid{gap:12px}
+.stat{background:linear-gradient(145deg,#242424,#191919);border:1px solid #303030;border-radius:5px;padding:20px;min-height:112px}
+.stat small{font-size:11px;text-transform:uppercase;letter-spacing:1px;color:#aaa}
+.stat b{font-size:34px;font-weight:850}
+.admin-actions{gap:10px;padding:8px 0 18px}
+.admin-actions button{font-size:12px}
+.admin-row{padding:15px 12px;border-bottom:1px solid #303030;transition:background .15s}
+.admin-row:hover{background:#202020}
+.admin-row span{gap:5px}
+.admin-row span b{font-size:13px}
+.admin-row small{font-size:11px;color:#999}
+.admin-row button{font-size:11px;padding:8px 12px}
+.admin-section label{font-size:12px;color:#ddd}
+.admin-section input,.form-panel input,.form-panel textarea,.form-panel select{
+ background:#242424;border:1px solid #444;border-radius:4px;color:#fff;padding:13px 14px;font-size:13px
+}
+.admin-section input:focus,.form-panel input:focus,.form-panel textarea:focus,.form-panel select:focus{border-color:#aaa;outline:none}
+.admin-section p{line-height:1.6}
+.form-panel{width:min(620px,96vw);padding:26px 30px}
+.form-panel .modal-head{margin-bottom:10px}
+.form-panel label{gap:9px;margin:15px 0;color:#ddd;font-size:12px}
+.form-panel input[type=file]{padding:10px;background:#1d1d1d}
+.form-panel textarea{resize:vertical;min-height:90px}
+.form-panel small{font-size:11px}
+.form-panel button[type=submit],.form-panel .primary{min-height:42px}
+
+/* Acceso / inicio de sesión */
+.login-screen{position:relative;isolation:isolate;min-height:100svh;padding:35px 15px;
+ background:radial-gradient(ellipse at 50% 35%,rgba(80,10,16,.22),transparent 52%),linear-gradient(180deg,rgba(0,0,0,.35),#050505),#080808}
+.login-screen:before{content:"";position:absolute;inset:0;z-index:-1;opacity:.18;
+ background-image:linear-gradient(rgba(0,0,0,.2),rgba(0,0,0,.85)),url("https://images.unsplash.com/photo-1578632767115-351e7eb2e6d8?auto=format&fit=crop&w=1800&q=80");background-size:cover;background-position:center}
+.auth-card{width:min(440px,92vw);padding:42px 44px;background:rgba(0,0,0,.82);border-radius:5px;box-shadow:0 12px 55px rgba(0,0,0,.45)}
+.auth-card h1{font-size:30px;font-weight:800;letter-spacing:-.7px;margin:0 0 8px}
+.auth-card>p.muted{line-height:1.5}
+.auth-card label{gap:9px;margin:19px 0;color:#ddd;font-size:12px}
+.auth-card input{height:48px;background:#333;border:1px solid #555;border-radius:4px;padding:0 14px;font-size:14px}
+.auth-card input:focus{background:#3b3b3b;border-color:#eee;outline:none}
+.auth-card .primary{height:46px;margin-top:8px;background:#e50914;color:#fff;font-size:14px;border-radius:4px}
+.auth-card .primary:hover{background:#f6121d}
+.auth-card .secondary{height:43px;background:#333;font-size:13px}
+.auth-card .text-button{font-size:12px;color:#ddd}
+.auth-card .center{margin-top:25px;font-size:12px}
+.brand.large{font-size:39px;letter-spacing:-2px}
+
+/* Pie y detalles de interacción */
+footer{padding:30px 4.2%;border-top:1px solid #1f1f1f;color:#666;font-size:11px;letter-spacing:.4px}
+.empty-state{padding:75px 20px;color:#aaa;font-size:14px}
+.watched-label{color:#46d369}
+::-webkit-scrollbar{width:9px;height:8px}
+::-webkit-scrollbar-track{background:#101010}
+::-webkit-scrollbar-thumb{background:#444;border-radius:8px}
+::-webkit-scrollbar-thumb:hover{background:#666}
+
+/* Responsive: navegación y catálogos en móvil */
+@media(max-width:900px){
+ .topbar{gap:18px;padding:0 3%;height:64px}
+ .main-nav{gap:14px}
+ .nav-item{font-size:12px}
+ .top-right{gap:9px}
+ .hero{min-height:450px;height:58vw}
+ .catalog-grid{grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:22px 9px}
+ .detail-hero{min-height:370px}
+}
+@media(max-width:650px){
+ .topbar{height:auto;min-height:60px;flex-wrap:wrap;gap:7px;padding:10px 4% 7px}
+ .brand{font-size:22px}
+ .top-right{gap:7px}
+ .searchbox{height:31px}
+ .searchbox input{width:0}
+ .searchbox:focus-within input{width:100px}
+ .main-nav{order:3;width:100%;gap:20px;padding:3px 0 5px;overflow-x:auto;scrollbar-width:none}
+ .main-nav::-webkit-scrollbar{display:none}
+ .nav-item{font-size:12px;padding:8px 0}
+ .admin-button,.ghost{font-size:10px;padding:7px 8px}
+ .hero{height:490px;min-height:0;padding:0 6%;background-position:60% center}
+ .hero:before{background:linear-gradient(90deg,rgba(0,0,0,.88),rgba(0,0,0,.45) 70%,rgba(0,0,0,.18)),linear-gradient(0deg,#080808,transparent 65%)}
+ .hero-inner{padding-top:85px;max-width:92%}
+ .hero h1{font-size:42px;letter-spacing:-1.5px}
+ .hero p{font-size:13px;line-height:1.5}
+ .hero-actions button{font-size:12px;padding:10px 13px;min-height:39px}
+ .catalog-wrap,.shelf{padding:13px 4% 27px}
+ .catalog-head h2,.shelf h2{font-size:18px}
+ .catalog-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:17px 7px}
+ .card-poster{height:auto;aspect-ratio:2/3}
+ .card-meta{padding:7px 1px 0;gap:4px}
+ .card-meta b{font-size:11px}
+ .card-meta small{font-size:9px}
+ .card-type{font-size:7px;padding:4px 5px;top:6px;left:6px}
+ .card-play{width:29px;height:29px;opacity:1;right:6px;bottom:6px}
+ .filters{gap:6px}
+ .filters select{font-size:10px;padding:8px 6px;min-width:0}
+ .modal{padding:0;align-items:flex-end}
+ .modal-panel{width:100%;max-height:96svh;border-radius:9px 9px 0 0}
+ .detail-panel{width:100%}
+ .detail-hero{min-height:350px;padding:22px 20px;background-position:60% center}
+ .detail-copy h2{font-size:32px}
+ .detail-copy p{font-size:12px}
+ .detail-body{padding:8px 15px 25px}
+ .season-toolbar{gap:6px}
+ .season-toolbar h3{font-size:17px}
+ .season-toolbar button{font-size:9px;padding:8px 7px}
+ .episode-row{gap:9px;padding:12px 4px;min-height:82px}
+ .episode-thumb{width:88px;height:60px;flex-basis:88px;font-size:16px}
+ .episode-info b{font-size:11px}
+ .episode-info p{font-size:10px;max-height:30px;overflow:hidden}
+ .episode-info small{font-size:9px}
+ .episode-row button{font-size:9px;padding:7px}
+ .admin-panel{padding:19px 15px}
+ .modal-head h2{font-size:20px}
+ .admin-tabs button{font-size:10px;padding:12px 11px}
+ .stat-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .stat{min-height:92px;padding:13px}
+ .stat b{font-size:27px}
+ .stat small{font-size:9px}
+ .admin-row{gap:6px;padding:12px 5px}
+ .admin-row span b{font-size:11px}
+ .admin-row button{font-size:9px;padding:7px}
+ .form-panel{padding:20px 17px}
+ .auth-card{padding:32px 25px}
+ .auth-card h1{font-size:27px}
+ .brand.large{font-size:35px}
+}
+@media(min-width:651px) and (max-width:1050px){
+ .catalog-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
