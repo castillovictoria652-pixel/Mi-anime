@@ -139,7 +139,7 @@ function renderHomeShelves(all){
 }
 function render(){
  $('profileButton').classList.toggle('hidden',state.guest);$('logout').classList.toggle('hidden',state.guest);
- const rawQuery=$('search').value;const q=(window.miAnimeRust?.normalizeSearchQuery(rawQuery)||rawQuery.trim().replace(/\s+/g,' ').toLowerCase()),genre=$('genreFilter').value,sort=$('sortFilter').value;
+ const rawQuery=$('search').value;const q=(window.miAnimeRust?.normalizeSearchQuery(rawQuery)||rawQuery.trim().toLowerCase().split(' ').filter(Boolean).join(' ')),genre=$('genreFilter').value,sort=$('sortFilter').value;
  $('genreFilter').innerHTML='<option value="">Todos los géneros</option>'+state.genres.map(g=>'<option>'+esc(g)+'</option>').join('');$('genreFilter').value=genre;
  const all=state.titles.filter(t=>(!q||(t.name+' '+t.description+' '+t.genres).toLowerCase().includes(q))&&(!genre||String(t.genres||'').split(',').map(x=>x.trim()).includes(genre)));
  let items=all;
@@ -343,4 +343,6 @@ $('profileForm').onsubmit=async e=>{e.preventDefault();const {error}=await supab
 $('resetPassword').onclick=async()=>{const {error}=await supabase.auth.resetPasswordForEmail(state.user.email,{redirectTo:location.origin});alert(error?error.message:'Te enviamos el enlace de recuperación.');};
 async function boot(user){applyUser(user);if(!user&&!state.guest){$('appView').classList.add('hidden');$('loginView').classList.remove('hidden');return;}$('loginView').classList.add('hidden');$('appView').classList.remove('hidden');try{await loadData();}catch(err){console.error(err);alert('La aplicación necesita actualizar la base de datos en Supabase: '+err.message);}}
 supabase.auth.onAuthStateChange((_event,session)=>{setTimeout(()=>boot(session?.user||null),0);});
-const {data:{session}}=await supabase.auth.getSession();if(session)await boot(session.user);else authMode('login');\n// Re-render once Rust/WASM is ready so the same Rust query normalization is used by the UI.\nrustEngineReady.then(engine=>{if(engine)render();});
+const {data:{session}}=await supabase.auth.getSession();if(session)await boot(session.user);else authMode('login');
+// Re-render once Rust/WASM is ready so the same Rust query normalization is used by the UI.
+rustEngineReady.then(engine=>{if(engine)render();});
