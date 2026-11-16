@@ -267,22 +267,10 @@ function fullscreenError(error){
  setFakeFullscreen(true);
 }
 function togglePlayerFullscreen(){
- const shell=$('playerShell'),video=$('player'),frame=$('drivePlayer'),modalEl=$('playerModal');
- if(modalEl.classList.contains('fake-player-fullscreen')){setFakeFullscreen(false);return;}
- const active=document.fullscreenElement||document.webkitFullscreenElement;
- if(active){
-  try{const result=document.exitFullscreen?document.exitFullscreen():document.webkitExitFullscreen?.();result?.catch?.(()=>setFakeFullscreen(true));}catch(error){setFakeFullscreen(true);}
-  return;
- }
- // Pantalla completa sobre el contenedor completo: así los controles superpuestos siguen visibles.
- const target=shell;
- const request=target.requestFullscreen||target.webkitRequestFullscreen;
- if(request){
-  try{const result=request.call(target);if(result&&typeof result.catch==='function')result.catch(fullscreenError);return;}
-  catch(error){fullscreenError(error);return;}
- }
- if(video.webkitEnterFullscreen){try{video.webkitEnterFullscreen();return;}catch(error){fullscreenError(error);return;}}
- setFakeFullscreen(true);
+ // Usar el mismo modo de pantalla completa para TODOS los episodios y fuentes.
+ // Así los controles adicionales permanecen visibles sin depender del reproductor nativo.
+ const modalEl=$('playerModal');
+ setFakeFullscreen(!modalEl.classList.contains('fake-player-fullscreen'));
 }
 $('fullscreenButton').onclick=togglePlayerFullscreen;
 function syncFullscreenButton(){
