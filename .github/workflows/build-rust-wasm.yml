@@ -31,14 +31,14 @@ jobs:
         with:
           version: 'latest'
       - name: Compile Rust to WebAssembly
-        run: wasm-pack build rust --target web --release --out-dir ../wasm --out-name mi_anime_rust
+        run: wasm-pack build rust --target web --release --out-dir wasm --out-name mi_anime_rust
       - name: Commit generated WebAssembly assets
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git fetch origin main
           git rebase origin/main
-          git add wasm/
+          git add -f wasm/
           if git diff --cached --quiet; then
             echo "No generated WASM changes."
           else
