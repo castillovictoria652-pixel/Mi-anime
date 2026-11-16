@@ -553,7 +553,14 @@ $('player').onended=async()=>{const finished=state.activeEpisode;await markEpiso
 $('nextEpisode').onclick=()=>{const i=state.episodeQueue.findIndex(x=>String(x.id)===String(state.activeEpisode?.id));if(i>=0&&state.episodeQueue[i+1])playEpisode(state.episodeQueue[i+1]);};
 $('prevEpisode').onclick=()=>{const i=state.episodeQueue.findIndex(x=>String(x.id)===String(state.activeEpisode?.id));if(i>0)playEpisode(state.episodeQueue[i-1]);};
 $('episodesButton').onclick=()=>{const seriesId=state.activeEpisode?.series_id;if(!seriesId)return;if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});closeAllPlayer();modal('playerModal',false);openDetails(seriesId);};
-$('subtitleToggle').onclick=()=>{\n if(!state.subtitleCues.length&&state.subtitleSource!=='native-track'){syncSubtitleToggle();return;}\n state.subtitleEnabled=!state.subtitleEnabled;\n const tracks=$('player').textTracks;\n for(let i=0;i<tracks.length;i++){if(tracks[i].kind==='subtitles'||tracks[i].kind==='captions')tracks[i].mode=state.subtitleEnabled?'showing':'disabled';}\n syncSubtitleToggle();\n renderSubtitleAtTime();\n};
+$('subtitleToggle').onclick=()=>{
+ if(!state.subtitleCues.length&&state.subtitleSource!=='native-track'){syncSubtitleToggle();return;}
+ state.subtitleEnabled=!state.subtitleEnabled;
+ const tracks=$('player').textTracks;
+ for(let i=0;i<tracks.length;i++){if(tracks[i].kind==='subtitles'||tracks[i].kind==='captions')tracks[i].mode=state.subtitleEnabled?'showing':'disabled';}
+ syncSubtitleToggle();
+ renderSubtitleAtTime();
+};
 $('subtitleStyleButton').onclick=()=>{const enabled=$('player').classList.toggle('netflix-cue-style');$('subtitleStyleButton').textContent=enabled?'Fuente: Netflix ✓':'Fuente: Original';};
 async function toggleWatchlist(id){if(state.guest){alert('Inicia sesión para usar Mi lista.');return;}const key=String(id);if(state.watchlist.has(key)){const {error}=await supabase.from('anime_watchlist').delete().eq('user_id',state.user.id).eq('series_id',key);if(error)alert(error.message);else state.watchlist.delete(key);}else{const {error}=await supabase.from('anime_watchlist').insert({user_id:state.user.id,series_id:key});if(error)alert(error.message);else state.watchlist.add(key);}if(state.selected) $('toggleWatchlist').textContent=state.watchlist.has(key)?'✓ En mi lista':'＋ Mi lista';render();}
 $('adminOpen').onclick=()=>{if(!adminOnly())return;renderAdmin();modal('adminModal');};
