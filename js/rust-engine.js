@@ -15,14 +15,9 @@ export function initRustEngine() {
         classifyMediaUrl(value) {
           return module.classify_media_url(String(value ?? ''));
         },
-        parseVtt(source) {
-          try {
-            const result = JSON.parse(module.parse_vtt(String(source ?? '')));
-            return Array.isArray(result) ? result : null;
-          } catch (error) {
-            console.warn('Rust parser failed; using JavaScript fallback.', error);
-            return null;
-          }
+        analyzeHlsManifest(source) {
+          try { return JSON.parse(module.analyze_hls_manifest(String(source ?? ''))); }
+          catch (error) { console.warn('Rust HLS analysis unavailable.', error); return null; }
         }
       };
       window.miAnimeRust = engine;
