@@ -97,7 +97,7 @@ pub fn analyze_hls_manifest(source: &str) -> String {
             let resolution = attr_value(attrs, "RESOLUTION").map(str::to_string);
             let codecs = attr_value(attrs, "CODECS").map(str::to_string);
             let frame_rate = attr_value(attrs, "FRAME-RATE").and_then(|n| n.parse::<f32>().ok())
-                .filter(|n| n.is_finite()).map(|n| (n * 100.0) as u32);
+                .filter(|n| n.is_finite()).map(|n| (n * 100.0).round() as u32);
             variants.push((bandwidth, resolution, codecs, frame_rate));
         } else if let Some(value) = line.strip_prefix("#EXTINF:") {
             let seconds = value.split(',').next().unwrap_or("").parse::<f64>().unwrap_or(0.0);
