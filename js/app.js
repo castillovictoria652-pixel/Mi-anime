@@ -286,7 +286,7 @@ function ensureSubtitleOverlay(){
  const fullscreen=modalEl?.classList.contains('fake-player-fullscreen');
  // La capa queda como hermana del reproductor, dentro del modal fullscreen.
  // Así no queda detrás del modal ni atrapada dentro del escenario del vídeo.
- const target=fullscreen?modalEl:stage;
+ const target=stage;
  if(overlay.parentElement!==target)target.appendChild(overlay);
  stage.style.position='relative';
  Object.assign(overlay.style,{position:'absolute',left:'5%',right:'auto',bottom:'8%',width:'90%',zIndex:'120',textAlign:'center',color:'#fff',fontFamily:'"Netflix Sans","Helvetica Neue",Helvetica,Arial,sans-serif',fontSize:'clamp(18px,3.4vw,30px)',fontWeight:'600',lineHeight:'1.35',textShadow:'0 2px 4px #000,0 0 7px #000',whiteSpace:'pre-line',pointerEvents:'none',display:'none',padding:'4px 9px',background:'transparent',borderRadius:'0'});
@@ -307,13 +307,13 @@ function positionSubtitleOverlay(overlay){
  }
  const inset=width*.04;
  if(fullscreen&&overlay.parentElement===stage){
-  // Capa superior del modal: hermana del reproductor y por encima de shell/video.
-  const mr=$('playerModal').getBoundingClientRect();
+  // En fullscreen adaptado, las coordenadas siguen siendo relativas al escenario.
+  const sr=stage.getBoundingClientRect();
   overlay.style.position='absolute';
-  overlay.style.left=Math.max(0,left-mr.left+inset)+'px';
+  overlay.style.left=Math.max(0,left-sr.left+inset)+'px';
   overlay.style.right='auto';
   overlay.style.width=Math.max(0,width-inset*2)+'px';
-  overlay.style.top=Math.max(0,top-mr.top+height*.80)+'px';
+  overlay.style.top=Math.max(0,top-sr.top+height*.80)+'px';
   overlay.style.bottom='auto';
   overlay.style.zIndex='2147483647';
   overlay.style.pointerEvents='none';
@@ -381,8 +381,8 @@ function renderSubtitleAtTime(){
  const overlay=ensureSubtitleOverlay();if(!overlay)return;
  positionSubtitleOverlay(overlay);
  if(!state.subtitleEnabled||!state.subtitleCues.length){overlay.textContent='';overlay.style.display='none';return;}
- // Mostrar los subtítulos medio segundo después del inicio de cada frase.
- const now=($('player').currentTime||0)-0.5;
+ // Mostrar los subtítulos durante exactamente el intervalo indicado por el VTT.
+ const now=$('player').currentTime||0;
  const cue=state.subtitleCues.find(c=>now>=c.start&&now<=c.end);
  overlay.textContent=cue?cue.text:'';
  overlay.style.display=cue?'block':'none';
@@ -395,8 +395,16 @@ function startSubtitleSync(){
 function stopSubtitleSync(){
  if(state.subtitleFrame){cancelAnimationFrame(state.subtitleFrame);state.subtitleFrame=null;}
 }
-function syncSubtitleToggle(){\n const b=$('subtitleToggle');if(!b)return;\n const available=!!state.subtitleCues.length||state.subtitleSource==='native-track';\n b.classList.toggle('hidden',!state.activeEpisode?.subtitle_url);\n b.setAttribute('aria-pressed',String(available&&state.subtitleEnabled));\n const label=b.querySelector('.cc-label');\n if(label)label.textContent=available?(state.subtitleEnabled?'Subtítulos activados':'Subtítulos desactivados'):'Subtítulos no disponibles';\n b.title=available?(state.subtitleEnabled?'Desactivar subtítulos':'Activar subtítulos'):'Subtítulos no disponibles';\n}\nasync function loadSubtitleFile(url){
- state.subtitleCues=[];state.subtitleEnabled=true;
+function syncSubtitleToggle(){
+ const b=$('subtitleToggle');if(!b)return;
+ const available=!!state.subtitleCues.length||state.subtitleSource==='native-track';
+ b.classList.toggle('hidden',!state.activeEpisode?.subtitle_url);
+ b.setAttribute('aria-pressed',String(available&&state.subtitleEnabled));
+ const label=b.querySelector('.cc-label');
+ if(label)label.textContent=available?(state.subtitleEnabled?'Subtítulos activados':'Subtítulos desactivados'):'Subtítulos no disponibles';
+ b.title=available?(state.subtitleEnabled?'Desactivar subtítulos':'Activar subtítulos'):'Subtítulos no disponibles';
+}\nasync function loadSubtitleFile(url){
+ state.subtitleCues=[];state.subtitleEnabled=true;state.subtitleSource=null;
  const overlay=ensureSubtitleOverlay();if(overlay){overlay.textContent='';overlay.style.display='none';}
  if(!url)return false;
  try{
@@ -407,13 +415,17 @@ function syncSubtitleToggle(){\n const b=$('subtitleToggle');if(!b)return;\n con
   const cues=parseVttCues(body);
   if(!cues.length)throw new Error('El archivo VTT no contiene diálogos válidos.');
   state.subtitleCues=cues;
-  $('subtitleToggle').textContent='Subtítulos: Activados';
+  state.subtitleSource='custom-vtt';
+  syncSubtitleToggle();
   renderSubtitleAtTime();
   return true;
  }catch(error){
   console.warn('No se pudo cargar el subtítulo como capa propia:',error);
-  const track=document.createElement('track');track.kind='subtitles';track.label='Español';track.srclang='es';track.src=url;track.default=true;
-  track.addEventListener('load',()=>{if(track.track)track.track.mode='showing';});
+  $('player').querySelectorAll('track[data-mi-anime-subtitle]').forEach(t=>t.remove());
+  const track=document.createElement('track');track.dataset.miAnimeSubtitle='true';track.kind='subtitles';track.label='Español';track.srclang='es';track.src=url;track.default=true;
+  track.addEventListener('load',()=>{if(track.track)track.track.mode=state.subtitleEnabled?'showing':'disabled';});
+  state.subtitleSource='native-track';
+  syncSubtitleToggle();
   $('player').append(track);
   $('playerNotice').textContent='No se pudo cargar la pista personalizada: '+error.message;
   return false;
@@ -424,7 +436,7 @@ $('player').addEventListener('seeked',renderSubtitleAtTime);
 
 async function startPlayer(ep,queue){
  closeAllPlayer();
- state.subtitleCues=[];state.subtitleEnabled=true;const subtitleOverlay=ensureSubtitleOverlay();if(subtitleOverlay){subtitleOverlay.textContent='';subtitleOverlay.style.display='none';}
+ state.subtitleCues=[];state.subtitleEnabled=true;state.subtitleSource=null;const subtitleOverlay=ensureSubtitleOverlay();if(subtitleOverlay){subtitleOverlay.textContent='';subtitleOverlay.style.display='none';}
  state.activeEpisode=ep;
  $('playerTitle').textContent=ep.title||ep.name||'Reproduciendo';
  const originalUrl=ep.source_url||ep.url;
