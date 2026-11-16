@@ -236,13 +236,13 @@ function vttSeconds(value){
  return NaN;
 }
 function parseVttCues(source){
- const blocks=String(source||'').replace(/^\\uFEFF/,'').replace(/\\r/g,'').split(/\\n{2,}/),cues=[];
+ const blocks=String(source||'').replace(/^\uFEFF/,'').replace(/\r/g,'').split(/\n{2,}/),cues=[];
  for(const block of blocks){
-  const lines=block.split('\\n'),at=lines.findIndex(line=>line.includes('-->'));
+  const lines=block.split('\n'),at=lines.findIndex(line=>line.includes('-->'));
   if(at<0)continue;
-  const times=lines[at].split('-->').map(x=>x.trim().split(/\\s+/)[0]);
+  const times=lines[at].split('-->').map(x=>x.trim().split(/\s+/)[0]);
   const start=vttSeconds(times[0]),end=vttSeconds(times[1]);
-  const text=lines.slice(at+1).join('\\n').replace(/<[^>]*>/g,'').replace(/&nbsp;/gi,' ').replace(/&amp;/gi,'&').replace(/&lt;/gi,'<').replace(/&gt;/gi,'>');
+  const text=lines.slice(at+1).join('\n').replace(/<[^>]*>/g,'').replace(/&nbsp;/gi,' ').replace(/&amp;/gi,'&').replace(/&lt;/gi,'<').replace(/&gt;/gi,'>');
   if(Number.isFinite(start)&&Number.isFinite(end)&&end>start&&text.trim())cues.push({start,end,text:text.trim()});
  }
  return cues.sort((a,b)=>a.start-b.start);
@@ -263,7 +263,7 @@ async function loadSubtitleFile(url){
   const response=await fetch(url,{mode:'cors',credentials:'omit',cache:'no-store'});
   if(!response.ok)throw new Error('HTTP '+response.status);
   const body=await response.text();
-  if(!/^\\uFEFF?WEBVTT(?:\\s|$)/i.test(body.trimStart()))throw new Error('El servidor no devolvió un archivo WebVTT válido.');
+  if(!/^\uFEFF?WEBVTT(?:\s|$)/i.test(body.trimStart()))throw new Error('El servidor no devolvió un archivo WebVTT válido.');
   const cues=parseVttCues(body);
   if(!cues.length)throw new Error('El archivo VTT no contiene diálogos válidos.');
   state.subtitleCues=cues;
