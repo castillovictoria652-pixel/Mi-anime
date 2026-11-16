@@ -236,13 +236,14 @@ function vttSeconds(value){
  return NaN;
 }
 function parseVttCues(source){
- const blocks=String(source||'').replace(/^\uFEFF/,'').replace(/\r/g,'').split(/\n{2,}/),cues=[];
- for(const block of blocks){
-  const lines=block.split('\n'),at=lines.findIndex(line=>line.includes('-->'));
-  if(at<0)continue;
-  const times=lines[at].split('-->').map(x=>x.trim().split(/\s+/)[0]);
+ const lines=String(source||'').replaceAll(String.fromCharCode(0xFEFF),'').replaceAll(String.fromCharCode(13),'').split(String.fromCharCode(10)),cues=[];
+ for(let i=0;i<lines.length;i++){
+  if(!lines[i].includes('-->'))continue;
+  const times=lines[i].split('-->').map(x=>x.trim().split(' ')[0]);
   const start=vttSeconds(times[0]),end=vttSeconds(times[1]);
-  const text=lines.slice(at+1).join('\n').replace(/<[^>]*>/g,'').replace(/&nbsp;/gi,' ').replace(/&amp;/gi,'&').replace(/&lt;/gi,'<').replace(/&gt;/gi,'>');
+  const textLines=[];
+  for(let j=i+1;j<lines.length&&lines[j].trim()&&!lines[j].includes('-->');j++)textLines.push(lines[j]);
+  const text=textLines.join(String.fromCharCode(10)).replace(/<[^>]*>/g,'').replace(/&nbsp;/gi,' ').replace(/&amp;/gi,'&').replace(/&lt;/gi,'<').replace(/&gt;/gi,'>');
   if(Number.isFinite(start)&&Number.isFinite(end)&&end>start&&text.trim())cues.push({start,end,text:text.trim()});
  }
  return cues.sort((a,b)=>a.start-b.start);
