@@ -1,0 +1,11 @@
+{
+  "name": "Mi Anime",
+  "short_name": "Mi Anime",
+  "description": "Tu biblioteca de anime, también disponible sin conexión.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#080808",
+  "theme_color": "#e50914",
+  "orientation": "any"
+}
