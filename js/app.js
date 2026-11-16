@@ -139,7 +139,7 @@ function renderHomeShelves(all){
 }
 function render(){
  $('profileButton').classList.toggle('hidden',state.guest);$('logout').classList.toggle('hidden',state.guest);
- const rawQuery=$('search').value;const q=(window.miAnimeRust?.normalizeSearchQuery(rawQuery)||rawQuery.trim().replace(/\\s+/g,' ').toLowerCase()),genre=$('genreFilter').value,sort=$('sortFilter').value;
+ const rawQuery=$('search').value;const q=(window.miAnimeRust?.normalizeSearchQuery(rawQuery)||rawQuery.trim().replace(/\s+/g,' ').toLowerCase()),genre=$('genreFilter').value,sort=$('sortFilter').value;
  $('genreFilter').innerHTML='<option value="">Todos los géneros</option>'+state.genres.map(g=>'<option>'+esc(g)+'</option>').join('');$('genreFilter').value=genre;
  const all=state.titles.filter(t=>(!q||(t.name+' '+t.description+' '+t.genres).toLowerCase().includes(q))&&(!genre||String(t.genres||'').split(',').map(x=>x.trim()).includes(genre)));
  let items=all;
