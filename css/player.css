@@ -103,3 +103,16 @@ body.fake-player-open{overflow:hidden!important;overscroll-behavior:none!importa
 }
 .player-shell:fullscreen #playerNotice,
 .player-shell:-webkit-full-screen #playerNotice{display:none!important}
+
+/* Los controles del reproductor deben estar siempre por encima del vídeo en pantalla completa */
+.player-modal.fake-player-fullscreen .player-stage{position:relative!important;overflow:visible!important}
+.player-modal.fake-player-fullscreen .player-stage>.player-tools{
+ position:absolute!important;z-index:2147483646!important;display:flex!important;
+ visibility:visible!important;opacity:1!important;pointer-events:auto!important;
+ left:0!important;right:0!important;bottom:0!important;top:auto!important;
+}
+.player-modal.fake-player-fullscreen .player-stage>.player-tools button,
+.player-modal.fake-player-fullscreen .player-stage>.player-tools label,
+.player-modal.fake-player-fullscreen .player-stage>.player-tools select{
+ visibility:visible!important;pointer-events:auto!important
+}
