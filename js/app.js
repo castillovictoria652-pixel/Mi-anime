@@ -231,7 +231,7 @@ function ensureSubtitleOverlay(){
  let overlay=$('subtitleOverlay');
  if(!overlay){overlay=document.createElement('div');overlay.id='subtitleOverlay';stage.appendChild(overlay);}
  stage.style.position='relative';
- Object.assign(overlay.style,{position:'absolute',left:'5%',right:'auto',bottom:'8%',width:'90%',zIndex:'60',textAlign:'center',color:'#fff',fontFamily:'Netflix Sans','Helvetica Neue',Helvetica,Arial,sans-serif',fontSize:'clamp(18px,3.4vw,30px)',fontWeight:'700',lineHeight:'1.35',textShadow:'0 2px 4px #000,0 0 7px #000',whiteSpace:'pre-line',pointerEvents:'none',display:'none',padding:'4px 9px',background:'transparent',borderRadius:'0'});
+ Object.assign(overlay.style,{position:'absolute',left:'5%',right:'auto',bottom:'8%',width:'90%',zIndex:'60',textAlign:'center',color:'#fff',fontFamily:'Netflix Sans, Helvetica Neue, Helvetica, Arial, sans-serif',fontSize:'clamp(18px,3.4vw,30px)',fontWeight:'700',lineHeight:'1.35',textShadow:'0 2px 4px #000,0 0 7px #000',whiteSpace:'pre-line',pointerEvents:'none',display:'none',padding:'4px 9px',background:'transparent',borderRadius:'0'});
  positionSubtitleOverlay(overlay);
  return overlay;
 }
