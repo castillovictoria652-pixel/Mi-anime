@@ -243,3 +243,16 @@ body.fake-player-open{overflow:hidden!important;overscroll-behavior:none!importa
 @media(max-width:650px){
  .player-stage .plyr__controls .mi-plyr-cc{min-width:34px!important;padding:0 7px!important;font-size:11px!important}
 }
+
+/* Opción de subtítulos dentro del menú del engranaje Plyr */
+.player-stage .mi-plyr-settings-item{list-style:none!important}
+.player-stage .mi-plyr-subtitles-setting{
+ display:flex!important;align-items:center!important;justify-content:space-between!important;
+ gap:22px!important;width:100%!important;min-width:190px!important;padding:9px 12px!important;
+ color:#fff!important;text-align:left!important;font-size:13px!important;
+}
+.player-stage .mi-plyr-subtitles-setting .mi-plyr-setting-value{
+ margin-left:auto!important;color:#bdbdbd!important;font-size:11px!important;white-space:nowrap!important
+}
+.player-stage .mi-plyr-subtitles-setting.mi-setting-active .mi-plyr-setting-value{color:#fff!important}
+.player-stage .mi-plyr-subtitles-setting:disabled{opacity:.45!important;cursor:not-allowed!important}
