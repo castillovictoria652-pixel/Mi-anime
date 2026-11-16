@@ -1,38 +1,41 @@
-MI ANIME · GUÍA DE PUBLICACIÓN
+MI ANIME - VERSIÓN SUPABASE
 
-ESTRUCTURA
-- index.html: aplicación y vistas.
-- css/: estilos base, Netflix, móvil y reproductor.
-- js/app.js: autenticación, catálogo, temporadas, episodios, Cloudinary y reproducción.
-- database/migration-v2.sql: migración de base de datos (obligatoria).
-- README.md: funciones y detalles técnicos.
+ARCHIVOS
+- index.html: aplicación web.
+- supabase.sql: tablas, políticas de seguridad y bucket de vídeos.
 
-PASO 1 · BASE DE DATOS
-1. Abre el proyecto Supabase que usa la aplicación: bwtpanqpjioneorjsnxw.
-2. Entra en SQL Editor > New query.
-3. Abre database/migration-v2.sql en GitHub, copia el contenido completo y pégalo en SQL Editor.
-4. Pulsa Run y espera a que termine sin errores.
-La migración conserva public.series y los episodios JSON existentes, sincroniza los campos name/titulo, crea tablas relacionales de temporadas/episodios, perfiles, lista e historial y aplica RLS. No ejecutes DROP TABLE.
+PASO 1: PREPARAR SUPABASE
+1. Abre https://supabase.com/dashboard e ingresa a tu proyecto.
+2. Entra en SQL Editor.
+3. Pulsa New query.
+4. Abre el archivo supabase.sql, copia todo su contenido y pégalo en SQL Editor.
+5. Pulsa Run. Debe terminar sin errores.
 
-PASO 2 · CLOUDINARY
-1. Entra a Administración > Vídeos / Cloudinary.
-2. Escribe el Cloud name de tu cuenta.
-3. Escribe el Upload preset unsigned (debes crearlo en Cloudinary con carga unsigned).
-4. Pulsa Guardar configuración.
-No introduzcas API Secret en la web. El Cloud name y el preset son los únicos datos necesarios para cargas directas desde el navegador.
+IMPORTANTE SI YA HABÍAS EJECUTADO EL SQL ANTERIOR:
+Este archivo ahora incluye ALTER TABLE ... ADD COLUMN IF NOT EXISTS para corregir tablas existentes. Ejecuta TODO el archivo actualizado otra vez. Esto agrega la columna description que faltaba y recarga la caché del esquema de Supabase. No borra tus series existentes.
 
-PASO 3 · ADMINISTRADOR
-Inicia sesión con castillovictoria652@gmail.com. El correo se reconoce en la interfaz y las políticas RLS de la migración protegen las escrituras. La cuenta debe existir y estar confirmada en Supabase Auth.
+PASO 2: CREAR LA CUENTA ADMINISTRADORA
+1. Abre la aplicación index.html desde un alojamiento web HTTPS.
+2. Pulsa Crear cuenta.
+3. Registra la cuenta con el correo administrador indicado para Eris y la contraseña que tú elegiste.
+4. Si Supabase solicita confirmar el correo, abre el mensaje de confirmación.
+5. Inicia sesión. El panel de administración aparecerá para esa dirección de correo.
 
-PASO 4 · CLOUDFLARE
-Conecta el repositorio castillovictoria652-pixel/Mi-anime, rama main, raíz / como directorio de publicación y index.html como entrada. Si Cloudflare ya está conectado a main, espera a que termine el despliegue automático. El despliegue no se puede confirmar desde GitHub solamente.
+IMPORTANTE: la contraseña no está escrita en el código ni en el SQL. Si esa cuenta ya existe en Firebase, no se migra automáticamente: debes crearla también en Supabase.
 
-VÍDEOS
-- Cloudinary: carga desde el panel con el Cloud name y preset unsigned.
-- MP4 / HLS: pega el enlace directo en el formulario.
-- Google Drive: pega el enlace compartido; debe tener permiso “Cualquier persona con el enlace”.
-- Los subtítulos se añaden mediante un enlace WebVTT (.vtt).
-- Calidad HLS aparece cuando la lista de variantes es proporcionada por el servidor.
+PASO 3: PUBLICAR LA APLICACIÓN
+Sube index.html a un alojamiento web estático que admita HTTPS (por ejemplo, Netlify, Cloudflare Pages o GitHub Pages). Luego abre la dirección publicada desde el teléfono o la computadora.
 
-IMPORTANTE
-La conexión de Supabase en esta sesión no permitió ejecutar la migración ni consultar el esquema (permiso denegado por el conector). Por eso debes ejecutar el SQL una sola vez y comprobar que finaliza correctamente. Cloudinary también necesita tu Cloud name y Upload preset. No se inventaron ni se guardaron claves secretas.
+CÓMO FUNCIONA
+- El inicio de sesión y registro usan Supabase Auth.
+- Los datos se guardan en la tabla public.series.
+- Los cambios se sincronizan en tiempo real cuando Realtime está habilitado.
+- Los vídeos subidos se guardan en el bucket privado mi-anime y la aplicación crea enlaces firmados temporales para reproducirlos.
+- Los usuarios autenticados pueden ver la biblioteca; solo la cuenta administradora indicada puede añadir, editar o borrar contenido.
+
+LÍMITES Y SEGURIDAD
+- La clave sb_publishable_ se utiliza en el navegador y está diseñada para ser pública. Nunca coloques una service_role o secret key en index.html.
+- El bucket se configura con un límite inicial de 50 MB por archivo. Puedes cambiarlo según los límites permitidos por tu plan de Supabase.
+- El espacio y el ancho de banda dependen de tu plan de Supabase; no son ilimitados.
+- Los datos existentes en Firebase no se copian automáticamente a Supabase.
+- Para que las políticas de administrador funcionen, el usuario debe iniciar sesión en Supabase con el correo configurado en supabase.sql.
