@@ -530,11 +530,22 @@ async function startPlayer(ep,queue){
    modal('playerModal');return;
   }
  }
+ if(source.mode!=='iframe'){
+  $('player').pause();
+  $('player').removeAttribute('src');
+  $('player').load();
+  $('player').classList.add('hidden');
+  $('drivePlayer').classList.add('hidden');
+  $('playerNotice').textContent='El reproductor anterior fue desactivado. Este enlace directo todavía no puede reproducirse; se habilitará cuando se integre el nuevo reproductor.';
+  modal('playerModal');
+  syncEpisodeButtons();
+  return;
+ }
  if(source.mode==='iframe'){
   $('player').classList.add('hidden');
   $('drivePlayer').classList.remove('hidden');
   $('drivePlayer').src=url;
-  $('playerNotice').textContent='Reproductor externo. Si la página no permite inserción, el proveedor puede bloquear la reproducción dentro de Mi Anime.';
+  $('playerNotice').textContent='Contenido abierto mediante el reproductor externo del proveedor.';
  }else{
   $('drivePlayer').classList.add('hidden');
   $('player').classList.remove('hidden');
