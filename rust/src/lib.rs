@@ -141,3 +141,42 @@ pub fn inspect_media_url(input: &str) -> String {
         ["youtube", "vimeo", "dailymotion", "google-drive", "mega"].contains(&kind.as_str()),
         ["hls", "mux-hls", "dash"].contains(&kind.as_str()))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn classifies_media_urls_with_query_strings() {
+        assert_eq!(classify_media_url("https://cdn.example/video.m3u8?token=abc"), "hls");
+        assert_eq!(classify_media_url("https://cdn.example/video.mp4#t=10"), "mp4");
+        assert_eq!(classify_media_url("https://stream.mux.com/abc.m3u8"), "mux-hls");
+        assert_eq!(classify_media_url("blob:https://example.com/id"), "blob");
+    }
+
+    #[test]
+    fn normalizes_search_queries() {
+        assert_eq!(normalize_search_query("  ONE   Piece  "), "one piece");
+    }
+
+    #[test]
+    fn parses_hls_master_attributes_with_quoted_commas() {
+        let manifest = "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=2400000,RESOLUTION=1920x1080,CODECS=\"avc1.640028,mp4a.40.2\",FRAME-RATE=23.976\n1080/index.m3u8\n";
+        let result = analyze_hls_manifest(manifest);
+        assert!(result.contains("\"variant_count\":1"));
+        assert!(result.contains("\"resolution\":\"1920x1080\""));
+        assert!(result.contains("avc1.640028,mp4a.40.2"));
+        assert!(result.contains("\"frame_rate\":23.98"));
+    }
+
+    #[test]
+    fn parses_hls_media_playlist_metadata() {
+        let manifest = "#EXTM3U\n#EXT-X-TARGETDURATION:6\n#EXT-X-MEDIA-SEQUENCE:42\n#EXT-X-PLAYLIST-TYPE:VOD\n#EXTINF:5.5,\nseg1.ts\n#EXTINF:4.5,\nseg2.ts\n#EXT-X-ENDLIST\n";
+        let result = analyze_hls_manifest(manifest);
+        assert!(result.contains("\"segment_count\":2"));
+        assert!(result.contains("\"duration_seconds\":10.000"));
+        assert!(result.contains("\"target_duration\":6"));
+        assert!(result.contains("\"media_sequence\":42"));
+        assert!(result.contains("\"has_endlist\":true"));
+    }
+}
