@@ -254,7 +254,7 @@ function positionSubtitleOverlay(overlay){
  overlay.style.fontSize='clamp(17px, '+Math.min(3.4,Math.max(2.2,width/900*3.4))+'vw, 30px)';
 }
 window.addEventListener('resize',()=>positionSubtitleOverlay($('subtitleOverlay')));
-window.addEventListener('orientationchange',()=>setTimeout(()=>positionSubtitleOverlay($('subtitleOverlay')),150));
+window.addEventListener('orientationchange',()=>{setTimeout(()=>positionSubtitleOverlay($('subtitleOverlay')),150);setTimeout(()=>positionSubtitleOverlay($('subtitleOverlay')),500);setTimeout(()=>positionSubtitleOverlay($('subtitleOverlay')),900);});
 $('player').addEventListener('loadedmetadata',()=>positionSubtitleOverlay($('subtitleOverlay')));
 document.addEventListener('fullscreenchange',()=>requestAnimationFrame(()=>positionSubtitleOverlay($('subtitleOverlay'))));
 document.addEventListener('webkitfullscreenchange',()=>requestAnimationFrame(()=>positionSubtitleOverlay($('subtitleOverlay'))));
@@ -408,6 +408,8 @@ function setFakeFullscreen(enabled){
  document.body.classList.toggle('fake-player-open',enabled);
  $('fullscreenButton').textContent=enabled?'⛶ Salir de pantalla completa':'⛶ Pantalla completa';
  msg('playerNotice',enabled?'Modo de pantalla completa adaptado para esta APK.':'');
+ const refresh=()=>{const o=$('subtitleOverlay');if(o){o.style.zIndex='2147483647';positionSubtitleOverlay(o);}};
+ requestAnimationFrame(()=>{refresh();setTimeout(refresh,120);setTimeout(refresh,400);});
 }
 function fullscreenError(error){
  console.warn('No se pudo activar pantalla completa nativa; usando modo ampliado:',error);
