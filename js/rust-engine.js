@@ -25,6 +25,22 @@ const classifyFallback = value => {
   return /^https?:\/\//.test(u) ? 'web-url' : 'unknown';
 };
 
+const initialFallback = Object.freeze({
+  version: 'Mi Anime JS fallback 0.3.0',
+  backend: 'javascript-fallback',
+  normalizeSearchQuery: normalizeFallback,
+  classifyMediaUrl: classifyFallback,
+  inspectMediaUrl: value => ({ kind: classifyFallback(value), is_http: /^https?:\\/\\//i.test(String(value ?? '').trim()), is_embedded: false, requires_manifest: /^(?:mux-hls|hls|dash)$/.test(classifyFallback(value)) }),
+  analyzeHlsManifest: () => null
+});
+if (typeof window !== 'undefined') {
+  window.miAnimeRust = window.miAnimeRust || initialFallback;
+  window.MiAnimeRuntime = window.MiAnimeRuntime || Object.freeze({
+    version: initialFallback.version, backend: initialFallback.backend,
+    ready: false, fallback: true, initializing: true
+  });
+}
+
 export function initRustEngine() {
   if (enginePromise) return enginePromise;
   enginePromise = (async () => {
