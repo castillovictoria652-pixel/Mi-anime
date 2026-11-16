@@ -5,17 +5,22 @@ export function initRustEngine() {
 
   enginePromise = (async () => {
     try {
-      // This generated module is produced by the Rust build workflow.
       const module = await import('/wasm/mi_anime_rust.js');
       await module.default();
       const engine = {
         version: module.engine_version(),
+        normalizeSearchQuery(value) {
+          return module.normalize_search_query(String(value ?? ''));
+        },
+        classifyMediaUrl(value) {
+          return module.classify_media_url(String(value ?? ''));
+        },
         parseVtt(source) {
           try {
             const result = JSON.parse(module.parse_vtt(String(source ?? '')));
             return Array.isArray(result) ? result : null;
           } catch (error) {
-            console.warn('Rust subtitle parser failed; using JavaScript fallback.', error);
+            console.warn('Rust parser failed; using JavaScript fallback.', error);
             return null;
           }
         }
@@ -25,7 +30,6 @@ export function initRustEngine() {
       console.info(engine.version);
       return engine;
     } catch (error) {
-      // The site remains fully usable if the WASM artifact is not available.
       document.documentElement.dataset.rustEngine = 'fallback';
       console.info('Rust/WASM engine unavailable; JavaScript fallback active.', error);
       return null;
