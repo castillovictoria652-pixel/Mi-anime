@@ -395,6 +395,35 @@ function startSubtitleSync(){
 function stopSubtitleSync(){
  if(state.subtitleFrame){cancelAnimationFrame(state.subtitleFrame);state.subtitleFrame=null;}
 }
+function toggleSubtitleState(){
+ if(!state.subtitleCues.length&&state.subtitleSource!=='native-track'){syncSubtitleToggle();return;}
+ state.subtitleEnabled=!state.subtitleEnabled;
+ const tracks=$('player').textTracks;
+ for(let i=0;i<tracks.length;i++){if(tracks[i].kind==='subtitles'||tracks[i].kind==='captions')tracks[i].mode=state.subtitleEnabled?'showing':'disabled';}
+ syncSubtitleToggle();
+ renderSubtitleAtTime();
+}
+function installFullscreenCcButton(){
+ const controls=$('playerStage').querySelector('.plyr__controls');
+ if(!controls||controls.querySelector('[data-mi-cc]'))return;
+ const button=document.createElement('button');
+ button.type='button';button.className='plyr__controls__item plyr__control mi-plyr-cc';
+ button.dataset.miCc='true';button.textContent='CC';
+ button.setAttribute('aria-label','Activar o desactivar subtítulos');
+ button.setAttribute('aria-pressed','false');
+ button.addEventListener('click',toggleSubtitleState);
+ controls.insertBefore(button,controls.querySelector('[data-plyr="settings"]')||controls.lastElementChild);
+ syncPlyrCcButton();
+}
+function syncPlyrCcButton(){
+ const button=$('playerStage')?.querySelector('[data-mi-cc]');
+ if(!button)return;
+ const available=!!state.activeEpisode?.subtitle_url&&(!!state.subtitleCues.length||state.subtitleSource==='native-track');
+ button.disabled=!available;
+ button.classList.toggle('mi-cc-active',available&&state.subtitleEnabled);
+ button.setAttribute('aria-pressed',String(available&&state.subtitleEnabled));
+ button.title=available?(state.subtitleEnabled?'Desactivar subtítulos':'Activar subtítulos'):'Este episodio no tiene subtítulos';
+}
 function syncSubtitleToggle(){
  const b=$('subtitleToggle');if(!b)return;
  const available=!!state.subtitleCues.length||state.subtitleSource==='native-track';
@@ -402,6 +431,7 @@ function syncSubtitleToggle(){
  b.setAttribute('aria-pressed',String(available&&state.subtitleEnabled));
  const label=b.querySelector('.cc-label');
  if(label)label.textContent=available?(state.subtitleEnabled?'Subtítulos activados':'Subtítulos desactivados'):'Subtítulos no disponibles';
+ syncPlyrCcButton();
  b.title=available?(state.subtitleEnabled?'Desactivar subtítulos':'Activar subtítulos'):'Subtítulos no disponibles';
 }
 async function loadSubtitleFile(url){
@@ -479,6 +509,7 @@ async function startPlayer(ep,queue){
  if(source.mode==='video'&&window.Plyr){
   if(state.plyr){state.plyr.destroy();state.plyr=null;}
   state.plyr=new Plyr($('player'),{controls:['play-large','play','progress','current-time','duration','mute','volume','settings','pip','fullscreen'],settings:['quality','speed'],speed:{selected:1,options:[0.5,0.75,1,1.25,1.5,1.75,2]},quality:{default:0,options:[0],forced:true,onChange:value=>{if(state.hls)state.hls.currentLevel=Number(value);}}, tooltips:{controls:true, seek:true}, keyboard:{focused:true,global:false}, hideControls:true});
+  installFullscreenCcButton();
  }
  if(source.mode==='video')$('player').play().catch(()=>msg('playerNotice','Pulsa reproducir si el navegador bloqueó el inicio automático.'));
  if(ep.id)saveProgress(ep,0);
@@ -553,14 +584,7 @@ $('player').onended=async()=>{const finished=state.activeEpisode;await markEpiso
 $('nextEpisode').onclick=()=>{const i=state.episodeQueue.findIndex(x=>String(x.id)===String(state.activeEpisode?.id));if(i>=0&&state.episodeQueue[i+1])playEpisode(state.episodeQueue[i+1]);};
 $('prevEpisode').onclick=()=>{const i=state.episodeQueue.findIndex(x=>String(x.id)===String(state.activeEpisode?.id));if(i>0)playEpisode(state.episodeQueue[i-1]);};
 $('episodesButton').onclick=()=>{const seriesId=state.activeEpisode?.series_id;if(!seriesId)return;if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});closeAllPlayer();modal('playerModal',false);openDetails(seriesId);};
-$('subtitleToggle').onclick=()=>{
- if(!state.subtitleCues.length&&state.subtitleSource!=='native-track'){syncSubtitleToggle();return;}
- state.subtitleEnabled=!state.subtitleEnabled;
- const tracks=$('player').textTracks;
- for(let i=0;i<tracks.length;i++){if(tracks[i].kind==='subtitles'||tracks[i].kind==='captions')tracks[i].mode=state.subtitleEnabled?'showing':'disabled';}
- syncSubtitleToggle();
- renderSubtitleAtTime();
-};
+$('subtitleToggle').onclick=toggleSubtitleState;
 $('subtitleStyleButton').onclick=()=>{const enabled=$('player').classList.toggle('netflix-cue-style');$('subtitleStyleButton').textContent=enabled?'Fuente: Netflix ✓':'Fuente: Original';};
 async function toggleWatchlist(id){if(state.guest){alert('Inicia sesión para usar Mi lista.');return;}const key=String(id);if(state.watchlist.has(key)){const {error}=await supabase.from('anime_watchlist').delete().eq('user_id',state.user.id).eq('series_id',key);if(error)alert(error.message);else state.watchlist.delete(key);}else{const {error}=await supabase.from('anime_watchlist').insert({user_id:state.user.id,series_id:key});if(error)alert(error.message);else state.watchlist.add(key);}if(state.selected) $('toggleWatchlist').textContent=state.watchlist.has(key)?'✓ En mi lista':'＋ Mi lista';render();}
 $('adminOpen').onclick=()=>{if(!adminOnly())return;renderAdmin();modal('adminModal');};
