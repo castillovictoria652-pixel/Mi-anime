@@ -246,16 +246,17 @@ function positionSubtitleOverlay(overlay){
   width=video.videoWidth*scale;height=video.videoHeight*scale;
   left=vr.left+(vr.width-width)/2;top=vr.top+(vr.height-height)/2;
  }
- const inset=width*.05;
+ const inset=width*.04;
+ overlay.style.position='absolute';
  overlay.style.left=(left-sr.left+inset)+'px';
  overlay.style.right='auto';
  overlay.style.width=Math.max(0,width-inset*2)+'px';
- overlay.style.bottom=Math.max(0,sr.bottom-(top+height)+height*.075)+'px';
+ overlay.style.bottom=Math.max(0,sr.bottom-(top+height)+height*.065)+'px';
+ overlay.style.zIndex='2147483647';
  overlay.style.fontSize='clamp(17px, '+Math.min(3.4,Math.max(2.2,width/900*3.4))+'vw, 30px)';
+ overlay.style.display=state.subtitleEnabled&&state.subtitleCues.length?'block':'none';
 }
-window.addEventListener('resize',()=>positionSubtitleOverlay($('subtitleOverlay')));
-window.addEventListener('orientationchange',()=>{setTimeout(()=>positionSubtitleOverlay($('subtitleOverlay')),150);setTimeout(()=>positionSubtitleOverlay($('subtitleOverlay')),500);setTimeout(()=>positionSubtitleOverlay($('subtitleOverlay')),900);});
-$('player').addEventListener('loadedmetadata',()=>positionSubtitleOverlay($('subtitleOverlay')));
+
 function refreshSubtitlePosition(){
  const overlay=$('subtitleOverlay');
  if(!overlay)return;
