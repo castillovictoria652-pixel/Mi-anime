@@ -1,82 +1,8 @@
-use serde::Serialize;
 use wasm_bindgen::prelude::*;
-
-#[derive(Serialize)]
-struct Cue {
-    start: f64,
-    end: f64,
-    text: String,
-}
-
-fn timestamp(value: &str) -> Option<f64> {
-    let value = value.trim().replace(',', ".");
-    let parts: Vec<&str> = value.split(':').collect();
-    let seconds = match parts.as_slice() {
-        [minutes, seconds] => minutes.parse::<f64>().ok()? * 60.0 + seconds.parse::<f64>().ok()?,
-        [hours, minutes, seconds] => {
-            hours.parse::<f64>().ok()? * 3600.0
-                + minutes.parse::<f64>().ok()? * 60.0
-                + seconds.parse::<f64>().ok()?
-        }
-        _ => return None,
-    };
-    if seconds.is_finite() && seconds >= 0.0 { Some(seconds) } else { None }
-}
-
-fn clean_text(input: &str) -> String {
-    let mut output = String::with_capacity(input.len());
-    let mut inside_tag = false;
-    for ch in input.chars() {
-        match ch {
-            '<' => inside_tag = true,
-            '>' => inside_tag = false,
-            _ if !inside_tag => output.push(ch),
-            _ => {}
-        }
-    }
-    output.replace("&nbsp;", " ")
-        .replace("&NBSP;", " ")
-        .replace("&amp;", "&")
-        .replace("&lt;", "<")
-        .replace("&gt;", ">")
-        .replace("&quot;", "\"")
-        .replace("&#39;", "'")
-        .trim()
-        .to_string()
-}
-
-#[wasm_bindgen]
-pub fn parse_vtt(source: &str) -> String {
-    let normalized = source.trim_start_matches('\u{feff}').replace('\r', "");
-    let lines: Vec<&str> = normalized.lines().collect();
-    let mut cues: Vec<Cue> = Vec::new();
-
-    for (index, line) in lines.iter().enumerate() {
-        if !line.contains("-->") { continue; }
-        let mut parts = line.splitn(2, "-->");
-        let start_text = parts.next().unwrap_or("").split_whitespace().next().unwrap_or("");
-        let end_text = parts.next().unwrap_or("").split_whitespace().next().unwrap_or("");
-        let (Some(start), Some(end)) = (timestamp(start_text), timestamp(end_text)) else { continue; };
-        if end <= start { continue; }
-
-        let mut text_lines = Vec::new();
-        for next in lines.iter().skip(index + 1) {
-            if next.trim().is_empty() || next.contains("-->") { break; }
-            text_lines.push(clean_text(next));
-        }
-        let text = text_lines.join("\n").trim().to_string();
-        if !text.is_empty() {
-            cues.push(Cue { start, end, text });
-        }
-    }
-
-    cues.sort_by(|a, b| a.start.partial_cmp(&b.start).unwrap_or(std::cmp::Ordering::Equal));
-    serde_json::to_string(&cues).unwrap_or_else(|_| "[]".to_string())
-}
 
 #[wasm_bindgen]
 pub fn engine_version() -> String {
-    "Mi Anime Rust/WASM 0.1.0".to_string()
+    "Mi Anime Rust/WASM 0.2.0".to_string()
 }
 
 
@@ -103,4 +29,30 @@ pub fn classify_media_url(input: &str) -> String {
     if value.split('?').next().unwrap_or("").ends_with(".mp4") { return "mp4".to_string(); }
     if value.starts_with("https://") || value.starts_with("http://") { return "web-url".to_string(); }
     "unknown".to_string()
+}
+
+#[wasm_bindgen]
+pub fn analyze_hls_manifest(source: &str) -> String {
+    let mut variants: Vec<(Option<u64>, Option<String>)> = Vec::new();
+    let mut segment_count: usize = 0;
+    let mut total_duration: f64 = 0.0;
+    for raw in source.lines() {
+        let line = raw.trim();
+        if let Some(attrs) = line.strip_prefix("#EXT-X-STREAM-INF:") {
+            let bandwidth = attrs.split(',').find_map(|p| p.trim().strip_prefix("BANDWIDTH=")).and_then(|n| n.parse::<u64>().ok());
+            let resolution = attrs.split(',').find_map(|p| p.trim().strip_prefix("RESOLUTION=")).map(str::to_string);
+            variants.push((bandwidth, resolution));
+        } else if let Some(value) = line.strip_prefix("#EXTINF:") {
+            let seconds = value.split(',').next().unwrap_or("").parse::<f64>().unwrap_or(0.0);
+            if seconds.is_finite() && seconds > 0.0 { total_duration += seconds; }
+            segment_count += 1;
+        }
+    }
+    let variant_json = variants.iter().map(|(bandwidth, resolution)| {
+        let bw = bandwidth.map(|n| n.to_string()).unwrap_or_else(|| "null".to_string());
+        let res = resolution.as_ref().map(|s| format!("\"{}\"", s)).unwrap_or_else(|| "null".to_string());
+        format!("{{\"bandwidth\":{},\"resolution\":{}}}", bw, res)
+    }).collect::<Vec<_>>().join(",");
+    format!("{{\"type\":\"hls\",\"is_master\":{},\"variant_count\":{},\"segment_count\":{},\"duration_seconds\":{:.3},\"variants\":[{}]}}",
+        !variants.is_empty(), variants.len(), segment_count, total_duration, variant_json)
 }
