@@ -258,14 +258,24 @@ function positionSubtitleOverlay(overlay){
 }
 
 function refreshSubtitlePosition(){
- const overlay=$('subtitleOverlay');
+ const overlay=ensureSubtitleOverlay();
  if(!overlay)return;
- requestAnimationFrame(()=>{positionSubtitleOverlay(overlay);renderSubtitleAtTime();});
+ // En móviles la caja de vídeo termina de cambiar de tamaño unos instantes
+ // después del evento de pantalla completa o del giro horizontal.
+ const update=()=>requestAnimationFrame(()=>{
+  positionSubtitleOverlay(overlay);
+  renderSubtitleAtTime();
+ });
+ update();
+ setTimeout(update,120);
+ setTimeout(update,350);
+ setTimeout(update,700);
 }
 document.addEventListener('fullscreenchange',refreshSubtitlePosition);
 document.addEventListener('webkitfullscreenchange',refreshSubtitlePosition);
 window.addEventListener('resize',refreshSubtitlePosition);
-window.addEventListener('orientationchange',()=>setTimeout(refreshSubtitlePosition,250));
+window.addEventListener('orientationchange',refreshSubtitlePosition);
+
 $('player').addEventListener('enterpictureinpicture',refreshSubtitlePosition);
 $('player').addEventListener('loadeddata',refreshSubtitlePosition);
 $('player').addEventListener('playing',refreshSubtitlePosition);
