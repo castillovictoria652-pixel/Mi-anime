@@ -227,3 +227,19 @@ body.fake-player-open{overflow:hidden!important;overscroll-behavior:none!importa
  .player-shell:fullscreen .player-stage>.subtitle-quick-toggle,
  .player-shell:-webkit-full-screen .player-stage>.subtitle-quick-toggle{top:10px!important;right:10px!important}
 }
+
+/* Botón CC integrado en la barra de Plyr: permanece dentro del fullscreen real y simulado. */
+.player-stage .plyr__controls .mi-plyr-cc{
+ min-width:38px!important;width:auto!important;padding:0 9px!important;
+ font-size:12px!important;font-weight:900!important;letter-spacing:.3px!important;
+ border-radius:4px!important;color:#fff!important;
+}
+.player-stage .plyr__controls .mi-plyr-cc.mi-cc-active{
+ color:#fff!important;background:#e50914!important;
+}
+.player-stage .plyr__controls .mi-plyr-cc:disabled{
+ opacity:.38!important;cursor:not-allowed!important;
+}
+@media(max-width:650px){
+ .player-stage .plyr__controls .mi-plyr-cc{min-width:34px!important;padding:0 7px!important;font-size:11px!important}
+}
