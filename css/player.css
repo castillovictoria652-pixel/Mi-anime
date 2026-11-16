@@ -209,3 +209,21 @@ body.fake-player-open{overflow:hidden!important;overscroll-behavior:none!importa
  .player-stage>.subtitle-quick-toggle{top:9px!important;right:9px!important;padding:7px 9px!important;font-size:11px!important;gap:6px!important}
  .subtitle-quick-toggle .cc-icon{min-width:23px;height:18px;font-size:10px}
 }
+
+
+/* Botón CC siempre visible y pulsable también en pantalla completa */
+.player-modal.fake-player-fullscreen .player-stage>.subtitle-quick-toggle,
+.player-shell:fullscreen .player-stage>.subtitle-quick-toggle,
+.player-shell:-webkit-full-screen .player-stage>.subtitle-quick-toggle{
+ position:absolute!important;top:14px!important;right:14px!important;left:auto!important;bottom:auto!important;
+ z-index:2147483647!important;display:inline-flex!important;visibility:visible!important;
+ opacity:1!important;pointer-events:auto!important;transform:none!important;
+}
+.player-modal.fake-player-fullscreen .player-stage>.subtitle-quick-toggle.hidden,
+.player-shell:fullscreen .player-stage>.subtitle-quick-toggle.hidden,
+.player-shell:-webkit-full-screen .player-stage>.subtitle-quick-toggle.hidden{display:none!important}
+@media(max-width:650px){
+ .player-modal.fake-player-fullscreen .player-stage>.subtitle-quick-toggle,
+ .player-shell:fullscreen .player-stage>.subtitle-quick-toggle,
+ .player-shell:-webkit-full-screen .player-stage>.subtitle-quick-toggle{top:10px!important;right:10px!important}
+}
