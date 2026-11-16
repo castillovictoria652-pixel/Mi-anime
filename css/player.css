@@ -139,7 +139,7 @@ body.fake-player-open{overflow:hidden!important;overscroll-behavior:none!importa
 .episode-list{display:grid!important;gap:0!important;margin-top:18px!important}
 .netflix-episode{display:flex!important;align-items:center!important;gap:20px!important;padding:17px 10px!important;min-height:132px!important;background:transparent!important;border-bottom:1px solid #333!important;border-radius:0!important;transition:background .18s!important}
 .netflix-episode:hover{background:#242424!important}
-.netflix-episode .episode-art{position:relative!important;flex:0 0 clamp(150px,22vw,245px)!important;width:clamp(150px,22vw,245px)!important;aspect-ratio:16/9!important;height:auto!important;padding:0!important;overflow:hidden!important;border-radius:4px!important;background:#292929!important}
+.netflix-episode .episode-art{position:relative!important;flex:0 0 clamp(112px,15vw,180px)!important;width:clamp(112px,15vw,180px)!important;aspect-ratio:16/9!important;height:auto!important;padding:0!important;overflow:hidden!important;border-radius:4px!important;background:#292929!important}
 .netflix-episode .episode-art img{display:block!important;width:100%!important;height:100%!important;object-fit:cover!important;transition:transform .25s!important}
 .netflix-episode:hover .episode-art img{transform:scale(1.045)!important}
 .episode-art-play{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:28px;text-shadow:0 2px 8px #000;background:linear-gradient(0deg,#0007,transparent 55%);opacity:0;transition:opacity .2s}
@@ -154,8 +154,8 @@ body.fake-player-open{overflow:hidden!important;overscroll-behavior:none!importa
 .netflix-episode .episode-play{flex:0 0 auto;background:#eee;color:#111;border-radius:4px;padding:9px 15px}
 .netflix-episode .episode-edit,.netflix-episode .episode-delete{flex:0 0 auto;padding:8px 10px}
 @media(max-width:650px){
- .netflix-episode{gap:11px!important;padding:13px 2px!important;min-height:104px!important}
- .netflix-episode .episode-art{flex-basis:116px!important;width:116px!important}
+ .netflix-episode{gap:9px!important;padding:10px 2px!important;min-height:82px!important}
+ .netflix-episode .episode-art{flex-basis:88px!important;width:88px!important}
  .netflix-episode .episode-heading{gap:6px}
  .netflix-episode .episode-heading>b{font-size:12px}
  .netflix-episode .episode-number{font-size:14px;min-width:18px}
