@@ -2,15 +2,20 @@ name: Build Mi Anime Android APK
 
 on:
   push:
-    branches: [main]
+    branches: [main, "upgrade/**"]
     paths:
       - "android/**"
       - "js/app.js"
+      - "js/rust-engine.js"
       - ".github/workflows/build-android-apk.yml"
   workflow_dispatch:
 
 permissions:
   contents: read
+
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
