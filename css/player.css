@@ -327,3 +327,7 @@ body.fake-player-open{overflow:hidden!important;overscroll-behavior:none!importa
  .player-shell:-webkit-full-screen .player-stage .video-js .vjs-control-bar{font-size:12px!important}
 }
 
+
+/* Subtítulos desactivados: ocultar pistas y controles de subtítulos del reproductor. */
+.subtitle-quick-toggle,#subtitleOverlay,.mi-plyr-cc,.mi-plyr-subtitles-setting,.mi-plyr-settings-item{display:none!important}
+.player-stage .video-js .vjs-text-track-display,.player-stage .video-js .vjs-subs-caps-button{display:none!important}
