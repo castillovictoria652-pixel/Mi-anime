@@ -266,3 +266,19 @@ body.fake-player-open{overflow:hidden!important;overscroll-behavior:none!importa
 .player-stage .video-js .vjs-menu-button-popup .vjs-menu .vjs-menu-content{background:#181818}.player-stage .video-js .vjs-menu li{font-size:13px}.player-stage .video-js .vjs-text-track-display{z-index:25}
 .player-modal.fake-player-fullscreen .player-stage .video-js{width:100%!important;height:100%!important;min-height:0!important}.player-modal.fake-player-fullscreen .player-stage .video-js .vjs-tech{object-fit:contain}
 @media(max-width:650px){.player-stage .video-js{min-height:200px}.player-stage .video-js .vjs-control-bar{font-size:11px}.player-stage .video-js .vjs-big-play-button{font-size:2.2em}}
+
+
+/* Mi Anime: vídeo a pantalla completa del escenario, sin bandas laterales. */
+.player-modal .player-shell{width:min(1280px,98vw)!important;max-width:98vw!important;background:#000!important}
+.player-modal .player-stage{position:relative!important;display:block!important;width:100%!important;aspect-ratio:16/9!important;min-height:0!important;overflow:hidden!important;background:#000!important}
+.player-stage .video-js{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;min-height:0!important;max-height:none!important;background:#000!important}
+.player-stage .video-js .vjs-tech{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;object-fit:cover!important;object-position:center center!important;background:#000!important}
+.player-stage>#drivePlayer{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;border:0!important;background:#000!important}
+.player-stage>.player-tools{z-index:2147483000!important}
+#subtitleOverlay{position:absolute!important;left:5%!important;right:auto!important;bottom:10%!important;top:auto!important;width:90%!important;max-width:90%!important;z-index:2147483647!important;pointer-events:none!important;text-align:center!important}
+.player-modal.fake-player-fullscreen .player-stage{width:100vw!important;height:calc(100dvh - 46px)!important;aspect-ratio:auto!important;min-height:0!important;max-height:none!important;overflow:hidden!important}
+.player-shell:fullscreen .player-stage,.player-shell:-webkit-full-screen .player-stage{width:100%!important;height:calc(100dvh - 46px)!important;aspect-ratio:auto!important;min-height:0!important;max-height:none!important;overflow:hidden!important}
+.player-modal.fake-player-fullscreen .player-stage .video-js,.player-shell:fullscreen .player-stage .video-js,.player-shell:-webkit-full-screen .player-stage .video-js{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;min-height:0!important}
+.player-modal.fake-player-fullscreen .player-stage .video-js .vjs-tech,.player-shell:fullscreen .player-stage .video-js .vjs-tech,.player-shell:-webkit-full-screen .player-stage .video-js .vjs-tech{width:100%!important;height:100%!important;object-fit:cover!important}
+.player-modal.fake-player-fullscreen .player-stage>#drivePlayer,.player-shell:fullscreen .player-stage>#drivePlayer,.player-shell:-webkit-full-screen .player-stage>#drivePlayer{position:absolute!important;inset:0!important;width:100%!important;height:100%!important}
+@media(max-width:650px){.player-modal .player-shell{width:100vw!important;max-width:100vw!important}.player-modal:not(.fake-player-fullscreen) .player-stage{aspect-ratio:16/9!important}.player-modal.fake-player-fullscreen .player-stage{height:calc(100dvh - 46px)!important}}
