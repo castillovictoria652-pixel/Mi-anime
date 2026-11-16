@@ -221,7 +221,7 @@ async function startPlayer(ep,queue){
   if(ep.subtitle_url){
    const track=document.createElement('track');track.kind='subtitles';track.label='Español';track.srclang='es';track.src=ep.subtitle_url;track.default=true;$('player').append(track);track.addEventListener('load',()=>{if(track.track)track.track.mode='showing';});
   }
-  $('subtitleToggle').classList.toggle('hidden',!ep.subtitle_url);$('subtitleToggle').textContent='Subtítulos: '+(ep.subtitle_url?'Activados':'No disponibles');$('subtitleStyleButton').classList.remove('hidden');
+  $('subtitleToggle').classList.toggle('hidden',!ep.subtitle_url);$('subtitleToggle').textContent='Subtítulos: '+(ep.subtitle_url?'Activados':'No disponibles');$('subtitleStyleButton').classList.toggle('hidden',!ep.subtitle_url);
  }
  modal('playerModal');
  if(source.mode==='video')$('player').play().catch(()=>msg('playerNotice','Pulsa reproducir si el navegador bloqueó el inicio automático.'));
@@ -240,6 +240,7 @@ function updateSubtitleLanguageOptions(tracks){
   select.append(option);
  });
  wrap.classList.toggle('hidden',!tracks?.length);
+ $('subtitleStyleButton').classList.toggle('hidden',!tracks?.length&&!state.activeEpisode?.subtitle_url);
  if(tracks?.length){
   const spanish=tracks.findIndex(track=>/^es(?:-|$)/i.test(track.lang||track.languageCode||'')||/español|spanish/i.test(track.name||''));
   const selected=spanish>=0?spanish:0;
