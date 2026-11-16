@@ -297,41 +297,24 @@ function ensureSubtitleOverlay(){
  return overlay;
 }
 function positionSubtitleOverlay(overlay){
- const stage=$('playerStage'),video=$('player');
- if(!stage||!video||!overlay)return;
- const fullscreen=$('playerModal')?.classList.contains('fake-player-fullscreen');
- const sr=stage.getBoundingClientRect(),vr=video.getBoundingClientRect();
- if(!sr.width||!sr.height||!vr.width||!vr.height)return;
- let width=vr.width,height=vr.height,left=vr.left,top=vr.top;
- if(video.videoWidth>0&&video.videoHeight>0){
-  const scale=Math.min(vr.width/video.videoWidth,vr.height/video.videoHeight);
-  width=video.videoWidth*scale;height=video.videoHeight*scale;
-  left=vr.left+(vr.width-width)/2;top=vr.top+(vr.height-height)/2;
- }
- const inset=width*.04;
- if(fullscreen&&overlay.parentElement===stage){
-  // En fullscreen adaptado, las coordenadas siguen siendo relativas al escenario.
-  const sr=stage.getBoundingClientRect();
-  overlay.style.position='absolute';
-  overlay.style.left=Math.max(0,left-sr.left+inset)+'px';
-  overlay.style.right='auto';
-  overlay.style.width=Math.max(0,width-inset*2)+'px';
-  overlay.style.top=Math.max(0,top-sr.top+height*.80)+'px';
-  overlay.style.bottom='auto';
-  overlay.style.zIndex='2147483647';
-  overlay.style.pointerEvents='none';
- }else{
-  // Coordenadas relativas al escenario para el modo normal.
-  overlay.style.position='absolute';
-  overlay.style.left=Math.max(0,left-sr.left+inset)+'px';
-  overlay.style.right='auto';
-  overlay.style.width=Math.max(0,width-inset*2)+'px';
-  overlay.style.top='auto';
-  overlay.style.bottom=Math.max(0,sr.bottom-(top+height)+height*.065)+'px';
-  overlay.style.zIndex='2147483647';
- }
+ const stage=$('playerStage');
+ if(!stage||!overlay)return;
+ const rect=stage.getBoundingClientRect();
+ if(!rect.width||!rect.height)return;
+ // Video.js usa object-fit:cover: los subtítulos se anclan al escenario visible,
+ // no al tamaño intrínseco del vídeo, para que nunca queden fuera del fotograma.
+ overlay.style.position='absolute';
+ overlay.style.left='5%';
+ overlay.style.right='auto';
+ overlay.style.width='90%';
+ overlay.style.maxWidth='90%';
+ overlay.style.top='auto';
+ overlay.style.bottom='10%';
+ overlay.style.zIndex='2147483647';
+ overlay.style.pointerEvents='none';
+ overlay.style.textAlign='center';
  overlay.style.fontFamily='"Netflix Sans","Helvetica Neue",Helvetica,Arial,sans-serif';
- overlay.style.fontSize='clamp(17px, '+Math.min(3.4,Math.max(2.2,width/900*3.4))+'vw, 30px)';
+ overlay.style.fontSize='clamp(17px, '+Math.min(3.4,Math.max(2.2,rect.width/900*3.4))+'vw, 30px)';
  overlay.style.background='transparent';
  overlay.style.display=state.subtitleEnabled&&state.subtitleCues.length?'block':'none';
 }
