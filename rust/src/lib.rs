@@ -78,3 +78,29 @@ pub fn parse_vtt(source: &str) -> String {
 pub fn engine_version() -> String {
     "Mi Anime Rust/WASM 0.1.0".to_string()
 }
+
+
+/// Normalize a user search query consistently across Web and Android.
+#[wasm_bindgen]
+pub fn normalize_search_query(input: &str) -> String {
+    input.split_whitespace().collect::<Vec<_>>().join(" ").to_lowercase()
+}
+
+/// Return a stable media-source category for diagnostics and platform adapters.
+#[wasm_bindgen]
+pub fn classify_media_url(input: &str) -> String {
+    let value = input.trim().to_lowercase();
+    if value.is_empty() { return "empty".to_string(); }
+    if value.contains("stream.mux.com/") { return "mux-hls".to_string(); }
+    if value.contains("youtube.com/") || value.contains("youtu.be/") { return "youtube".to_string(); }
+    if value.contains("drive.google.com/") { return "google-drive".to_string(); }
+    if value.contains("mega.nz/") || value.contains("mega.co.nz/") { return "mega".to_string(); }
+    if value.contains("dropbox.com/") { return "dropbox".to_string(); }
+    if value.contains("pcloud.com/") || value.contains("pcloud.link/") { return "pcloud".to_string(); }
+    if value.contains("res.cloudinary.com/") { return "cloudinary".to_string(); }
+    if value.split('?').next().unwrap_or("").ends_with(".m3u8") { return "hls".to_string(); }
+    if value.split('?').next().unwrap_or("").ends_with(".mpd") { return "dash".to_string(); }
+    if value.split('?').next().unwrap_or("").ends_with(".mp4") { return "mp4".to_string(); }
+    if value.starts_with("https://") || value.starts_with("http://") { return "web-url".to_string(); }
+    "unknown".to_string()
+}
