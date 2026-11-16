@@ -274,7 +274,8 @@ function togglePlayerFullscreen(){
   try{const result=document.exitFullscreen?document.exitFullscreen():document.webkitExitFullscreen?.();result?.catch?.(()=>setFakeFullscreen(true));}catch(error){setFakeFullscreen(true);}
   return;
  }
- const target=!frame.classList.contains('hidden')?frame:(/Android/i.test(navigator.userAgent)&&video.requestFullscreen?video:shell);
+ // Pantalla completa sobre el contenedor completo: así los controles superpuestos siguen visibles.
+ const target=shell;
  const request=target.requestFullscreen||target.webkitRequestFullscreen;
  if(request){
   try{const result=request.call(target);if(result&&typeof result.catch==='function')result.catch(fullscreenError);return;}
