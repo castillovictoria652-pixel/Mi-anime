@@ -30,7 +30,7 @@ const initialFallback = Object.freeze({
   backend: 'javascript-fallback',
   normalizeSearchQuery: normalizeFallback,
   classifyMediaUrl: classifyFallback,
-  inspectMediaUrl: value => ({ kind: classifyFallback(value), is_http: /^https?:\\/\\//i.test(String(value ?? '').trim()), is_embedded: false, requires_manifest: /^(?:mux-hls|hls|dash)$/.test(classifyFallback(value)) }),
+  inspectMediaUrl: value => ({ kind: classifyFallback(value), is_http: /^https?:\/\//i.test(String(value ?? '').trim()), is_embedded: false, requires_manifest: /^(?:mux-hls|hls|dash)$/.test(classifyFallback(value)) }),
   analyzeHlsManifest: () => null
 });
 if (typeof window !== 'undefined') {
