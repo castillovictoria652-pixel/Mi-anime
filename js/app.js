@@ -534,7 +534,7 @@ function enterLandscapePlayback(){
  }
 }
 async function startPlayer(ep,queue){
- closeAllPlayer();modal('playerModal');enterLandscapePlayback();state.subtitleCues=[];state.subtitleEnabled=true;state.subtitleSource=null;
+ closeAllPlayer();modal('playerModal');state.subtitleCues=[];state.subtitleEnabled=true;state.subtitleSource=null;
  const subtitleOverlay=ensureSubtitleOverlay();if(subtitleOverlay){subtitleOverlay.textContent='';subtitleOverlay.style.display='none';}
  state.activeEpisode=ep;$('playerTitle').textContent=ep.title||ep.name||'Reproduciendo';
  const originalUrl=ep.source_url||ep.url;let source=resolveSource(originalUrl),url=source.url;
