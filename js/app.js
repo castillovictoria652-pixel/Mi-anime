@@ -256,8 +256,19 @@ function positionSubtitleOverlay(overlay){
 window.addEventListener('resize',()=>positionSubtitleOverlay($('subtitleOverlay')));
 window.addEventListener('orientationchange',()=>{setTimeout(()=>positionSubtitleOverlay($('subtitleOverlay')),150);setTimeout(()=>positionSubtitleOverlay($('subtitleOverlay')),500);setTimeout(()=>positionSubtitleOverlay($('subtitleOverlay')),900);});
 $('player').addEventListener('loadedmetadata',()=>positionSubtitleOverlay($('subtitleOverlay')));
-document.addEventListener('fullscreenchange',()=>requestAnimationFrame(()=>positionSubtitleOverlay($('subtitleOverlay'))));
-document.addEventListener('webkitfullscreenchange',()=>requestAnimationFrame(()=>positionSubtitleOverlay($('subtitleOverlay'))));
+function refreshSubtitlePosition(){
+ const overlay=$('subtitleOverlay');
+ if(!overlay)return;
+ requestAnimationFrame(()=>{positionSubtitleOverlay(overlay);renderSubtitleAtTime();});
+}
+document.addEventListener('fullscreenchange',refreshSubtitlePosition);
+document.addEventListener('webkitfullscreenchange',refreshSubtitlePosition);
+window.addEventListener('resize',refreshSubtitlePosition);
+window.addEventListener('orientationchange',()=>setTimeout(refreshSubtitlePosition,250));
+$('player').addEventListener('enterpictureinpicture',refreshSubtitlePosition);
+$('player').addEventListener('loadeddata',refreshSubtitlePosition);
+$('player').addEventListener('playing',refreshSubtitlePosition);
+
 function vttSeconds(value){
  const p=String(value||'').trim().replace(',','.').split(':');
  if(p.length===3)return Number(p[0])*3600+Number(p[1])*60+Number(p[2]);
