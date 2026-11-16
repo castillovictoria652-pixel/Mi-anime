@@ -51,3 +51,55 @@ body.fake-player-open{overflow:hidden!important;overscroll-behavior:none!importa
 @media (max-width: 650px) {
   #player.netflix-cue-style::cue { font-size: 1em; }
 }
+
+
+/* Pantalla completa real: mantener los controles propios dentro del contenedor */
+.player-shell:fullscreen,
+.player-shell:-webkit-full-screen{
+ width:100vw!important;
+ height:100vh!important;
+ height:100dvh!important;
+ max-width:none!important;
+ max-height:none!important;
+ margin:0!important;
+ border:0!important;
+ border-radius:0!important;
+ display:flex!important;
+ flex-direction:column!important;
+ background:#000!important;
+}
+.player-shell:fullscreen .player-top,
+.player-shell:-webkit-full-screen .player-top{flex:0 0 46px!important;min-height:46px!important}
+.player-shell:fullscreen .player-stage,
+.player-shell:-webkit-full-screen .player-stage{
+ flex:1 1 auto!important;
+ width:100%!important;
+ height:auto!important;
+ min-height:0!important;
+ max-height:none!important;
+ position:relative!important;
+ display:flex!important;
+ align-items:center!important;
+ justify-content:center!important;
+}
+.player-shell:fullscreen .player-stage>video,
+.player-shell:fullscreen .player-stage>iframe,
+.player-shell:-webkit-full-screen .player-stage>video,
+.player-shell:-webkit-full-screen .player-stage>iframe{
+ width:100%!important;
+ height:100%!important;
+ max-height:none!important;
+ object-fit:contain!important;
+}
+.player-shell:fullscreen .player-stage>.player-tools,
+.player-shell:-webkit-full-screen .player-stage>.player-tools{
+ top:auto!important;
+ bottom:0!important;
+ left:0!important;
+ right:0!important;
+ z-index:9999!important;
+ padding:28px 7px 8px!important;
+ background:linear-gradient(0deg,rgba(0,0,0,.96),rgba(0,0,0,.58) 72%,transparent)!important;
+}
+.player-shell:fullscreen #playerNotice,
+.player-shell:-webkit-full-screen #playerNotice{display:none!important}
