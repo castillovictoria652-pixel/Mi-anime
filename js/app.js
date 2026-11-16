@@ -79,7 +79,7 @@ initRustEngine().catch(error=>console.warn('Rust/WASM no disponible; se mantiene
 // Reproductor HTML5 nativo: se elimina Plyr para evitar que reaparezca la interfaz anterior.
 function openModal(id){modal(id,true)}
 function closeAllPlayer(){try{if(screen.orientation?.unlock)screen.orientation.unlock();}catch(e){}if(document.fullscreenElement&&$('playerShell')?.contains(document.fullscreenElement))document.exitFullscreen?.().catch(()=>{});if(state.plyrSettingsObserver){state.plyrSettingsObserver.disconnect();state.plyrSettingsObserver=null;}if(state.videojs){try{state.videojs.pause();state.videojs.reset();}catch(e){console.warn('No se pudo reiniciar Video.js',e);}}$('playerStage')?.classList.remove('pcloud-native-player');$('playerModal')?.classList.remove('fake-player-fullscreen');document.body.classList.remove('fake-player-open');if(state.hls){state.hls.destroy();state.hls=null;}const video=$('player');if(video){video.pause();video.querySelectorAll('track').forEach(track=>track.remove());video.removeAttribute('src');video.load();}state.subtitleCues=[];state.subtitleEnabled=true;state.subtitleSource=null;const subtitleOverlay=$('subtitleOverlay');if(subtitleOverlay){subtitleOverlay.textContent='';subtitleOverlay.style.display='none';}$('subtitleToggle')?.classList.add('hidden');$('subtitleLanguageWrap')?.classList.add('hidden');if($('subtitleLanguage'))$('subtitleLanguage').innerHTML='<option value="-1">Desactivados</option>';const oldFrame=$('drivePlayer');if(oldFrame){const freshFrame=oldFrame.cloneNode(false);freshFrame.removeAttribute('src');freshFrame.classList.add('hidden');oldFrame.replaceWith(freshFrame);}if(state.videojs)state.videojs.el()?.classList.add('hidden');else video?.classList.add('hidden');}
-document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.close==='playerModal'){if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});closeAllPlayer();}modal(b.dataset.close,false);}));
+document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.close==='playerModal'){if(document.fullscreenElement===$('playerShell')){document.exitFullscreen().catch(()=>{});try{screen.orientation?.unlock?.();}catch(e){}}closeAllPlayer();}modal(b.dataset.close,false);}));
 document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',e=>{if(e.target===m){if(m.id==='playerModal')closeAllPlayer();modal(m.id,false);}}));
 function applyUser(user){state.user=user;state.guest=!user;state.admin=!!user&&String(user.email||'').toLowerCase()===ADMIN_EMAIL;$('adminOpen').classList.toggle('hidden',!state.admin);$('profileButton').textContent=(user?.email||'U').slice(0,1).toUpperCase();}
 function authMode(mode){const reg=mode==='register';$('authHeading').textContent=reg?'Crear cuenta':'Iniciar sesión';$('authSubtitle').textContent=reg?'Regístrate para sincronizar tu biblioteca.':'Entra para continuar viendo tus animes favoritos.';$('authSubmit').textContent=reg?'Crear cuenta':'Iniciar sesión';$('authSwitchText').textContent=reg?'¿Ya tienes cuenta?':'¿No tienes cuenta?';$('authSwitch').textContent=reg?'Iniciar sesión':'Crear cuenta';$('forgotPassword').classList.toggle('hidden',reg);$('authForm').dataset.mode=mode;msg('loginError','');}
@@ -321,19 +321,38 @@ function positionSubtitleOverlay(overlay){
 
 function refreshSubtitlePosition(){
  const overlay=ensureSubtitleOverlay();
- if(!overlay)return;
- // En móviles la caja de vídeo termina de cambiar de tamaño unos instantes
- // después del evento de pantalla completa o del giro horizontal.
  const update=()=>requestAnimationFrame(()=>{
-  positionSubtitleOverlay(overlay);
-  renderSubtitleAtTime();
+  const shell=$('playerShell'),stage=$('playerStage');
+  const isShellFullscreen=!!(shell&&document.fullscreenElement===shell);
+  if(stage){
+   // Recalcular el escenario al entrar/salir de fullscreen o al girar el móvil.
+   stage.style.removeProperty('top');
+   if(!isShellFullscreen){
+    stage.style.removeProperty('height');
+    stage.style.removeProperty('width');
+    stage.style.removeProperty('transform');
+   }
+  }
+  if(state.videojs){
+   try{state.videojs.trigger('resize');}catch(e){}
+  }
+  if(overlay){
+   positionSubtitleOverlay(overlay);
+   renderSubtitleAtTime();
+  }
  });
  update();
  setTimeout(update,120);
  setTimeout(update,350);
  setTimeout(update,700);
 }
-document.addEventListener('fullscreenchange',refreshSubtitlePosition);
+document.addEventListener('fullscreenchange',()=>{
+ const shell=$('playerShell');
+ if(document.fullscreenElement!==shell){
+  try{screen.orientation?.unlock?.();}catch(e){}
+ }
+ refreshSubtitlePosition();
+});
 document.addEventListener('webkitfullscreenchange',refreshSubtitlePosition);
 window.addEventListener('resize',refreshSubtitlePosition);
 window.addEventListener('orientationchange',refreshSubtitlePosition);
