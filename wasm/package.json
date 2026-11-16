@@ -1,0 +1,16 @@
+{
+  "name": "mi_anime_rust",
+  "type": "module",
+  "description": "Rust/WebAssembly processing engine for Mi Anime",
+  "version": "0.1.0",
+  "files": [
+    "mi_anime_rust_bg.wasm",
+    "mi_anime_rust.js",
+    "mi_anime_rust.d.ts"
+  ],
+  "main": "mi_anime_rust.js",
+  "types": "mi_anime_rust.d.ts",
+  "sideEffects": [
+    "./snippets/*"
+  ]
+}
