@@ -174,3 +174,9 @@ body.fake-player-open{overflow:hidden!important;overscroll-behavior:none!importa
 /* Evita que el control nativo del video abra el fullscreen del sistema. */
 #player::-webkit-media-controls-fullscreen-button{display:none!important;-webkit-appearance:none!important}
 #player::-webkit-media-controls-overflow-button{display:none!important}
+
+/* Modo reproductor oficial pCloud: el iframe ocupa el escenario completo. */
+.player-stage.pcloud-native-player{min-height:65vh!important;height:min(72vh,760px)!important;background:#000!important;overflow:hidden!important}
+.player-stage.pcloud-native-player>#drivePlayer{display:block!important;position:absolute!important;inset:0!important;width:100%!important;height:100%!important;border:0!important;background:#000!important}
+.player-stage.pcloud-native-player>.player-tools{display:none!important}
+@media(max-width:650px){.player-stage.pcloud-native-player{height:68vh!important;min-height:360px!important}}
