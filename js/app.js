@@ -86,6 +86,7 @@ $('authForm').onsubmit=async e=>{e.preventDefault();const btn=$('authSubmit');bt
 $('forgotPassword').onclick=async()=>{const email=$('authEmail').value.trim();if(!email){msg('loginError','Escribe tu correo primero.');return;}const {error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:location.origin});msg('loginError',error?error.message:'Te enviamos un enlace para restablecer la contraseña.');};
 $('logout').onclick=async()=>{await supabase.auth.signOut();};
 async function loadData(){
+ if(!navigator.onLine){if(restoreOfflineCatalog())return;throw new Error('No hay conexión y todavía no existe un catálogo guardado en este dispositivo. Conéctate una vez para sincronizarlo.');}
  if(state.guest){
   const [titlesRes,seasonsRes,episodesRes]=await Promise.all([
    supabase.from('series').select('*').order('created_at',{ascending:false}),
