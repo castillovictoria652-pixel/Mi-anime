@@ -9,7 +9,7 @@ const OFFLINE_KEY='miAnimeOfflineCatalogV1';
 function restoreOfflineCatalog(){try{const saved=JSON.parse(localStorage.getItem(OFFLINE_KEY)||'null');if(!saved?.titles)return false;state.titles=saved.titles.map(normTitle);state.seasons=saved.seasons||[];state.episodes=saved.episodes||[];state.watchlist=new Set();state.history=[];state.watched=new Set();state.profile=null;for(const ep of state.episodes){if(typeof ep.subtitle_url==='string'&&ep.subtitle_url.startsWith('subtitles/')){ep.subtitle_storage_path=ep.subtitle_url;const {data}=supabase.storage.from('anime-subtitles').getPublicUrl(ep.subtitle_storage_path);ep.subtitle_url=data.publicUrl;}}state.genres=[...new Set(state.titles.flatMap(x=>String(x.genres||'').split(',').map(s=>s.trim()).filter(Boolean)))].sort();render();return true;}catch(e){console.warn('No se pudo recuperar el catálogo local',e);return false;}}
 function saveOfflineCatalog(titles,seasons,episodes){try{localStorage.setItem(OFFLINE_KEY,JSON.stringify({savedAt:Date.now(),titles,seasons,episodes}));}catch(e){console.warn('No hay espacio para guardar el catálogo local',e);}}
 
-const state={subtitleFrame:null,user:null,admin:false,guest:false,titles:[],seasons:[],episodes:[],genres:[],watchlist:new Set(),history:[],watched:new Set(),selected:null,selectedSeason:null,activeEpisode:null,episodeQueue:[],hls:null,plyr:null,subtitleCues:[],subtitleEnabled:true,view:'home',cloud:{name:'',preset:''},profile:null};
+const state={subtitleFrame:null,user:null,admin:false,guest:false,titles:[],seasons:[],episodes:[],genres:[],watchlist:new Set(),history:[],watched:new Set(),selected:null,selectedSeason:null,activeEpisode:null,episodeQueue:[],hls:null,plyr:null,subtitleCues:[],subtitleEnabled:true,subtitleSource:null,view:'home',cloud:{name:'',preset:''},profile:null};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const msg=(id,text)=>{if($(id))$(id).textContent=text||''};
 const modal=(id,open=true)=>$(id).classList.toggle('open',open);
@@ -306,7 +306,7 @@ function positionSubtitleOverlay(overlay){
   left=vr.left+(vr.width-width)/2;top=vr.top+(vr.height-height)/2;
  }
  const inset=width*.04;
- if(fullscreen&&overlay.parentElement===$('playerModal')){
+ if(fullscreen&&overlay.parentElement===stage){
   // Capa superior del modal: hermana del reproductor y por encima de shell/video.
   const mr=$('playerModal').getBoundingClientRect();
   overlay.style.position='absolute';
@@ -395,7 +395,7 @@ function startSubtitleSync(){
 function stopSubtitleSync(){
  if(state.subtitleFrame){cancelAnimationFrame(state.subtitleFrame);state.subtitleFrame=null;}
 }
-async function loadSubtitleFile(url){
+function syncSubtitleToggle(){\n const b=$('subtitleToggle');if(!b)return;\n const available=!!state.subtitleCues.length||state.subtitleSource==='native-track';\n b.classList.toggle('hidden',!state.activeEpisode?.subtitle_url);\n b.setAttribute('aria-pressed',String(available&&state.subtitleEnabled));\n const label=b.querySelector('.cc-label');\n if(label)label.textContent=available?(state.subtitleEnabled?'Subtítulos activados':'Subtítulos desactivados'):'Subtítulos no disponibles';\n b.title=available?(state.subtitleEnabled?'Desactivar subtítulos':'Activar subtítulos'):'Subtítulos no disponibles';\n}\nasync function loadSubtitleFile(url){
  state.subtitleCues=[];state.subtitleEnabled=true;
  const overlay=ensureSubtitleOverlay();if(overlay){overlay.textContent='';overlay.style.display='none';}
  if(!url)return false;
@@ -459,13 +459,13 @@ async function startPlayer(ep,queue){
    state.hls.attachMedia($('player'));
   }else if(/\.m3u8($|\?)/i.test(url)&&$('player').canPlayType('application/vnd.apple.mpegurl'))$('player').src=url;
   else $('player').src=url;
-  if(ep.subtitle_url){loadSubtitleFile(ep.subtitle_url);}
-  $('subtitleToggle').classList.toggle('hidden',!ep.subtitle_url);$('subtitleToggle').textContent='Subtítulos: '+(ep.subtitle_url?'Cargando subtítulos…':'No disponibles');$('subtitleStyleButton').classList.toggle('hidden',!ep.subtitle_url);
+  if(ep.subtitle_url){await loadSubtitleFile(ep.subtitle_url);}
+  $('subtitleToggle').classList.toggle('hidden',!ep.subtitle_url);$('subtitleToggle').querySelector('.cc-label').textContent=ep.subtitle_url?'Cargando subtítulos…':'Subtítulos no disponibles';$('subtitleToggle').setAttribute('aria-pressed','false');$('subtitleStyleButton').classList.toggle('hidden',!ep.subtitle_url);
  }
  modal('playerModal');
  if(source.mode==='video'&&window.Plyr){
   if(state.plyr){state.plyr.destroy();state.plyr=null;}
-  state.plyr=new Plyr($('player'),{controls:['play-large','play','progress','current-time','duration','mute','volume','settings','pip','fullscreen'],settings:['captions','quality','speed'],speed:{selected:1,options:[0.5,0.75,1,1.25,1.5,1.75,2]},quality:{default:0,options:[0],forced:true,onChange:value=>{if(state.hls)state.hls.currentLevel=Number(value);}}, tooltips:{controls:true, seek:true}, keyboard:{focused:true,global:false}, hideControls:true});
+  state.plyr=new Plyr($('player'),{controls:['play-large','play','progress','current-time','duration','mute','volume','settings','pip','fullscreen'],settings:['quality','speed'],speed:{selected:1,options:[0.5,0.75,1,1.25,1.5,1.75,2]},quality:{default:0,options:[0],forced:true,onChange:value=>{if(state.hls)state.hls.currentLevel=Number(value);}}, tooltips:{controls:true, seek:true}, keyboard:{focused:true,global:false}, hideControls:true});
  }
  if(source.mode==='video')$('player').play().catch(()=>msg('playerNotice','Pulsa reproducir si el navegador bloqueó el inicio automático.'));
  if(ep.id)saveProgress(ep,0);
@@ -540,7 +540,7 @@ $('player').onended=async()=>{const finished=state.activeEpisode;await markEpiso
 $('nextEpisode').onclick=()=>{const i=state.episodeQueue.findIndex(x=>String(x.id)===String(state.activeEpisode?.id));if(i>=0&&state.episodeQueue[i+1])playEpisode(state.episodeQueue[i+1]);};
 $('prevEpisode').onclick=()=>{const i=state.episodeQueue.findIndex(x=>String(x.id)===String(state.activeEpisode?.id));if(i>0)playEpisode(state.episodeQueue[i-1]);};
 $('episodesButton').onclick=()=>{const seriesId=state.activeEpisode?.series_id;if(!seriesId)return;if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});closeAllPlayer();modal('playerModal',false);openDetails(seriesId);};
-$('subtitleToggle').onclick=()=>{state.subtitleEnabled=!state.subtitleEnabled;renderSubtitleAtTime();$('subtitleToggle').setAttribute('aria-pressed',String(state.subtitleEnabled));$('subtitleToggle').querySelector('.cc-label').textContent=state.subtitleEnabled?'Subtítulos':'Subtítulos desactivados';const tracks=$('player').textTracks;for(let i=0;i<tracks.length;i++){if(tracks[i].kind==='subtitles'||tracks[i].kind==='captions')tracks[i].mode=state.subtitleEnabled?'showing':'disabled';}};
+$('subtitleToggle').onclick=()=>{\n if(!state.subtitleCues.length&&state.subtitleSource!=='native-track'){syncSubtitleToggle();return;}\n state.subtitleEnabled=!state.subtitleEnabled;\n const tracks=$('player').textTracks;\n for(let i=0;i<tracks.length;i++){if(tracks[i].kind==='subtitles'||tracks[i].kind==='captions')tracks[i].mode=state.subtitleEnabled?'showing':'disabled';}\n syncSubtitleToggle();\n renderSubtitleAtTime();\n};
 $('subtitleStyleButton').onclick=()=>{const enabled=$('player').classList.toggle('netflix-cue-style');$('subtitleStyleButton').textContent=enabled?'Fuente: Netflix ✓':'Fuente: Original';};
 async function toggleWatchlist(id){if(state.guest){alert('Inicia sesión para usar Mi lista.');return;}const key=String(id);if(state.watchlist.has(key)){const {error}=await supabase.from('anime_watchlist').delete().eq('user_id',state.user.id).eq('series_id',key);if(error)alert(error.message);else state.watchlist.delete(key);}else{const {error}=await supabase.from('anime_watchlist').insert({user_id:state.user.id,series_id:key});if(error)alert(error.message);else state.watchlist.add(key);}if(state.selected) $('toggleWatchlist').textContent=state.watchlist.has(key)?'✓ En mi lista':'＋ Mi lista';render();}
 $('adminOpen').onclick=()=>{if(!adminOnly())return;renderAdmin();modal('adminModal');};
