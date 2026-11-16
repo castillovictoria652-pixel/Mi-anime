@@ -78,7 +78,7 @@ setupMuxUploader();
 initRustEngine().catch(error=>console.warn('Rust/WASM no disponible; se mantiene el motor JavaScript.',error));
 // Reproductor HTML5 nativo: se elimina Plyr para evitar que reaparezca la interfaz anterior.
 function openModal(id){modal(id,true)}
-function closeAllPlayer(){if(state.plyrSettingsObserver){state.plyrSettingsObserver.disconnect();state.plyrSettingsObserver=null;}if(state.videojs){try{state.videojs.pause();state.videojs.reset();}catch(e){console.warn('No se pudo reiniciar Video.js',e);}}$('playerStage')?.classList.remove('pcloud-native-player');$('playerModal')?.classList.remove('fake-player-fullscreen');document.body.classList.remove('fake-player-open');if(state.hls){state.hls.destroy();state.hls=null;}const video=$('player');if(video){video.pause();video.querySelectorAll('track').forEach(track=>track.remove());video.removeAttribute('src');video.load();}state.subtitleCues=[];state.subtitleEnabled=true;state.subtitleSource=null;const subtitleOverlay=$('subtitleOverlay');if(subtitleOverlay){subtitleOverlay.textContent='';subtitleOverlay.style.display='none';}$('subtitleToggle')?.classList.add('hidden');$('subtitleLanguageWrap')?.classList.add('hidden');if($('subtitleLanguage'))$('subtitleLanguage').innerHTML='<option value="-1">Desactivados</option>';const oldFrame=$('drivePlayer');if(oldFrame){const freshFrame=oldFrame.cloneNode(false);freshFrame.removeAttribute('src');freshFrame.classList.add('hidden');oldFrame.replaceWith(freshFrame);}if(state.videojs)state.videojs.el()?.classList.add('hidden');else video?.classList.add('hidden');}
+function closeAllPlayer(){try{if(screen.orientation?.unlock)screen.orientation.unlock();}catch(e){}if(document.fullscreenElement&&$('playerShell')?.contains(document.fullscreenElement))document.exitFullscreen?.().catch(()=>{});if(state.plyrSettingsObserver){state.plyrSettingsObserver.disconnect();state.plyrSettingsObserver=null;}if(state.videojs){try{state.videojs.pause();state.videojs.reset();}catch(e){console.warn('No se pudo reiniciar Video.js',e);}}$('playerStage')?.classList.remove('pcloud-native-player');$('playerModal')?.classList.remove('fake-player-fullscreen');document.body.classList.remove('fake-player-open');if(state.hls){state.hls.destroy();state.hls=null;}const video=$('player');if(video){video.pause();video.querySelectorAll('track').forEach(track=>track.remove());video.removeAttribute('src');video.load();}state.subtitleCues=[];state.subtitleEnabled=true;state.subtitleSource=null;const subtitleOverlay=$('subtitleOverlay');if(subtitleOverlay){subtitleOverlay.textContent='';subtitleOverlay.style.display='none';}$('subtitleToggle')?.classList.add('hidden');$('subtitleLanguageWrap')?.classList.add('hidden');if($('subtitleLanguage'))$('subtitleLanguage').innerHTML='<option value="-1">Desactivados</option>';const oldFrame=$('drivePlayer');if(oldFrame){const freshFrame=oldFrame.cloneNode(false);freshFrame.removeAttribute('src');freshFrame.classList.add('hidden');oldFrame.replaceWith(freshFrame);}if(state.videojs)state.videojs.el()?.classList.add('hidden');else video?.classList.add('hidden');}
 document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.close==='playerModal'){if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});closeAllPlayer();}modal(b.dataset.close,false);}));
 document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',e=>{if(e.target===m){if(m.id==='playerModal')closeAllPlayer();modal(m.id,false);}}));
 function applyUser(user){state.user=user;state.guest=!user;state.admin=!!user&&String(user.email||'').toLowerCase()===ADMIN_EMAIL;$('adminOpen').classList.toggle('hidden',!state.admin);$('profileButton').textContent=(user?.email||'U').slice(0,1).toUpperCase();}
@@ -497,8 +497,25 @@ async function loadSubtitleFile(url){
 $('player').addEventListener('timeupdate',renderSubtitleAtTime);
 $('player').addEventListener('seeked',renderSubtitleAtTime);
 
+function enterLandscapePlayback(){
+ const shell=$('playerShell');
+ const mobile=window.matchMedia?.('(max-width: 900px)').matches||/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+ if(!mobile||!shell)return;
+ // Debe ejecutarse en el mismo gesto que abre el episodio para que el navegador permita fullscreen.
+ if(document.fullscreenElement)return;
+ if(typeof shell.requestFullscreen==='function'){
+  try{
+   const request=shell.requestFullscreen({navigationUI:'hide'});
+   if(request&&typeof request.then==='function'){
+    request.then(()=>{
+     if(screen.orientation?.lock) return screen.orientation.lock('landscape');
+    }).catch(error=>console.info('El navegador no permitió bloquear orientación; gira el dispositivo para continuar.',error));
+   }
+  }catch(error){console.info('Fullscreen/orientación no disponible en este navegador.',error);}
+ }
+}
 async function startPlayer(ep,queue){
- closeAllPlayer();state.subtitleCues=[];state.subtitleEnabled=true;state.subtitleSource=null;
+ closeAllPlayer();modal('playerModal');enterLandscapePlayback();state.subtitleCues=[];state.subtitleEnabled=true;state.subtitleSource=null;
  const subtitleOverlay=ensureSubtitleOverlay();if(subtitleOverlay){subtitleOverlay.textContent='';subtitleOverlay.style.display='none';}
  state.activeEpisode=ep;$('playerTitle').textContent=ep.title||ep.name||'Reproduciendo';
  const originalUrl=ep.source_url||ep.url;let source=resolveSource(originalUrl),url=source.url;
@@ -512,7 +529,7 @@ async function startPlayer(ep,queue){
   if(ep.subtitle_url)await loadSubtitleFile(ep.subtitle_url);
   $('subtitleToggle').classList.toggle('hidden',!ep.subtitle_url);$('subtitleToggle').querySelector('.cc-label').textContent=ep.subtitle_url?'Cargando subtítulos…':'Subtítulos no disponibles';$('subtitleToggle').setAttribute('aria-pressed','false');$('subtitleStyleButton').classList.toggle('hidden',!ep.subtitle_url);$('playerNotice').textContent='Video.js + HTML5 activo. HLS adaptativo y subtítulos disponibles según la fuente.';
  }
- modal('playerModal');if(source.mode==='video')state.videojs.play().catch(()=>msg('playerNotice','Pulsa reproducir si el navegador bloqueó el inicio automático.'));
+ if(source.mode==='video')state.videojs.play().catch(()=>msg('playerNotice','Pulsa reproducir si el navegador bloqueó el inicio automático.'));
  if(ep.id)saveProgress(ep,0);updateQualityOptions();syncEpisodeButtons();
 }
 function updateQualityOptions(){const s=$('qualitySelect');if(!s)return;s.innerHTML='<option value="auto">Automática</option>';const levels=state.videojs?.qualityLevels?.();if(levels?.length){for(let i=0;i<levels.length;i++){const l=levels[i],o=document.createElement('option');o.value=String(i);o.textContent=(l.height||'')+'p';s.append(o);}}s.onchange=()=>{if(state.hls)state.hls.currentLevel=s.value==='auto'?-1:Number(s.value);else if(levels?.length){for(let i=0;i<levels.length;i++)levels[i].enabled=s.value==='auto'||Number(s.value)===i;}};}
