@@ -120,7 +120,7 @@ pub fn analyze_hls_manifest(source: &str) -> String {
         let codec = codecs.as_ref().map(|s| format!("\"{}\"", json_escape(s))).unwrap_or_else(|| "null".into());
         let fps = frame_rate.map(|n| format!("{:.2}", n as f64 / 100.0)).unwrap_or_else(|| "null".into());
         format!("{{\"bandwidth\":{},\"resolution\":{},\"codecs\":{},\"frame_rate\":{}}}", bw, res, codec, fps)
-    }).collect::<Vec<_>>>().join(",");
+    }).collect::<Vec<_>>().join(",");
 
     let target = target_duration.map(|n| n.to_string()).unwrap_or_else(|| "null".into());
     let sequence = media_sequence.map(|n| n.to_string()).unwrap_or_else(|| "null".into());
