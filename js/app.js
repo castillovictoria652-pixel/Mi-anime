@@ -9,9 +9,13 @@ const ADMIN_EMAIL='castillovictoria652@gmail.com';
 const supabase=createClient(SUPABASE_URL,SUPABASE_KEY);
 const $=id=>document.getElementById(id);
 const androidNative=window.MiAnimeAndroid||null;
+const androidPlatform=(()=>{try{return JSON.parse(androidNative?.getPlatformInfo?.()||'{}');}catch(error){console.info('No se pudo consultar el puente Kotlin:',error);return {};}})();
+window.MiAnimePlatform=Object.freeze({platform:androidPlatform.platform||'web',native:!!androidPlatform.native,bridgeVersion:androidPlatform.bridgeVersion||null});
 function syncNativePlayback(active){try{androidNative?.setKeepScreenOn?.(!!active);}catch(error){console.info('Puente Android no disponible:',error);}}
+function syncNativeOrientation(mode){try{if(window.MiAnimePlatform.native)androidNative?.setOrientation?.(mode);}catch(error){console.info('Orientación nativa no disponible:',error);}}
 if($('player')){ $('player').addEventListener('playing',()=>syncNativePlayback(true)); $('player').addEventListener('pause',()=>syncNativePlayback(false)); $('player').addEventListener('ended',()=>syncNativePlayback(false)); $('player').addEventListener('emptied',()=>syncNativePlayback(false)); }
-window.addEventListener('pagehide',()=>syncNativePlayback(false));
+window.addEventListener('pagehide',()=>{syncNativePlayback(false);syncNativeOrientation('auto');});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)syncNativePlayback(false);});
 const OFFLINE_KEY='miAnimeOfflineCatalogV1';
 function restoreOfflineCatalog(){try{const saved=JSON.parse(localStorage.getItem(OFFLINE_KEY)||'null');if(!saved?.titles)return false;state.titles=saved.titles.map(normTitle);state.seasons=saved.seasons||[];state.episodes=saved.episodes||[];state.watchlist=new Set();state.history=[];state.watched=new Set();state.profile=null;state.genres=[...new Set(state.titles.flatMap(x=>String(x.genres||'').split(',').map(s=>s.trim()).filter(Boolean)))].sort();render();return true;}catch(e){console.warn('No se pudo recuperar el catálogo local',e);return false;}}
 function saveOfflineCatalog(titles,seasons,episodes){try{localStorage.setItem(OFFLINE_KEY,JSON.stringify({savedAt:Date.now(),titles,seasons,episodes}));}catch(e){console.warn('No hay espacio para guardar el catálogo local',e);}}
@@ -294,10 +298,11 @@ async function startPlayer(ep,queue){
 function updateQualityOptions(){const s=$('qualitySelect');if(!s)return;s.innerHTML='<option value="auto">Automática</option>';const levels=state.videojs?.qualityLevels?.();if(levels?.length){for(let i=0;i<levels.length;i++){const l=levels[i],o=document.createElement('option');o.value=String(i);o.textContent=(l.height||'')+'p';s.append(o);}}s.onchange=()=>{if(state.hls)state.hls.currentLevel=s.value==='auto'?-1:Number(s.value);else if(levels?.length){for(let i=0;i<levels.length;i++)levels[i].enabled=s.value==='auto'||Number(s.value)===i;}};}
 $('playbackRate').onchange=()=>{const rate=Number($('playbackRate').value);if(state.videojs)state.videojs.playbackRate(rate);else $('player').playbackRate=rate;};
 function setFakeFullscreen(enabled){
- const modalEl=$('playerModal'),shell=$('playerShell');
+ const modalEl=$('playerModal');
  modalEl.classList.toggle('fake-player-fullscreen',enabled);
  document.body.classList.toggle('fake-player-open',enabled);
  $('fullscreenButton').textContent=enabled?'⛶ Salir de pantalla completa':'⛶ Pantalla completa';
+ syncNativeOrientation(enabled?'landscape':'auto');
  msg('playerNotice',enabled?'Modo de pantalla completa adaptado para esta APK.':'');
 }
 function fullscreenError(error){
