@@ -231,9 +231,33 @@ function ensureSubtitleOverlay(){
  let overlay=$('subtitleOverlay');
  if(!overlay){overlay=document.createElement('div');overlay.id='subtitleOverlay';stage.appendChild(overlay);}
  stage.style.position='relative';
- Object.assign(overlay.style,{position:'absolute',left:'5%',right:'5%',bottom:'76px',zIndex:'40',textAlign:'center',color:'#fff',fontFamily:'Arial,Helvetica,sans-serif',fontSize:'clamp(18px,3.4vw,30px)',fontWeight:'700',lineHeight:'1.35',textShadow:'0 2px 4px #000,0 0 7px #000',whiteSpace:'pre-line',pointerEvents:'none',display:'none',padding:'4px 9px',background:'rgba(0,0,0,.42)',borderRadius:'4px'});
+ Object.assign(overlay.style,{position:'absolute',left:'5%',right:'auto',bottom:'8%',width:'90%',zIndex:'60',textAlign:'center',color:'#fff',fontFamily:'Arial,Helvetica,sans-serif',fontSize:'clamp(18px,3.4vw,30px)',fontWeight:'700',lineHeight:'1.35',textShadow:'0 2px 4px #000,0 0 7px #000',whiteSpace:'pre-line',pointerEvents:'none',display:'none',padding:'4px 9px',background:'rgba(0,0,0,.42)',borderRadius:'4px'});
+ positionSubtitleOverlay(overlay);
  return overlay;
 }
+function positionSubtitleOverlay(overlay){
+ const stage=$('playerStage'),video=$('player');
+ if(!stage||!video||!overlay)return;
+ const sr=stage.getBoundingClientRect(),vr=video.getBoundingClientRect();
+ if(!sr.width||!sr.height||!vr.width||!vr.height)return;
+ let width=vr.width,height=vr.height,left=vr.left,top=vr.top;
+ if(video.videoWidth>0&&video.videoHeight>0){
+  const scale=Math.min(vr.width/video.videoWidth,vr.height/video.videoHeight);
+  width=video.videoWidth*scale;height=video.videoHeight*scale;
+  left=vr.left+(vr.width-width)/2;top=vr.top+(vr.height-height)/2;
+ }
+ const inset=width*.05;
+ overlay.style.left=(left-sr.left+inset)+'px';
+ overlay.style.right='auto';
+ overlay.style.width=Math.max(0,width-inset*2)+'px';
+ overlay.style.bottom=Math.max(0,sr.bottom-(top+height)+height*.075)+'px';
+ overlay.style.fontSize='clamp(17px, '+Math.min(3.4,Math.max(2.2,width/900*3.4))+'vw, 30px)';
+}
+window.addEventListener('resize',()=>positionSubtitleOverlay($('subtitleOverlay')));
+window.addEventListener('orientationchange',()=>setTimeout(()=>positionSubtitleOverlay($('subtitleOverlay')),150));
+$('player').addEventListener('loadedmetadata',()=>positionSubtitleOverlay($('subtitleOverlay')));
+document.addEventListener('fullscreenchange',()=>requestAnimationFrame(()=>positionSubtitleOverlay($('subtitleOverlay'))));
+document.addEventListener('webkitfullscreenchange',()=>requestAnimationFrame(()=>positionSubtitleOverlay($('subtitleOverlay'))));
 function vttSeconds(value){
  const p=String(value||'').trim().replace(',','.').split(':');
  if(p.length===3)return Number(p[0])*3600+Number(p[1])*60+Number(p[2]);
@@ -255,6 +279,7 @@ function parseVttCues(source){
 }
 function renderSubtitleAtTime(){
  const overlay=ensureSubtitleOverlay();if(!overlay)return;
+ positionSubtitleOverlay(overlay);
  if(!state.subtitleEnabled||!state.subtitleCues.length){overlay.textContent='';overlay.style.display='none';return;}
  const now=$('player').currentTime||0;
  const cue=state.subtitleCues.find(c=>now>=c.start&&now<=c.end);
