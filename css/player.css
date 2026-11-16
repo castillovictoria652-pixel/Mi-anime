@@ -433,3 +433,11 @@ body.fake-player-open{overflow:hidden!important;overscroll-behavior:none!importa
 .player-modal:not(.fake-player-fullscreen) .player-shell:not(:fullscreen) #playerNotice{
  flex:0 0 auto!important;max-height:42px!important;overflow:hidden!important;
 }
+
+
+/* Ajuste fino: bajar 8 px el fotograma horizontal solo en pantalla completa; controles permanecen fijos. */
+.player-modal.fake-player-fullscreen .player-stage.video-is-landscape .video-js .vjs-tech,
+.player-shell:fullscreen .player-stage.video-is-landscape .video-js .vjs-tech,
+.player-shell:-webkit-full-screen .player-stage.video-is-landscape .video-js .vjs-tech{
+ transform:translateY(8px)!important;
+}
