@@ -154,24 +154,28 @@ function renderContinue(){const rows=state.history.filter(h=>h.progress_seconds>
 document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{state.view=b.dataset.view;document.querySelectorAll('[data-view]').forEach(x=>x.classList.toggle('active',x===b));render();window.scrollTo({top:0,behavior:'smooth'});});
 $('search').oninput=render;$('genreFilter').onchange=render;$('sortFilter').onchange=render;
 async function openDetails(id){const t=titleById(id);if(!t)return;state.selected=t;state.selectedSeason=null;$('detailTitle').textContent=t.name;$('detailDesc').textContent=t.description||'';$('detailType').textContent=(t.type==='movie'?'PELÍCULA':'SERIE')+' · '+(t.genres||'Anime');$('detailHero').style.backgroundImage='linear-gradient(90deg,#101010 0%,rgba(16,16,16,.8) 45%,rgba(16,16,16,.1)),url("'+poster(t).replace(/["\\]/g,'')+'")';$('detailPlay').onclick=()=>{if(t.type==='movie')playTitle(t);else{const first=state.seasons.filter(s=>String(s.series_id)===String(t.id)).sort((a,b)=>a.season_number-b.season_number)[0];const ep=first&&episodesForSeason(first.id)[0];if(ep)playEpisode(ep);else alert('Esta serie todavía no tiene episodios.');}};$('toggleWatchlist').textContent=state.watchlist.has(String(id))?'✓ En mi lista':'＋ Mi lista';$('toggleWatchlist').onclick=()=>toggleWatchlist(id);$('detailEdit').classList.toggle('hidden',!state.admin);$('detailEdit').onclick=()=>editTitle(t);$('addSeason').classList.toggle('hidden',!state.admin||t.type==='movie');$('deleteSeason').classList.toggle('hidden',!state.admin||t.type==='movie'||!state.selectedSeason);$('deleteSeason').onclick=deleteCurrentSeason;$('editSeason').classList.toggle('hidden',!state.admin||t.type==='movie'||!state.selectedSeason);$('editSeason').onclick=editCurrentSeason;$('addEpisode').classList.toggle('hidden',!state.admin||t.type==='movie');const seasons=state.seasons.filter(s=>String(s.series_id)===String(id));$('seasonSelect').innerHTML=seasons.map(s=>'<option value="'+s.id+'">'+esc(s.name||'Temporada '+s.season_number)+'</option>').join('');$('seasonSelect').classList.toggle('hidden',seasons.length<=1);$('seasonSelect').onchange=()=>{state.selectedSeason=$('seasonSelect').value;$('deleteSeason').classList.toggle('hidden',!state.admin||!state.selectedSeason);$('editSeason').classList.toggle('hidden',!state.admin||!state.selectedSeason);renderEpisodes();};state.selectedSeason=seasons[0]?.id||null;$('deleteSeason').classList.toggle('hidden',!state.admin||t.type==='movie'||!state.selectedSeason);renderEpisodes();modal('detailModal');}
-function pcloudEpisodeThumb(ep){
- if(ep.thumbnail_url)return ep.thumbnail_url;
- const source=ep.source_url||ep.url||'';
- if(!isPcloud(source))return '';
- try{
-  const code=pcloudCode(source);if(!code)return '';
-  const params=new URLSearchParams({code,size:'640x360',crop:'1'});
-  const fileid=new URL(source).searchParams.get('fileid');if(fileid)params.set('fileid',fileid);
-  return 'https://api.pcloud.com/getpubthumb?'+params.toString();
- }catch{return '';}
+function episodeThumbSources(ep){
+ const sources=[],source=ep.source_url||ep.url||'';
+ // Los enlaces de vídeo pasan por el Worker de Cloudflare; también contienen code y fileid de pCloud.
+ if(isPcloud(source)||isPcloudStream(source)){
+  try{
+   const code=pcloudCode(source),fileid=new URL(source).searchParams.get('fileid');
+   if(code&&fileid){const params=new URLSearchParams({code,fileid,size:'640x360',crop:'1'});sources.push('https://api.pcloud.com/getpubthumb?'+params.toString());}
+  }catch{}
+ }
+ if(ep.thumbnail_url&&!sources.includes(ep.thumbnail_url))sources.push(ep.thumbnail_url);
+ return [...new Set(sources)];
 }
 function renderEpisodes(){
  const eps=episodesForSeason(state.selectedSeason);
  $('episodeList').replaceChildren(...eps.map(ep=>{
   const row=document.createElement('article');row.className='episode-row netflix-episode';
-  const isWatched=state.watched.has(String(ep.id)),thumb=pcloudEpisodeThumb(ep);
-  row.innerHTML='<button class="episode-art" type="button" aria-label="Reproducir episodio"><img loading="lazy" src="'+esc(thumb||poster(state.selected||{}))+'" alt=""><span class="episode-art-play">▶</span>'+(isWatched?'<span class="episode-seen">✓ Visto</span>':'')+'</button><div class="episode-info"><div class="episode-heading"><span class="episode-number">'+String(ep.episode_number).padStart(2,'0')+'</span><b>'+esc(ep.title||'Episodio '+ep.episode_number)+'</b>'+(isWatched?'<span class="watched-label">Visto</span>':'')+'</div><p>'+esc(ep.description||'Disfruta este episodio.')+'</p><small>'+(ep.duration_seconds?Math.round(ep.duration_seconds/60)+' min':'Episodio '+ep.episode_number)+'</small></div><button class="secondary episode-play" type="button">Reproducir</button>'+(state.admin?'<button class="danger episode-delete" type="button">Eliminar</button>':'');
-  const img=row.querySelector('.episode-art img');img.onerror=()=>{if(img.dataset.fallback!=='1'){img.dataset.fallback='1';img.src=poster(state.selected||{});}else{img.src='https://placehold.co/640x360/202020/eeeeee?text=MI+ANIME';}};
+  const isWatched=state.watched.has(String(ep.id)),thumbs=episodeThumbSources(ep);
+  row.innerHTML='<button class="episode-art" type="button" aria-label="Reproducir episodio"><img loading="lazy" alt=""><span class="episode-art-play">▶</span>'+(isWatched?'<span class="episode-seen">✓ Visto</span>':'')+'</button><div class="episode-info"><div class="episode-heading"><span class="episode-number">'+String(ep.episode_number).padStart(2,'0')+'</span><b>'+esc(ep.title||'Episodio '+ep.episode_number)+'</b>'+(isWatched?'<span class="watched-label">Visto</span>':'')+'</div><p>'+esc(ep.description||'Disfruta este episodio.')+'</p><small>'+(ep.duration_seconds?Math.round(ep.duration_seconds/60)+' min':'Episodio '+ep.episode_number)+'</small></div><button class="secondary episode-play" type="button">Reproducir</button>'+(state.admin?'<button class="danger episode-delete" type="button">Eliminar</button>':'');
+  const img=row.querySelector('.episode-art img');let imageIndex=0;
+  const fallbacks=[...thumbs,poster(state.selected||{}),'https://placehold.co/640x360/202020/eeeeee?text=EPISODIO+'+ep.episode_number];
+  img.onerror=()=>{imageIndex++;if(imageIndex<fallbacks.length)img.src=fallbacks[imageIndex];};
+  img.src=fallbacks[0]||fallbacks[1];
   row.querySelector('.episode-art').onclick=()=>playEpisode(ep);row.querySelector('.episode-play').onclick=()=>playEpisode(ep);
   if(state.admin){const edit=document.createElement('button');edit.className='secondary episode-edit';edit.type='button';edit.textContent='Editar';edit.onclick=()=>editEpisode(ep);row.insertBefore(edit,row.querySelector('.episode-delete'));row.querySelector('.episode-delete').onclick=()=>deleteEpisode(ep);}
   return row;
