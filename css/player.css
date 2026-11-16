@@ -326,3 +326,23 @@ body.fake-player-open{overflow:hidden!important;overscroll-behavior:none!importa
  .player-shell:fullscreen .player-stage .video-js .vjs-control-bar,
  .player-shell:-webkit-full-screen .player-stage .video-js .vjs-control-bar{font-size:12px!important}
 }
+
+
+/* Modo normal: abrir el episodio sin fullscreen automático y respetar proporción del vídeo. */
+.player-modal:not(:fullscreen):not(.fake-player-fullscreen) .player-shell{width:min(1000px,94vw)!important;max-width:94vw!important}
+.player-modal:not(:fullscreen):not(.fake-player-fullscreen) .player-stage{
+ position:relative!important;display:flex!important;align-items:center!important;justify-content:center!important;
+ width:100%!important;height:auto!important;min-height:0!important;aspect-ratio:16/9!important;
+ overflow:hidden!important;background:#000!important
+}
+.player-modal:not(:fullscreen):not(.fake-player-fullscreen) .player-stage .video-js{
+ position:relative!important;inset:auto!important;display:block!important;
+ width:100%!important;height:100%!important;min-height:0!important
+}
+.player-modal:not(:fullscreen):not(.fake-player-fullscreen) .player-stage .video-js .vjs-tech{
+ position:absolute!important;inset:0!important;width:100%!important;height:100%!important;
+ object-fit:contain!important;object-position:center!important;background:#000!important
+}
+.player-modal:not(:fullscreen):not(.fake-player-fullscreen) .player-stage>iframe{
+ position:absolute!important;inset:0!important;width:100%!important;height:100%!important
+}
