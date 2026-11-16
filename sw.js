@@ -1,4 +1,4 @@
-const CACHE='mi-anime-shell-v16';
+const CACHE='mi-anime-shell-v17';
 const SHELL=['/','/index.html','/css/style.css','/css/netflix.css','/css/responsive.css','/css/player.css','/js/app.js','/manifest.webmanifest'];
 const CDN=['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm','https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js','https://cdn.jsdelivr.net/npm/@mux/mux-uploader'];
 self.addEventListener('install',event=>{event.waitUntil((async()=>{const c=await caches.open(CACHE);await c.addAll(SHELL);await Promise.all(CDN.map(async u=>{try{const r=await fetch(u,{mode:'cors'});if(r.ok)await c.put(u,r);}catch{}}));await self.skipWaiting();})());});
