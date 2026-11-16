@@ -306,7 +306,8 @@ function renderSubtitleAtTime(){
  const overlay=ensureSubtitleOverlay();if(!overlay)return;
  positionSubtitleOverlay(overlay);
  if(!state.subtitleEnabled||!state.subtitleCues.length){overlay.textContent='';overlay.style.display='none';return;}
- const now=$('player').currentTime||0;
+ // Adelantar 0.4 s para compensar el retraso percibido en la reproducción.
+ const now=($('player').currentTime||0)+0.4;
  const cue=state.subtitleCues.find(c=>now>=c.start&&now<=c.end);
  overlay.textContent=cue?cue.text:'';
  overlay.style.display=cue?'block':'none';
