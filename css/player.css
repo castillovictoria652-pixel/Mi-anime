@@ -331,3 +331,69 @@ body.fake-player-open{overflow:hidden!important;overscroll-behavior:none!importa
 /* Subtítulos desactivados: ocultar pistas y controles de subtítulos del reproductor. */
 .subtitle-quick-toggle,#subtitleOverlay,.mi-plyr-cc,.mi-plyr-subtitles-setting,.mi-plyr-settings-item{display:none!important}
 .player-stage .video-js .vjs-text-track-display,.player-stage .video-js .vjs-subs-caps-button{display:none!important}
+
+
+/* Geometría adaptativa: el escenario sigue la orientación real del episodio. */
+.player-modal:not(.fake-player-fullscreen) .player-stage{
+ display:flex!important;align-items:center!important;justify-content:center!important;
+ margin-inline:auto!important;overflow:hidden!important;background:#000!important;
+}
+.player-modal:not(.fake-player-fullscreen) .player-stage.video-is-portrait{
+ width:min(100%,calc(70dvh * 9 / 16))!important;
+ height:min(70dvh,680px)!important;
+ aspect-ratio:9/16!important;
+}
+.player-modal:not(.fake-player-fullscreen) .player-stage.video-is-landscape{
+ width:100%!important;height:auto!important;max-height:70dvh!important;
+ aspect-ratio:16/9!important;
+}
+.player-stage.video-is-portrait .video-js,
+.player-stage.video-is-landscape .video-js{
+ position:relative!important;inset:auto!important;flex:0 0 auto!important;
+ width:100%!important;height:100%!important;min-height:0!important;max-height:none!important;
+ margin:auto!important;aspect-ratio:inherit!important;
+}
+.player-stage.video-is-portrait .video-js .vjs-tech,
+.player-stage.video-is-landscape .video-js .vjs-tech{
+ object-fit:contain!important;object-position:center center!important;
+}
+.player-modal.fake-player-fullscreen .player-stage,
+.player-shell:fullscreen .player-stage,
+.player-shell:-webkit-full-screen .player-stage{
+ display:flex!important;align-items:center!important;justify-content:center!important;
+ width:100%!important;height:auto!important;flex:1 1 0!important;
+ min-height:0!important;max-height:none!important;aspect-ratio:auto!important;
+ overflow:hidden!important;background:#000!important;
+}
+.player-modal.fake-player-fullscreen .player-stage.video-is-portrait .video-js,
+.player-shell:fullscreen .player-stage.video-is-portrait .video-js,
+.player-shell:-webkit-full-screen .player-stage.video-is-portrait .video-js{
+ position:relative!important;inset:auto!important;
+ width:min(100vw,calc((100dvh - 46px) * 9 / 16))!important;
+ height:100%!important;max-height:100%!important;min-height:0!important;
+ margin-inline:auto!important;aspect-ratio:9/16!important;
+}
+.player-modal.fake-player-fullscreen .player-stage.video-is-landscape .video-js,
+.player-shell:fullscreen .player-stage.video-is-landscape .video-js,
+.player-shell:-webkit-full-screen .player-stage.video-is-landscape .video-js{
+ position:relative!important;inset:auto!important;
+ width:min(100vw,calc((100dvh - 46px) * 16 / 9))!important;
+ height:100%!important;max-height:100%!important;min-height:0!important;
+ margin-inline:auto!important;aspect-ratio:16/9!important;
+}
+.player-modal.fake-player-fullscreen .player-stage.video-aspect-unknown .video-js,
+.player-shell:fullscreen .player-stage.video-aspect-unknown .video-js,
+.player-shell:-webkit-full-screen .player-stage.video-aspect-unknown .video-js{
+ position:relative!important;inset:auto!important;width:100%!important;height:100%!important;
+}
+.player-modal.fake-player-fullscreen .player-stage .video-js .vjs-tech,
+.player-shell:fullscreen .player-stage .video-js .vjs-tech,
+.player-shell:-webkit-full-screen .player-stage .video-js .vjs-tech{
+ position:absolute!important;inset:0!important;width:100%!important;height:100%!important;
+ object-fit:contain!important;object-position:center center!important;
+}
+@media(max-width:650px){
+ .player-modal:not(.fake-player-fullscreen) .player-stage.video-is-portrait{
+  width:min(100%,calc(76dvh * 9 / 16))!important;height:min(76dvh,680px)!important;
+ }
+}
