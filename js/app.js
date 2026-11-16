@@ -280,9 +280,11 @@ function ensureSubtitleOverlay(){
  const stage=$('playerStage');if(!stage)return null;
  let overlay=$('subtitleOverlay');
  if(!overlay){overlay=document.createElement('div');overlay.id='subtitleOverlay';}
- // La capa debe pertenecer al escenario del vídeo: así también forma parte
- // del elemento que entra en pantalla completa nativa.
- if(overlay.parentElement!==stage)stage.appendChild(overlay);
+ // En pantalla completa adaptada, sacar la capa del escenario evita que
+ // los contenedores del reproductor la recorten o creen otra capa visual.
+ const fullscreen=$('playerModal')?.classList.contains('fake-player-fullscreen');
+ const target=fullscreen?document.body:stage;
+ if(overlay.parentElement!==target)target.appendChild(overlay);
  stage.style.position='relative';
  Object.assign(overlay.style,{position:'absolute',left:'5%',right:'auto',bottom:'8%',width:'90%',zIndex:'120',textAlign:'center',color:'#fff',fontFamily:'"Netflix Sans","Helvetica Neue",Helvetica,Arial,sans-serif',fontSize:'clamp(18px,3.4vw,30px)',fontWeight:'600',lineHeight:'1.35',textShadow:'0 2px 4px #000,0 0 7px #000',whiteSpace:'pre-line',pointerEvents:'none',display:'none',padding:'4px 9px',background:'transparent',borderRadius:'0'});
  positionSubtitleOverlay(overlay);
@@ -291,6 +293,7 @@ function ensureSubtitleOverlay(){
 function positionSubtitleOverlay(overlay){
  const stage=$('playerStage'),video=$('player');
  if(!stage||!video||!overlay)return;
+ const fullscreen=$('playerModal')?.classList.contains('fake-player-fullscreen');
  const sr=stage.getBoundingClientRect(),vr=video.getBoundingClientRect();
  if(!sr.width||!sr.height||!vr.width||!vr.height)return;
  let width=vr.width,height=vr.height,left=vr.left,top=vr.top;
@@ -300,14 +303,25 @@ function positionSubtitleOverlay(overlay){
   left=vr.left+(vr.width-width)/2;top=vr.top+(vr.height-height)/2;
  }
  const inset=width*.04;
- // Coordenadas relativas al escenario: funciona al rotar y dentro de fullscreen.
- overlay.style.position='absolute';
- overlay.style.left=Math.max(0,left-sr.left+inset)+'px';
- overlay.style.right='auto';
- overlay.style.width=Math.max(0,width-inset*2)+'px';
- overlay.style.top='auto';
- overlay.style.bottom=Math.max(0,sr.bottom-(top+height)+height*.065)+'px';
- overlay.style.zIndex='120';
+ if(fullscreen&&overlay.parentElement===document.body){
+  // Capa independiente del reproductor: permanece encima del vídeo en móvil/WebView.
+  overlay.style.position='fixed';
+  overlay.style.left=Math.max(0,left+inset)+'px';
+  overlay.style.right='auto';
+  overlay.style.width=Math.max(0,width-inset*2)+'px';
+  overlay.style.top='auto';
+  overlay.style.bottom=Math.max(0,window.innerHeight-(top+height)+height*.065)+'px';
+  overlay.style.zIndex='2147483647';
+ }else{
+  // Coordenadas relativas al escenario para el modo normal.
+  overlay.style.position='absolute';
+  overlay.style.left=Math.max(0,left-sr.left+inset)+'px';
+  overlay.style.right='auto';
+  overlay.style.width=Math.max(0,width-inset*2)+'px';
+  overlay.style.top='auto';
+  overlay.style.bottom=Math.max(0,sr.bottom-(top+height)+height*.065)+'px';
+  overlay.style.zIndex='2147483647';
+ }
  overlay.style.fontFamily='"Netflix Sans","Helvetica Neue",Helvetica,Arial,sans-serif';
  overlay.style.fontSize='clamp(17px, '+Math.min(3.4,Math.max(2.2,width/900*3.4))+'vw, 30px)';
  overlay.style.background='transparent';
@@ -482,6 +496,11 @@ $('playbackRate').onchange=()=>{$('player').playbackRate=Number($('playbackRate'
 function setFakeFullscreen(enabled){
  const modalEl=$('playerModal'),shell=$('playerShell');
  modalEl.classList.toggle('fake-player-fullscreen',enabled);
+ const subtitleLayer=$('subtitleOverlay');
+ if(subtitleLayer){
+  const target=enabled?document.body:$('playerStage');
+  if(subtitleLayer.parentElement!==target)target.appendChild(subtitleLayer);
+ }
  document.body.classList.toggle('fake-player-open',enabled);
  $('fullscreenButton').textContent=enabled?'⛶ Salir de pantalla completa':'⛶ Pantalla completa';
  msg('playerNotice',enabled?'Modo de pantalla completa adaptado para esta APK.':'');
