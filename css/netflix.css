@@ -241,3 +241,79 @@ footer{padding:30px 4.2%;border-top:1px solid #1f1f1f;color:#666;font-size:11px;
 @media(min-width:651px) and (max-width:1050px){
  .catalog-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
 }
+
+
+/* HOME: estructura visual inspirada en la portada de Netflix */
+body{background:#141414}
+.topbar{position:fixed;inset:0 0 auto;height:68px;padding:0 4%;display:flex;align-items:center;gap:38px;background:linear-gradient(180deg,rgba(0,0,0,.92),rgba(0,0,0,.55) 72%,transparent);border:0;backdrop-filter:none;transition:background .25s;z-index:40}
+.topbar .brand{font-size:29px;letter-spacing:-1.8px;color:#e50914;font-weight:950;white-space:nowrap}
+.main-nav{display:flex;align-items:center;gap:19px;flex:1}
+.nav-item{font-size:13px;color:#e5e5e5;padding:8px 0;background:transparent}
+.nav-item.active{font-weight:800;color:#fff}
+.top-right{display:flex;align-items:center;gap:17px}
+.searchbox{height:34px;border:1px solid transparent;background:transparent;padding:4px 8px}
+.searchbox:focus-within{border-color:#fff;background:rgba(0,0,0,.75)}
+.searchbox input{width:0;color:#fff;background:transparent}
+.searchbox:focus-within input,.searchbox:hover input{width:160px}
+.avatar{background:#e50914;border-radius:4px;width:32px;height:32px}
+main{padding-top:0}
+.hero{height:min(76vw,760px);min-height:570px;padding:0 4%;align-items:flex-end;padding-bottom:9.5%;background-size:cover;background-position:center 22%;margin-bottom:-95px}
+.hero:before{background:linear-gradient(90deg,#141414 0%,rgba(20,20,20,.76) 30%,rgba(20,20,20,.08) 75%,transparent),linear-gradient(0deg,#141414 0%,rgba(20,20,20,.55) 12%,transparent 52%)}
+.hero:after{background:linear-gradient(0deg,#141414 0%,transparent 34%)}
+.hero-inner{position:relative;z-index:2;max-width:560px;padding:0 0 28px}
+.hero .eyebrow{display:block;color:#fff;font-size:12px;letter-spacing:3px}
+.hero h1{font-size:clamp(40px,5vw,68px);line-height:1.02;letter-spacing:-1.7px;margin:13px 0 15px}
+.hero p{font-size:16px;line-height:1.45;max-width:500px;color:#fff}
+.hero-actions{margin-top:20px;gap:10px}
+.hero-actions button{min-height:42px;padding:10px 22px;font-size:15px;font-weight:750}
+.hero-actions .primary{background:#fff;color:#111}
+.hero-actions .primary:hover{background:#ddd}
+.hero-actions .secondary{background:rgba(109,109,110,.72);color:#fff}
+.home-shelves{position:relative;z-index:3;margin-top:0;padding:0 0 35px}
+.home-shelf{padding:0 4% 24px;margin:0}
+.shelf-head{display:flex;align-items:center;justify-content:space-between;margin:0 0 10px}
+.shelf-head h2{font-size:20px;font-weight:750;color:#e5e5e5;margin:0}
+.shelf-more{font-size:11px;color:#54b9c5;opacity:0;transition:opacity .2s}
+.home-shelf:hover .shelf-more{opacity:1}
+.netflix-row{display:flex;gap:8px;overflow-x:auto;overflow-y:hidden;padding:5px 2px 16px;scrollbar-width:none;scroll-snap-type:x mandatory}
+.netflix-row::-webkit-scrollbar{display:none}
+.netflix-row .anime-card{flex:0 0 clamp(135px,15vw,205px);width:clamp(135px,15vw,205px);scroll-snap-align:start;cursor:pointer}
+.netflix-row .card-poster{width:100%;height:auto;aspect-ratio:2/3;border-radius:4px;overflow:hidden;background:#252525}
+.netflix-row .card-meta{padding:7px 2px}
+.netflix-row .card-meta b{font-size:12px}
+.netflix-row .card-meta small{font-size:10px}
+.netflix-row .card-type{font-size:8px}
+.netflix-row .anime-card:hover{transform:scale(1.07);z-index:8}
+.catalog-wrap{padding:105px 4% 40px;min-height:65vh}
+.catalog-head h2{font-size:25px}
+.shelf:not(.home-shelf){padding-left:4%;padding-right:4%}
+.continueSection{position:relative;z-index:4}
+footer{background:#141414;color:#777}
+@media(max-width:850px){
+ .topbar{height:auto;min-height:62px;flex-wrap:wrap;gap:8px;padding:10px 4%}
+ .main-nav{order:3;width:100%;flex:none;overflow-x:auto;gap:18px;padding:2px 0 5px}
+ .top-right{margin-left:auto;gap:9px}
+ .hero{height:66vh;min-height:500px;padding-bottom:12%;margin-bottom:-65px}
+ .hero-inner{padding-bottom:18px}
+ .home-shelf{padding-left:3.5%;padding-right:3.5%}
+}
+@media(max-width:560px){
+ .topbar{position:relative;min-height:92px;padding:10px 4%;background:#141414;display:flex;gap:5px}
+ .topbar .brand{font-size:25px}
+ .main-nav{order:3;gap:17px}
+ .nav-item{font-size:12px}
+ .top-right{gap:6px}
+ .searchbox{padding:3px 5px}
+ .searchbox input{width:70px;font-size:12px}
+ .searchbox:focus-within input,.searchbox:hover input{width:105px}
+ .hero{height:470px;min-height:470px;margin-top:0;margin-bottom:-42px;padding:0 5% 13%;background-position:58% center}
+ .hero h1{font-size:36px;letter-spacing:-1px}
+ .hero p{font-size:13px;max-width:90%}
+ .hero-actions button{font-size:12px;padding:9px 13px;min-height:38px}
+ .home-shelf{padding:0 3% 17px}
+ .shelf-head h2{font-size:16px}
+ .netflix-row{gap:7px;padding-bottom:10px}
+ .netflix-row .anime-card{flex-basis:125px;width:125px}
+ .netflix-row .card-meta b{font-size:11px}
+ .catalog-wrap{padding:35px 4% 30px}
+}
