@@ -179,7 +179,7 @@ async function startPlayer(ep,queue){
  $('playerTitle').textContent=ep.title||ep.name||'Reproduciendo';
  const originalUrl=ep.source_url||ep.url;
  let source=resolveSource(originalUrl),url=source.url;
- $('playerNotice').textContent='';$('subtitleToggle').classList.add('hidden');
+ $('playerNotice').textContent='';$('subtitleToggle').classList.add('hidden');$('subtitleStyleButton').classList.add('hidden');$('player').classList.add('netflix-cue-style');$('subtitleStyleButton').textContent='Fuente: Netflix ✓';
  if(source.mode==='pcloud'){
   $('playerNotice').textContent='Conectando con pCloud…';
   try{
@@ -221,7 +221,7 @@ async function startPlayer(ep,queue){
   if(ep.subtitle_url){
    const track=document.createElement('track');track.kind='subtitles';track.label='Español';track.srclang='es';track.src=ep.subtitle_url;track.default=true;$('player').append(track);track.addEventListener('load',()=>{if(track.track)track.track.mode='showing';});
   }
-  $('subtitleToggle').classList.toggle('hidden',!ep.subtitle_url);$('subtitleToggle').textContent='Subtítulos: '+(ep.subtitle_url?'Activados':'No disponibles');
+  $('subtitleToggle').classList.toggle('hidden',!ep.subtitle_url);$('subtitleToggle').textContent='Subtítulos: '+(ep.subtitle_url?'Activados':'No disponibles');$('subtitleStyleButton').classList.remove('hidden');
  }
  modal('playerModal');
  if(source.mode==='video')$('player').play().catch(()=>msg('playerNotice','Pulsa reproducir si el navegador bloqueó el inicio automático.'));
@@ -301,6 +301,7 @@ $('nextEpisode').onclick=()=>{const i=state.episodeQueue.findIndex(x=>String(x.i
 $('prevEpisode').onclick=()=>{const i=state.episodeQueue.findIndex(x=>String(x.id)===String(state.activeEpisode?.id));if(i>0)playEpisode(state.episodeQueue[i-1]);};
 $('episodesButton').onclick=()=>{const seriesId=state.activeEpisode?.series_id;if(!seriesId)return;if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});closeAllPlayer();modal('playerModal',false);openDetails(seriesId);};
 $('subtitleToggle').onclick=()=>{const tracks=$('player').textTracks;let showing=false;for(let i=0;i<tracks.length;i++){if(tracks[i].kind==='subtitles'||tracks[i].kind==='captions'){tracks[i].mode=tracks[i].mode==='showing'?'disabled':'showing';showing=tracks[i].mode==='showing';}}$('subtitleToggle').textContent='Subtítulos: '+(showing?'Activados':'Desactivados');};
+$('subtitleStyleButton').onclick=()=>{const enabled=$('player').classList.toggle('netflix-cue-style');$('subtitleStyleButton').textContent=enabled?'Fuente: Netflix ✓':'Fuente: Original';};
 async function toggleWatchlist(id){if(state.guest){alert('Inicia sesión para usar Mi lista.');return;}const key=String(id);if(state.watchlist.has(key)){const {error}=await supabase.from('anime_watchlist').delete().eq('user_id',state.user.id).eq('series_id',key);if(error)alert(error.message);else state.watchlist.delete(key);}else{const {error}=await supabase.from('anime_watchlist').insert({user_id:state.user.id,series_id:key});if(error)alert(error.message);else state.watchlist.add(key);}if(state.selected) $('toggleWatchlist').textContent=state.watchlist.has(key)?'✓ En mi lista':'＋ Mi lista';render();}
 $('adminOpen').onclick=()=>{if(!adminOnly())return;renderAdmin();modal('adminModal');};
 document.querySelectorAll('[data-admin-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-admin-tab]').forEach(x=>x.classList.toggle('active',x===b));['dashboard','content','cloud','users'].forEach(x=>$('admin'+x[0].toUpperCase()+x.slice(1)).classList.toggle('hidden',x!==b.dataset.adminTab));if(b.dataset.adminTab==='users')loadUsers();});
