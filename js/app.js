@@ -229,7 +229,7 @@ function playEpisode(ep){const queue=state.episodes.filter(x=>String(x.series_id
 function ensureSubtitleOverlay(){
  const stage=$('playerStage');if(!stage)return null;
  let overlay=$('subtitleOverlay');
- if(!overlay){overlay=document.createElement('div');overlay.id='subtitleOverlay';stage.appendChild(overlay);}
+ if(!overlay){overlay=document.createElement('div');overlay.id='subtitleOverlay';document.body.appendChild(overlay);}
  stage.style.position='relative';
  Object.assign(overlay.style,{position:'absolute',left:'5%',right:'auto',bottom:'8%',width:'90%',zIndex:'60',textAlign:'center',color:'#fff',fontFamily:'Netflix Sans, Helvetica Neue, Helvetica, Arial, sans-serif',fontSize:'clamp(18px,3.4vw,30px)',fontWeight:'700',lineHeight:'1.35',textShadow:'0 2px 4px #000,0 0 7px #000',whiteSpace:'pre-line',pointerEvents:'none',display:'none',padding:'4px 9px',background:'transparent',borderRadius:'0'});
  positionSubtitleOverlay(overlay);
@@ -238,8 +238,8 @@ function ensureSubtitleOverlay(){
 function positionSubtitleOverlay(overlay){
  const stage=$('playerStage'),video=$('player');
  if(!stage||!video||!overlay)return;
- const sr=stage.getBoundingClientRect(),vr=video.getBoundingClientRect();
- if(!sr.width||!sr.height||!vr.width||!vr.height)return;
+ const vr=video.getBoundingClientRect();
+ if(!vr.width||!vr.height)return;
  let width=vr.width,height=vr.height,left=vr.left,top=vr.top;
  if(video.videoWidth>0&&video.videoHeight>0){
   const scale=Math.min(vr.width/video.videoWidth,vr.height/video.videoHeight);
@@ -247,11 +247,14 @@ function positionSubtitleOverlay(overlay){
   left=vr.left+(vr.width-width)/2;top=vr.top+(vr.height-height)/2;
  }
  const inset=width*.04;
- overlay.style.position='absolute';
- overlay.style.left=(left-sr.left+inset)+'px';
+ // Overlay fijo en el viewport: permanece encima del vídeo incluso al girar
+ // el móvil y cuando el reproductor entra en pantalla completa horizontal.
+ overlay.style.position='fixed';
+ overlay.style.left=(left+inset)+'px';
  overlay.style.right='auto';
  overlay.style.width=Math.max(0,width-inset*2)+'px';
- overlay.style.bottom=Math.max(0,sr.bottom-(top+height)+height*.065)+'px';
+ overlay.style.top='auto';
+ overlay.style.bottom=Math.max(0,window.innerHeight-(top+height)+height*.065)+'px';
  overlay.style.zIndex='2147483647';
  overlay.style.fontSize='clamp(17px, '+Math.min(3.4,Math.max(2.2,width/900*3.4))+'vw, 30px)';
  overlay.style.display=state.subtitleEnabled&&state.subtitleCues.length?'block':'none';
