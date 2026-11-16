@@ -234,7 +234,7 @@ async function startPlayer(ep,queue){
    if(!code)throw new Error('No se pudo leer el código del enlace público.');
    // Transmitir a través del Worker de Mi Anime: mantiene las peticiones Range
    // necesarias para que el navegador pueda calcular duración y buscar en el vídeo.
-   const fileid=new URL(originalUrl).searchParams.get('fileid');if(!fileid)throw new Error('El enlace no contiene el identificador del archivo.');url='/api/pcloud-stream?code='+encodeURIComponent(code)+'&fileid='+encodeURIComponent(fileid);
+   const fileid=new URL(originalUrl).searchParams.get('fileid');url='/api/pcloud-stream?code='+encodeURIComponent(code)+(fileid?'&fileid='+encodeURIComponent(fileid):'');
    source={url,mode:'video'};
    $('playerNotice').textContent='';
   }catch(error){
