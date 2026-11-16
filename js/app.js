@@ -9,7 +9,7 @@ const OFFLINE_KEY='miAnimeOfflineCatalogV1';
 function restoreOfflineCatalog(){try{const saved=JSON.parse(localStorage.getItem(OFFLINE_KEY)||'null');if(!saved?.titles)return false;state.titles=saved.titles.map(normTitle);state.seasons=saved.seasons||[];state.episodes=saved.episodes||[];state.watchlist=new Set();state.history=[];state.watched=new Set();state.profile=null;for(const ep of state.episodes){if(typeof ep.subtitle_url==='string'&&ep.subtitle_url.startsWith('subtitles/')){ep.subtitle_storage_path=ep.subtitle_url;const {data}=supabase.storage.from('anime-subtitles').getPublicUrl(ep.subtitle_storage_path);ep.subtitle_url=data.publicUrl;}}state.genres=[...new Set(state.titles.flatMap(x=>String(x.genres||'').split(',').map(s=>s.trim()).filter(Boolean)))].sort();render();return true;}catch(e){console.warn('No se pudo recuperar el catálogo local',e);return false;}}
 function saveOfflineCatalog(titles,seasons,episodes){try{localStorage.setItem(OFFLINE_KEY,JSON.stringify({savedAt:Date.now(),titles,seasons,episodes}));}catch(e){console.warn('No hay espacio para guardar el catálogo local',e);}}
 
-const state={user:null,admin:false,guest:false,titles:[],seasons:[],episodes:[],genres:[],watchlist:new Set(),history:[],watched:new Set(),selected:null,selectedSeason:null,activeEpisode:null,episodeQueue:[],hls:null,plyr:null,subtitleCues:[],subtitleEnabled:true,view:'home',cloud:{name:'',preset:''},profile:null};
+const state={subtitleFrame:null,user:null,admin:false,guest:false,titles:[],seasons:[],episodes:[],genres:[],watchlist:new Set(),history:[],watched:new Set(),selected:null,selectedSeason:null,activeEpisode:null,episodeQueue:[],hls:null,plyr:null,subtitleCues:[],subtitleEnabled:true,view:'home',cloud:{name:'',preset:''},profile:null};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const msg=(id,text)=>{if($(id))$(id).textContent=text||''};
 const modal=(id,open=true)=>$(id).classList.toggle('open',open);
@@ -285,6 +285,14 @@ function renderSubtitleAtTime(){
  const cue=state.subtitleCues.find(c=>now>=c.start&&now<=c.end);
  overlay.textContent=cue?cue.text:'';
  overlay.style.display=cue?'block':'none';
+}
+function startSubtitleSync(){
+ if(state.subtitleFrame)return;
+ const tick=()=>{state.subtitleFrame=requestAnimationFrame(tick);renderSubtitleAtTime();};
+ state.subtitleFrame=requestAnimationFrame(tick);
+}
+function stopSubtitleSync(){
+ if(state.subtitleFrame){cancelAnimationFrame(state.subtitleFrame);state.subtitleFrame=null;}
 }
 async function loadSubtitleFile(url){
  state.subtitleCues=[];state.subtitleEnabled=true;
