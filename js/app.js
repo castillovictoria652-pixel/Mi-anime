@@ -137,9 +137,12 @@ function assTimestampToVtt(value){
 }
 function convertAssToVtt(source){
  const lines=String(source||'').replace(/^\uFEFF/,'').split(/\r?\n/);
- let format=[],cues=[];
+ let section='',format=[],cues=[];
  for(const line of lines){
-  if(/^Format:/i.test(line.trim())&&format.length===0){format=line.slice(line.indexOf(':')+1).split(',').map(x=>x.trim().toLowerCase());continue;}
+  const sectionMatch=line.trim().match(/^\[([^\]]+)\]$/);
+  if(sectionMatch){section=sectionMatch[1].toLowerCase();continue;}
+  if(section!=='events')continue;
+  if(/^Format:/i.test(line.trim())){format=line.slice(line.indexOf(':')+1).split(',').map(x=>x.trim().toLowerCase());continue;}
   if(!/^Dialogue:/i.test(line.trim()))continue;
   const raw=line.slice(line.indexOf(':')+1).trim(),parts=raw.split(',');
   if(parts.length<format.length)continue;
