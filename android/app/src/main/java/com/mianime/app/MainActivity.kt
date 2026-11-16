@@ -105,7 +105,7 @@ class MainActivity : Activity() {
                 setAcceptThirdPartyCookies(created, true)
             }
 
-            // The bridge is intended for the first-party Mi Anime document only.
+            // WebView exposes this bridge to frames too: keep it minimal and never add secrets or privileged actions.
             addJavascriptInterface(MiAnimeBridge(), "MiAnimeAndroid")
 
             webChromeClient = object : WebChromeClient() {
