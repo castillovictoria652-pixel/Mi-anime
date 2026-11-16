@@ -154,14 +154,14 @@ body.fake-player-open{overflow:hidden!important;overscroll-behavior:none!importa
 .netflix-episode .episode-play{flex:0 0 auto;background:#eee;color:#111;border-radius:4px;padding:9px 15px}
 .netflix-episode .episode-edit,.netflix-episode .episode-delete{flex:0 0 auto;padding:8px 10px}
 @media(max-width:650px){
- .netflix-episode{gap:9px!important;padding:10px 2px!important;min-height:82px!important}
- .netflix-episode .episode-art{flex-basis:88px!important;width:88px!important}
+ .netflix-episode{gap:7px!important;padding:8px 2px!important;min-height:64px!important}
+ .netflix-episode .episode-art{flex:0 0 64px!important;flex-basis:64px!important;width:64px!important;min-width:64px!important;max-width:64px!important}
  .netflix-episode .episode-heading{gap:6px}
- .netflix-episode .episode-heading>b{font-size:12px}
- .netflix-episode .episode-number{font-size:14px;min-width:18px}
- .netflix-episode .episode-info p{font-size:10px;margin:5px 0 3px;-webkit-line-clamp:2}
+ .netflix-episode .episode-heading>b{font-size:11px}
+ .netflix-episode .episode-number{font-size:12px;min-width:15px}
+ .netflix-episode .episode-info p{font-size:9px;margin:3px 0 2px;-webkit-line-clamp:1}
  .netflix-episode .episode-info small{font-size:9px}
- .netflix-episode .episode-play{font-size:10px;padding:7px 9px}
+ .netflix-episode .episode-play{font-size:9px;padding:6px 7px}
  .netflix-episode .episode-edit,.netflix-episode .episode-delete{font-size:9px;padding:6px}
  .episode-art-play{opacity:.9;font-size:19px}
 }
