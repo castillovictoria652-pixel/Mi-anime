@@ -24,7 +24,7 @@ export default {
       const code = url.searchParams.get("code") || "";
       const fileid = url.searchParams.get("fileid") || "";
       if (!/^[a-zA-Z0-9_-]{8,120}$/.test(code)) return json({ error: "El código del enlace pCloud no es válido." }, 400);
-      if (!/^\d{5,20}$/.test(fileid)) return json({ error: "Falta un fileid válido de pCloud." }, 400);
+      if (fileid && !/^\d{5,20}$/.test(fileid)) return json({ error: "El fileid de pCloud no es válido." }, 400);
 
       try {
         const range = request.headers.get("Range");
@@ -41,7 +41,7 @@ export default {
         for (const method of linkMethods) {
           const apiUrl = new URL("https://api.pcloud.com/" + method);
           apiUrl.searchParams.set("code", code);
-          apiUrl.searchParams.set("fileid", fileid);
+          if (fileid) apiUrl.searchParams.set("fileid", fileid);
           const apiResponse = await fetch(apiUrl.toString(), {
             headers: { "Referer": "https://my.pcloud.com/" }
           });
@@ -119,13 +119,13 @@ export default {
 
       const code = url.searchParams.get("code") || "";
       const fileid = url.searchParams.get("fileid") || "";
-      if (!/^[a-zA-Z0-9_-]{8,120}$/.test(code) || !/^\d{5,20}$/.test(fileid)) {
-        return json({ error: "Se requiere un código público y un fileid válido." }, 400);
+      if (!/^[a-zA-Z0-9_-]{8,120}$/.test(code) || (fileid && !/^\d{5,20}$/.test(fileid))) {
+        return json({ error: "Se requiere un código público válido y, si el enlace es de carpeta, un fileid válido." }, 400);
       }
       try {
         const apiUrl = new URL("https://api.pcloud.com/getpubvideolinks");
         apiUrl.searchParams.set("code", code);
-        apiUrl.searchParams.set("fileid", fileid);
+        if (fileid) apiUrl.searchParams.set("fileid", fileid);
         const response = await fetch(apiUrl.toString(), { headers: { "Referer": "https://my.pcloud.com/" } });
         const payload = await response.json();
         if (!response.ok || payload.result !== 0) {
