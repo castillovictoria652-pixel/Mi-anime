@@ -10,14 +10,11 @@ import android.view.View
 import android.view.WindowManager
 import android.webkit.CookieManager
 import android.webkit.JavascriptInterface
-import android.webkit.SafeBrowsingResponse
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
-import android.webkit.WebViewRenderProcess
-import android.webkit.WebViewRenderProcessClient
 import android.net.http.SslError
 import android.webkit.SslErrorHandler
 import android.widget.FrameLayout
@@ -82,7 +79,8 @@ class MainActivity : Activity() {
     }
 
     private fun createWebView(): WebView {
-        return WebView(this).apply {
+        val created = WebView(this)
+        return created.apply {
             setBackgroundColor(Color.BLACK)
             isVerticalScrollBarEnabled = false
             isHorizontalScrollBarEnabled = false
@@ -104,7 +102,7 @@ class MainActivity : Activity() {
 
             CookieManager.getInstance().apply {
                 setAcceptCookie(true)
-                setAcceptThirdPartyCookies(this@apply, true)
+                setAcceptThirdPartyCookies(created, true)
             }
 
             // The bridge is intended for the first-party Mi Anime document only.
