@@ -22,12 +22,26 @@ window.addEventListener('pagehide',()=>{syncNativePlayback(false);syncNativeOrie
 document.addEventListener('visibilitychange',()=>{syncNativePlayback(!document.hidden&&!$('player')?.paused);});
 const OFFLINE_KEY='miAnimeOfflineCatalogV1';
 const GUEST_HISTORY_KEY='miAnimeGuestHistoryV1';
+const USER_HISTORY_KEY='miAnimeUserHistoryV1';
 function loadGuestHistory(){
  try{
   const rows=JSON.parse(localStorage.getItem(GUEST_HISTORY_KEY)||'[]');
   state.history=Array.isArray(rows)?rows.filter(row=>row&&row.episode_id&&row.series_id).slice(0,30):[];
   state.watched=new Set(state.history.filter(row=>row.duration_seconds>0&&row.progress_seconds>=row.duration_seconds-15).map(row=>String(row.episode_id)));
  }catch(error){state.history=[];state.watched=new Set();diagnostics.record('history.local-read-error',{message:error.message},'warning');}
+}
+function loadCachedUserHistory(){
+ if(!state.user?.id)return;
+ try{
+  const rows=JSON.parse(localStorage.getItem(USER_HISTORY_KEY+':'+state.user.id)||'[]');
+  state.history=Array.isArray(rows)?rows.filter(row=>row&&row.episode_id&&row.series_id).slice(0,30):[];
+  state.watched=new Set(state.history.filter(row=>row.duration_seconds>0&&row.progress_seconds>=row.duration_seconds*.95).map(row=>String(row.episode_id)));
+ }catch(error){state.history=[];state.watched=new Set();diagnostics.record('history.cache-read-error',{message:error.message},'warning');}
+}
+function saveCachedUserHistory(){
+ if(!state.user?.id)return;
+ try{localStorage.setItem(USER_HISTORY_KEY+':'+state.user.id,JSON.stringify(state.history.slice(0,30)));}
+ catch(error){diagnostics.record('history.cache-write-error',{message:error.message},'warning');}
 }
 function saveGuestProgress(ep,seconds,duration){
  if(!ep?.id||seconds<=2)return;
@@ -42,7 +56,7 @@ function saveGuestProgress(ep,seconds,duration){
  }catch(error){diagnostics.record('history.local-write-error',{message:error.message},'warning');}
 }
 
-function restoreOfflineCatalog(){try{const saved=JSON.parse(localStorage.getItem(OFFLINE_KEY)||'null');if(!saved?.titles)return false;state.titles=saved.titles.map(normTitle);rebuildSearchIndex();state.seasons=saved.seasons||[];state.episodes=saved.episodes||[];state.watchlist=new Set();if(state.guest)loadGuestHistory();else{state.history=[];state.watched=new Set();}state.profile=null;state.genres=[...new Set(state.titles.flatMap(x=>String(x.genres||'').split(',').map(s=>s.trim()).filter(Boolean)))].sort();render();return true;}catch(e){console.warn('No se pudo recuperar el catálogo local',e);return false;}}
+function restoreOfflineCatalog(){try{const saved=JSON.parse(localStorage.getItem(OFFLINE_KEY)||'null');if(!saved?.titles)return false;state.titles=saved.titles.map(normTitle);rebuildSearchIndex();state.seasons=saved.seasons||[];state.episodes=saved.episodes||[];state.watchlist=new Set();if(state.guest)loadGuestHistory();else loadCachedUserHistory();state.profile=null;state.genres=[...new Set(state.titles.flatMap(x=>String(x.genres||'').split(',').map(s=>s.trim()).filter(Boolean)))].sort();render();return true;}catch(e){console.warn('No se pudo recuperar el catálogo local',e);return false;}}
 function saveOfflineCatalog(titles,seasons,episodes){try{localStorage.setItem(OFFLINE_KEY,JSON.stringify({savedAt:Date.now(),titles,seasons,episodes}));}catch(e){console.warn('No hay espacio para guardar el catálogo local',e);}}
 
 const state={user:null,admin:false,guest:false,titles:[],seasons:[],episodes:[],genres:[],watchlist:new Set(),history:[],watched:new Set(),selected:null,selectedSeason:null,activeEpisode:null,episodeQueue:[],hls:null,plyr:null,videojs:null,view:'home',cloud:{name:'',preset:''},profile:null,searchIndex:new Map(),playerRetryCount:0,playerRetryTimer:null,currentSourceUrl:'',currentSourceType:'video/mp4',resumeAt:0};
@@ -205,7 +219,7 @@ async function loadData(){
   supabase.from('anime_profiles').select('*').eq('id',state.user.id).maybeSingle()
  ]);
  for(const [r,n] of [[titlesRes,'series'],[seasonsRes,'temporadas'],[episodesRes,'episodios'],[watchRes,'lista'],[historyRes,'historial']])if(r.error)throw new Error('Error cargando '+n+': '+r.error.message);
- saveOfflineCatalog(titlesRes.data||[],seasonsRes.data||[],episodesRes.data||[]);state.titles=(titlesRes.data||[]).map(normTitle);rebuildSearchIndex();await Promise.all(state.titles.map(async t=>{if(t.storage_path){const {data,error}=await supabase.storage.from('mi-anime').createSignedUrl(t.storage_path,3600);if(!error)t.url=data.signedUrl;}if(t.poster&&t.poster.startsWith('posters/')){t.posterStoragePath=t.poster;const {data,error}=await supabase.storage.from('mi-anime').createSignedUrl(t.poster,3600);if(!error)t.poster=data.signedUrl;}}));state.seasons=seasonsRes.data||[];state.episodes=episodesRes.data||[];await Promise.all(state.episodes.map(async ep=>{if(ep.storage_path){const {data,error}=await supabase.storage.from('mi-anime').createSignedUrl(ep.storage_path,3600);if(!error)ep.source_url=data.signedUrl;}}));state.watchlist=new Set((watchRes.data||[]).map(x=>String(x.series_id)));state.history=historyRes.data||[];state.watched=new Set(state.history.filter(h=>h.duration_seconds>0&&h.progress_seconds>=h.duration_seconds*.95).map(h=>String(h.episode_id)));state.profile=profileRes.data||null;if(!state.profile){const {error:profileError}=await supabase.from('anime_profiles').upsert({id:state.user.id,display_name:(state.user.email||'').split('@')[0]},{onConflict:'id'});if(profileError)console.warn('No se pudo crear perfil',profileError.message);else state.profile={id:state.user.id,display_name:(state.user.email||'').split('@')[0]};}
+ saveOfflineCatalog(titlesRes.data||[],seasonsRes.data||[],episodesRes.data||[]);state.titles=(titlesRes.data||[]).map(normTitle);rebuildSearchIndex();await Promise.all(state.titles.map(async t=>{if(t.storage_path){const {data,error}=await supabase.storage.from('mi-anime').createSignedUrl(t.storage_path,3600);if(!error)t.url=data.signedUrl;}if(t.poster&&t.poster.startsWith('posters/')){t.posterStoragePath=t.poster;const {data,error}=await supabase.storage.from('mi-anime').createSignedUrl(t.poster,3600);if(!error)t.poster=data.signedUrl;}}));state.seasons=seasonsRes.data||[];state.episodes=episodesRes.data||[];await Promise.all(state.episodes.map(async ep=>{if(ep.storage_path){const {data,error}=await supabase.storage.from('mi-anime').createSignedUrl(ep.storage_path,3600);if(!error)ep.source_url=data.signedUrl;}}));state.watchlist=new Set((watchRes.data||[]).map(x=>String(x.series_id)));state.history=historyRes.data||[];state.watched=new Set(state.history.filter(h=>h.duration_seconds>0&&h.progress_seconds>=h.duration_seconds*.95).map(h=>String(h.episode_id)));saveCachedUserHistory();state.profile=profileRes.data||null;if(!state.profile){const {error:profileError}=await supabase.from('anime_profiles').upsert({id:state.user.id,display_name:(state.user.email||'').split('@')[0]},{onConflict:'id'});if(profileError)console.warn('No se pudo crear perfil',profileError.message);else state.profile={id:state.user.id,display_name:(state.user.email||'').split('@')[0]};}
  const g=[...new Set(state.titles.flatMap(x=>String(x.genres||'').split(',').map(s=>s.trim()).filter(Boolean)))].sort();state.genres=g;render();
 }
 function titleById(id){return state.titles.find(t=>String(t.id)===String(id));}
@@ -465,7 +479,7 @@ async function saveProgress(ep,seconds,{force=false}={}){
  if(error){diagnostics.record('history.remote-write-error',{message:error.message},'warning');console.warn('No se pudo guardar progreso',error.message);}
  else{
   state.history=[row,...state.history.filter(item=>String(item.episode_id)!==String(ep.id))].slice(0,30);
-  renderContinue();
+  saveCachedUserHistory();renderContinue();
  }
 }
 function flushActiveProgress(){
@@ -484,7 +498,7 @@ async function markEpisodeWatched(ep){
   const row={user_id:state.user.id,episode_id:ep.id,series_id:String(ep.series_id),progress_seconds:duration||Math.floor($('player').currentTime||0),duration_seconds:duration,updated_at:new Date().toISOString()};
   const {error}=await supabase.from('anime_watch_history').upsert(row,{onConflict:'user_id,episode_id'});
   if(error){diagnostics.record('history.complete-write-error',{message:error.message},'warning');console.warn('No se pudo marcar como visto',error.message);}
-  else{state.history=[row,...state.history.filter(h=>String(h.episode_id)!==String(ep.id))].slice(0,30);renderContinue();}
+  else{state.history=[row,...state.history.filter(h=>String(h.episode_id)!==String(ep.id))].slice(0,30);saveCachedUserHistory();renderContinue();}
  }
  if(state.selected)renderEpisodes();
 }
