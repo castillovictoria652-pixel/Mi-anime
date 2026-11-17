@@ -53,7 +53,7 @@ require("MiAnimeIntegrationStatus" in app and "MiAnimeDiagnostics" in app,
         "Integrated runtime diagnostics must be exposed.")
 require(not re.search(r"subtitle_url|generate_subtitles|captions_", migration + app, re.I),
         "Subtitle generation or subtitle fields must not be reintroduced.")
-require("/android/" in ignore and "/rust/" in ignore and "/database/" in ignore,
+require("/android/" in ignore and "/rust/" in ignore and "/database/" in ignore and "/src/" in ignore and "/scripts/" in ignore and "/tsconfig.json" in ignore,
         "Native, Rust and database sources must stay excluded from public static assets.")
 
 print("Mi Anime cross-language integration contracts: OK")
