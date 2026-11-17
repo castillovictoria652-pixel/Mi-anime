@@ -17,6 +17,8 @@ alter table public.anime_watchlist enable row level security;
 alter table public.anime_watch_history enable row level security;
 
 drop policy if exists "public read series" on public.series;
+drop policy if exists "Public read anime catalog" on public.series;
+drop policy if exists "Eris manages anime catalog" on public.series;
 drop policy if exists "admin manage series" on public.series;
 drop policy if exists "admin insert series" on public.series;
 drop policy if exists "admin update series" on public.series;
@@ -35,6 +37,8 @@ create policy "admin delete series" on public.series
   using (lower(coalesce((select auth.jwt())->>'email',''))='castillovictoria652@gmail.com');
 
 drop policy if exists "public read seasons" on public.anime_seasons;
+drop policy if exists "Public read anime seasons" on public.anime_seasons;
+drop policy if exists "Eris manage anime seasons" on public.anime_seasons;
 drop policy if exists "admin manage seasons" on public.anime_seasons;
 drop policy if exists "admin insert seasons" on public.anime_seasons;
 drop policy if exists "admin update seasons" on public.anime_seasons;
@@ -53,6 +57,8 @@ create policy "admin delete seasons" on public.anime_seasons
   using (lower(coalesce((select auth.jwt())->>'email',''))='castillovictoria652@gmail.com');
 
 drop policy if exists "public read episodes" on public.anime_episodes;
+drop policy if exists "Public read anime episodes" on public.anime_episodes;
+drop policy if exists "Eris manage anime episodes" on public.anime_episodes;
 drop policy if exists "admin manage episodes" on public.anime_episodes;
 drop policy if exists "admin insert episodes" on public.anime_episodes;
 drop policy if exists "admin update episodes" on public.anime_episodes;
@@ -71,6 +77,7 @@ create policy "admin delete episodes" on public.anime_episodes
   using (lower(coalesce((select auth.jwt())->>'email',''))='castillovictoria652@gmail.com');
 
 drop policy if exists "users own anime profile" on public.anime_profiles;
+drop policy if exists "Users manage own anime profile" on public.anime_profiles;
 drop policy if exists "admin read anime profiles" on public.anime_profiles;
 drop policy if exists "users read own or admin anime profiles" on public.anime_profiles;
 drop policy if exists "users insert own anime profile" on public.anime_profiles;
@@ -87,11 +94,13 @@ create policy "users delete own anime profile" on public.anime_profiles
   for delete to authenticated using ((select auth.uid())=id);
 
 drop policy if exists "users own watchlist" on public.anime_watchlist;
+drop policy if exists "Users manage own anime watchlist" on public.anime_watchlist;
 drop policy if exists "users manage own watchlist" on public.anime_watchlist;
 create policy "users manage own watchlist" on public.anime_watchlist
   for all to authenticated using ((select auth.uid())=user_id) with check ((select auth.uid())=user_id);
 
 drop policy if exists "users own watch history" on public.anime_watch_history;
+drop policy if exists "Users manage own anime history" on public.anime_watch_history;
 drop policy if exists "users manage own watch history" on public.anime_watch_history;
 create policy "users manage own watch history" on public.anime_watch_history
   for all to authenticated using ((select auth.uid())=user_id) with check ((select auth.uid())=user_id);
