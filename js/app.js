@@ -83,7 +83,33 @@ const iframeEmbed=u=>{try{const x=new URL(u),host=x.hostname.replace(/^www\./,''
 const isDirectMedia=u=>/\.(?:mp4|m4v|webm|ogv|mov|m3u8|mpd)(?:$|[?#])/i.test(u||'')||muxVideo(u)||cloudVideo(u)||isDropbox(u)||isPcloudStream(u);
 const resolveSource=u=>{if(!u)return {url:'',mode:'video',kind:'empty'};const rustKind=window.miAnimeRust?.classifyMediaUrl(u)||'unknown';if(rustKind==='pcloud')return {url:u,mode:'pcloud',kind:rustKind};if(rustKind==='dropbox')return {url:dropboxRaw(u),mode:'video',kind:rustKind};if(rustKind==='google-drive'||rustKind==='mega'||rustKind==='youtube'||/vimeo|dailymotion/.test(rustKind)||isDrive(u)||isMega(u)||/youtube\.com|youtu\.be|vimeo\.com|dailymotion\.com|dai\.ly/i.test(u))return {url:iframeEmbed(u),mode:'iframe',kind:rustKind};if(['mux-hls','hls','dash','mp4','cloudinary'].includes(rustKind)||isDirectMedia(u))return {url:u,mode:'video',kind:rustKind};return {url:iframeEmbed(u),mode:'iframe',kind:rustKind};};
 const videoUrl=u=>resolveSource(u).url;
-async function inspectHlsWithRust(url){const engine=await rustEngineReady;if(!engine||!url||!/(?:\.m3u8)(?:$|[?#])/i.test(url))return null;try{const response=await fetch(url,{cache:'no-store'});if(!response.ok)throw new Error('HTTP '+response.status);const result=engine.analyzeHlsManifest(await response.text());if(result){document.documentElement.dataset.hlsSegments=String(result.segment_count||0);document.documentElement.dataset.hlsVariants=String(result.variant_count||0);console.info('Análisis HLS Rust:',result);}return result;}catch(error){console.info('Análisis HLS Rust no disponible para esta fuente (CORS o acceso):',error);return null;}}
+const hlsAnalysisCache=new Map();
+async function inspectHlsWithRust(url){
+ const engine=await rustEngineReady;
+ if(engine?.backend!=='rust-wasm'||!url||!/(?:\.m3u8)(?:$|[?#])/i.test(url))return null;
+ let cacheKey=url;
+ try{const parsed=new URL(url,location.href);cacheKey=parsed.origin+parsed.pathname;}catch{cacheKey=url.split(/[?#]/,1)[0];}
+ if(hlsAnalysisCache.has(cacheKey))return hlsAnalysisCache.get(cacheKey);
+ try{
+  const response=await fetch(url,{cache:'default'});
+  if(!response.ok)throw new Error('HTTP '+response.status);
+  const result=engine.analyzeHlsManifest(await response.text());
+  if(result){
+   document.documentElement.dataset.hlsSegments=String(result.segment_count||0);
+   document.documentElement.dataset.hlsVariants=String(result.variant_count||0);
+   diagnostics.record('hls.analysis',{segments:result.segment_count||0,variants:result.variant_count||0,durationSeconds:result.duration_seconds||0,live:!result.has_endlist});
+   if(result.has_endlist){
+    hlsAnalysisCache.set(cacheKey,result);
+    if(hlsAnalysisCache.size>25)hlsAnalysisCache.delete(hlsAnalysisCache.keys().next().value);
+   }
+  }
+  return result;
+ }catch(error){
+  diagnostics.record('hls.analysis-unavailable',{message:error.message},'warning');
+  console.info('Análisis HLS Rust no disponible para esta fuente (CORS o acceso):',error);
+  return null;
+ }
+}
 let activeMuxUploadId=null;
 async function setupMuxUploader(){
  const uploader=$('muxUploader');if(!uploader)return;
