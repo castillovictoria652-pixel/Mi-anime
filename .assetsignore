@@ -13,3 +13,7 @@
 /ARCHITECTURE.md
 /wasm/*.d.ts
 /wasm/package.json
+/src/
+/scripts/
+/tsconfig.json
+/.github/
