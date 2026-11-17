@@ -24,7 +24,7 @@ const OFFLINE_KEY='miAnimeOfflineCatalogV1';
 function restoreOfflineCatalog(){try{const saved=JSON.parse(localStorage.getItem(OFFLINE_KEY)||'null');if(!saved?.titles)return false;state.titles=saved.titles.map(normTitle);rebuildSearchIndex();state.seasons=saved.seasons||[];state.episodes=saved.episodes||[];state.watchlist=new Set();state.history=[];state.watched=new Set();state.profile=null;state.genres=[...new Set(state.titles.flatMap(x=>String(x.genres||'').split(',').map(s=>s.trim()).filter(Boolean)))].sort();render();return true;}catch(e){console.warn('No se pudo recuperar el catálogo local',e);return false;}}
 function saveOfflineCatalog(titles,seasons,episodes){try{localStorage.setItem(OFFLINE_KEY,JSON.stringify({savedAt:Date.now(),titles,seasons,episodes}));}catch(e){console.warn('No hay espacio para guardar el catálogo local',e);}}
 
-const state={user:null,admin:false,guest:false,titles:[],seasons:[],episodes:[],genres:[],watchlist:new Set(),history:[],watched:new Set(),selected:null,selectedSeason:null,activeEpisode:null,episodeQueue:[],hls:null,plyr:null,videojs:null,view:'home',cloud:{name:'',preset:''},profile:null,searchIndex:new Map()};
+const state={user:null,admin:false,guest:false,titles:[],seasons:[],episodes:[],genres:[],watchlist:new Set(),history:[],watched:new Set(),selected:null,selectedSeason:null,activeEpisode:null,episodeQueue:[],hls:null,plyr:null,videojs:null,view:'home',cloud:{name:'',preset:''},profile:null,searchIndex:new Map(),playerRetryCount:0,playerRetryTimer:null,currentSourceUrl:'',currentSourceType:'video/mp4'};
 const normalizeSearchText=value=>String(value??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
 function rebuildSearchIndex(){state.searchIndex=new Map(state.titles.map(title=>[String(title.id),normalizeSearchText([title.name,title.description,title.genres].join(' '))]));}
 
@@ -109,7 +109,7 @@ setupMuxUploader();
 // Rust/WASM aporta normalización y clasificación compartidas; JavaScript conserva el fallback.
 // Reproductor HTML5 nativo: se elimina Plyr para evitar que reaparezca la interfaz anterior.
 function openModal(id){modal(id,true)}
-function closeAllPlayer(){syncNativePlayback(false);syncNativeOrientation('auto');try{if(screen.orientation?.unlock)screen.orientation.unlock();}catch(e){}if(document.fullscreenElement&&$('playerShell')?.contains(document.fullscreenElement))document.exitFullscreen?.().catch(()=>{});if(state.plyrSettingsObserver){state.plyrSettingsObserver.disconnect();state.plyrSettingsObserver=null;}if(state.videojs){try{state.videojs.pause();state.videojs.reset();}catch(e){console.warn('No se pudo reiniciar Video.js',e);}}$('playerStage')?.classList.remove('pcloud-native-player');$('playerModal')?.classList.remove('fake-player-fullscreen');document.body.classList.remove('fake-player-open');if(state.hls){state.hls.destroy();state.hls=null;}const video=$('player');if(video){video.pause();video.querySelectorAll('track').forEach(track=>track.remove());video.removeAttribute('src');video.load();}const oldFrame=$('drivePlayer');if(oldFrame){const freshFrame=oldFrame.cloneNode(false);freshFrame.removeAttribute('src');freshFrame.classList.add('hidden');oldFrame.replaceWith(freshFrame);}if(state.videojs)state.videojs.el()?.classList.add('hidden');else video?.classList.add('hidden');}
+function closeAllPlayer(){if(state.playerRetryTimer){clearTimeout(state.playerRetryTimer);state.playerRetryTimer=null;}state.currentSourceUrl='';state.playerRetryCount=0;syncNativePlayback(false);syncNativeOrientation('auto');try{if(screen.orientation?.unlock)screen.orientation.unlock();}catch(e){}if(document.fullscreenElement&&$('playerShell')?.contains(document.fullscreenElement))document.exitFullscreen?.().catch(()=>{});if(state.plyrSettingsObserver){state.plyrSettingsObserver.disconnect();state.plyrSettingsObserver=null;}if(state.videojs){try{state.videojs.pause();state.videojs.reset();}catch(e){console.warn('No se pudo reiniciar Video.js',e);}}$('playerStage')?.classList.remove('pcloud-native-player');$('playerModal')?.classList.remove('fake-player-fullscreen');document.body.classList.remove('fake-player-open');if(state.hls){state.hls.destroy();state.hls=null;}const video=$('player');if(video){video.pause();video.querySelectorAll('track').forEach(track=>track.remove());video.removeAttribute('src');video.load();}const oldFrame=$('drivePlayer');if(oldFrame){const freshFrame=oldFrame.cloneNode(false);freshFrame.removeAttribute('src');freshFrame.classList.add('hidden');oldFrame.replaceWith(freshFrame);}if(state.videojs)state.videojs.el()?.classList.add('hidden');else video?.classList.add('hidden');}
 document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.close==='playerModal'){if(document.fullscreenElement===$('playerShell')){document.exitFullscreen().catch(()=>{});try{screen.orientation?.unlock?.();}catch(e){}}closeAllPlayer();}modal(b.dataset.close,false);}));
 document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',e=>{if(e.target===m){if(m.id==='playerModal')closeAllPlayer();modal(m.id,false);}}));
 function applyUser(user){state.user=user;state.guest=!user;state.admin=!!user&&String(user.email||'').toLowerCase()===ADMIN_EMAIL;$('adminOpen').classList.toggle('hidden',!state.admin);$('profileButton').textContent=(user?.email||'U').slice(0,1).toUpperCase();}
@@ -307,6 +307,7 @@ function enterLandscapePlayback(){
 async function startPlayer(ep,queue){
  // Al reproducir, salir de la ficha y mostrar el reproductor como pantalla activa.
  closeAllPlayer();
+ state.playerRetryCount=0;
  modal('detailModal',false);
  modal('playerModal',true);
  
@@ -318,8 +319,26 @@ async function startPlayer(ep,queue){
  if(source.mode==='iframe'){if(state.videojs)state.videojs.el().classList.add('hidden');else $('player').classList.add('hidden');$('drivePlayer').classList.remove('hidden');$('drivePlayer').src=url;$('playerNotice').textContent=/youtube\.com\/embed\//i.test(url)?'Reproductor oficial de YouTube.':'Contenido abierto mediante el reproductor externo del proveedor.';}
  else{
   $('drivePlayer').classList.add('hidden');if(!window.videojs){$('playerNotice').textContent='No se pudo cargar Video.js. Comprueba tu conexión y vuelve a intentarlo.';modal('playerModal');return;}
-  if(!state.videojs){state.videojs=window.videojs($('player'),{controls:true,autoplay:false,preload:'auto',responsive:true,fluid:false,fill:true,aspectRatio:'16:9',playbackRates:[0.5,0.75,1,1.25,1.5,1.75,2],controlBar:{children:['playToggle','progressControl','currentTimeDisplay','timeDivider','durationDisplay','volumePanel','playbackRateMenuButton','pictureInPictureToggle','fullscreenToggle']},html5:{vhs:{overrideNative:!(/iPad|iPhone|iPod/.test(navigator.userAgent))},nativeAudioTracks:false,nativeVideoTracks:false,nativeTextTracks:false},userActions:{hotkeys:true}});state.videojs.on('error',()=>{const err=state.videojs.error();diagnostics.record('player.error',{code:err?.code||null,message:err?.message||'Error de reproducción'},'error');if(err)$('playerNotice').textContent='No se pudo reproducir este vídeo: '+(err.message||'fuente no compatible o acceso denegado')+'.';});state.videojs.on('loadedmetadata',updateQualityOptions);if(typeof state.videojs.hlsQualitySelector==='function')state.videojs.hlsQualitySelector({displayCurrentQuality:true});}
-  const p=state.videojs;p.el().classList.remove('hidden');p.reset();if(source.mode==='video'&&/(?:\.m3u8)(?:$|[?#])/i.test(url))void inspectHlsWithRust(url);const type=/\.m3u8($|\?)/i.test(url)?'application/x-mpegURL':/\.webm($|\?)/i.test(url)?'video/webm':/\.mpd($|\?)/i.test(url)?'application/dash+xml':'video/mp4';p.src({src:url,type});p.playbackRate(Number($('playbackRate').value)||1);
+  if(!state.videojs){state.videojs=window.videojs($('player'),{controls:true,autoplay:false,preload:'auto',responsive:true,fluid:false,fill:true,aspectRatio:'16:9',playbackRates:[0.5,0.75,1,1.25,1.5,1.75,2],controlBar:{children:['playToggle','progressControl','currentTimeDisplay','timeDivider','durationDisplay','volumePanel','playbackRateMenuButton','pictureInPictureToggle','fullscreenToggle']},html5:{vhs:{overrideNative:!(/iPad|iPhone|iPod/.test(navigator.userAgent))},nativeAudioTracks:false,nativeVideoTracks:false,nativeTextTracks:false},userActions:{hotkeys:true}});state.videojs.on('error',()=>{
+   const err=state.videojs.error();
+   diagnostics.record('player.error',{code:err?.code||null,message:err?.message||'Error de reproducción'},'error');
+   if(err?.code===2&&state.playerRetryCount<1&&state.currentSourceUrl){
+    state.playerRetryCount++;
+    diagnostics.record('player.retry',{attempt:state.playerRetryCount,reason:'network'},'warning');
+    msg('playerNotice','Se interrumpió la conexión. Reintentando la reproducción una vez…');
+    if(state.playerRetryTimer)clearTimeout(state.playerRetryTimer);
+    state.playerRetryTimer=setTimeout(()=>{
+     state.playerRetryTimer=null;
+     const player=state.videojs;
+     if(!player||!state.activeEpisode)return;
+     player.src({src:state.currentSourceUrl,type:state.currentSourceType});
+     player.play().catch(()=>msg('playerNotice','No se pudo reanudar automáticamente. Pulsa reproducir para intentarlo.'));
+    },900);
+    return;
+   }
+   if(err)$('playerNotice').textContent='No se pudo reproducir este vídeo: '+(err.message||'fuente no compatible o acceso denegado')+'.';
+  });state.videojs.on('loadedmetadata',updateQualityOptions);['waiting','stalled','playing','loadedmetadata','ended'].forEach(name=>state.videojs.on(name,()=>diagnostics.record('player.'+name,{source:state.activeEpisode?.id?'episode':'movie'})));if(typeof state.videojs.hlsQualitySelector==='function')state.videojs.hlsQualitySelector({displayCurrentQuality:true});}
+  const p=state.videojs;p.el().classList.remove('hidden');p.reset();if(source.mode==='video'&&/(?:\.m3u8)(?:$|[?#])/i.test(url))void inspectHlsWithRust(url);const type=/\.m3u8($|\?)/i.test(url)?'application/x-mpegURL':/\.webm($|\?)/i.test(url)?'video/webm':/\.mpd($|\?)/i.test(url)?'application/dash+xml':'video/mp4';state.currentSourceUrl=url;state.currentSourceType=type;p.src({src:url,type});p.playbackRate(Number($('playbackRate').value)||1);
   
   $('playerNotice').textContent='Video.js + HTML5 activo.';
  }
