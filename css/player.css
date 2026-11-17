@@ -394,3 +394,9 @@ body.fake-player-open{overflow:hidden!important;overscroll-behavior:none!importa
 .player-shell:-webkit-full-screen .player-stage.video-is-landscape .video-js .vjs-tech{
  transform:translateY(8px)!important;
 }
+
+
+/* Controles de salto temporal compactos en móvil y escritorio. */
+#skipBack,#skipForward{min-width:68px;font-variant-numeric:tabular-nums}
+#skipBack:active,#skipForward:active{transform:scale(.96)}
+@media(max-width:650px){#skipBack,#skipForward{min-width:54px;padding:7px 6px!important}}

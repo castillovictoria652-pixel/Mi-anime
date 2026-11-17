@@ -254,17 +254,31 @@ function renderHomeShelves(all){
  const add=(title,list)=>{const unique=[...new Map(list.map(t=>[String(t.id),t])).values()];if(unique.length)rows.push({title,items:unique.slice(0,14)});};
  const recent=[...all].sort((a,b)=>String(b.created_at||'').localeCompare(String(a.created_at||'')));
  const rated=[...all].sort((a,b)=>(b.rating||0)-(a.rating||0));
- add('Lo más visto en Mi Anime',rated);
+ add('Mejor valorados',rated);
  add('Añadidos recientemente',recent);
  if(state.history.length){const ids=[...new Set(state.history.map(h=>String(h.series_id)))];add('Continúa explorando',ids.map(id=>titleById(id)).filter(Boolean));}
  add('Series de anime',all.filter(t=>t.type!=='movie'));
- add('Películas de anime',all.filter(t=>t.type==='movie'));
+ add('Películas destacadas',all.filter(t=>t.type==='movie').sort((a,b)=>(b.rating||0)-(a.rating||0)));
+ add('Series destacadas',all.filter(t=>t.type!=='movie').sort((a,b)=>(b.rating||0)-(a.rating||0)));
+ const episodeCounts=new Map();state.episodes.forEach(ep=>episodeCounts.set(String(ep.series_id),(episodeCounts.get(String(ep.series_id))||0)+1));
+ add('Para maratonear',all.filter(t=>t.type!=='movie'&&(episodeCounts.get(String(t.id))||0)>0).sort((a,b)=>(episodeCounts.get(String(b.id))||0)-(episodeCounts.get(String(a.id))||0)));
  state.genres.slice(0,8).forEach(g=>add(g,all.filter(t=>String(t.genres||'').split(',').map(x=>x.trim()).includes(g))));
  host.replaceChildren(...rows.map(row=>{
   const section=document.createElement('section');section.className='shelf home-shelf';
   const head=document.createElement('div');head.className='shelf-head';head.innerHTML='<h2>'+esc(row.title)+'</h2><span class="shelf-more">Explorar ›</span>';
   const rail=document.createElement('div');rail.className='poster-row netflix-row';
   rail.replaceChildren(...row.items.map(card));section.append(head,rail);return section;
+ }));
+}
+function renderGenreChips(){
+ const host=$('genreChips');if(!host)return;
+ const selected=$('genreFilter').value||'';
+ const values=['',...state.genres];
+ host.replaceChildren(...values.map(value=>{
+  const button=document.createElement('button');button.type='button';
+  button.className='genre-chip'+(selected===value?' active':'');
+  button.textContent=value||'Todos';button.setAttribute('aria-pressed',String(selected===value));
+  button.onclick=()=>{$('genreFilter').value=value;render();};return button;
  }));
 }
 function render(){
@@ -274,12 +288,15 @@ function render(){
  const all=state.titles.filter(t=>(!queryTokens.length||queryTokens.every(token=>(state.searchIndex.get(String(t.id))||normalizeSearchText([t.name,t.description,t.genres].join(' '))).includes(token)))&&(!genre||String(t.genres||'').split(',').map(x=>x.trim()).includes(genre)));
  let items=all;
  if(state.view==='series')items=items.filter(t=>t.type!=='movie');if(state.view==='movies')items=items.filter(t=>t.type==='movie');if(state.view==='watchlist')items=items.filter(t=>state.watchlist.has(String(t.id)));if(state.view==='history')items=items.filter(t=>state.history.some(h=>String(h.series_id)===String(t.id)));
- if(sort==='az')items.sort((a,b)=>a.name.localeCompare(b.name));if(sort==='rating')items.sort((a,b)=>b.rating-a.rating);
+ if(sort==='az')items.sort((a,b)=>a.name.localeCompare(b.name,'es',{sensitivity:'base'}));
+ if(sort==='rating')items.sort((a,b)=>(b.rating||0)-(a.rating||0));
+ if(sort==='recent')items.sort((a,b)=>Date.parse(b.created_at||b.updated_at||0)-Date.parse(a.created_at||a.updated_at||0));
  const isHome=state.view==='home'&&!q&&!genre;
  $('homeShelves').classList.toggle('hidden',!isHome);
  $('catalogWrap').classList.toggle('hidden',isHome);
  $('catalogHeading').textContent=({home:'Resultados',series:'Series',movies:'Películas',watchlist:'Mi lista',history:'Seguir viendo'})[state.view];
  $('catalog').replaceChildren(...items.map(card));$('emptyState').classList.toggle('hidden',items.length>0);
+ const count=$('catalogCount');if(count)count.textContent=items.length+' '+(items.length===1?'resultado':'resultados')+(q?' para «'+rawQuery.trim()+'»':'');renderGenreChips();
  const featured=(isHome?[...all].sort((a,b)=>(b.rating||0)-(a.rating||0))[0]:items[0])||state.titles[0];
  if(featured){$('featuredTitle').textContent=featured.name;$('featuredDescription').textContent=featured.description||'Una historia que merece ser vista.';$('hero').style.backgroundImage='linear-gradient(90deg,#080808 0%,rgba(8,8,8,.78) 32%,rgba(8,8,8,.12) 76%),linear-gradient(0deg,#080808 0%,transparent 65%),url("'+poster(featured).replace(/["\\]/g,'')+'")';$('featuredPlay').onclick=()=>featured.type==='movie'?playTitle(featured):openDetails(featured.id);$('featuredInfo').onclick=()=>openDetails(featured.id);}else{$('featuredTitle').textContent='Tu próximo anime favorito';$('featuredDescription').textContent='Añade contenido a tu biblioteca para comenzar.';$('hero').style.backgroundImage='';}
  renderContinue();if(isHome)renderHomeShelves(all);if(state.admin)renderAdmin();
@@ -415,6 +432,7 @@ async function startPlayer(ep,queue,resumeAt=0){
  state.activeEpisode=ep;$('playerTitle').textContent=ep.title||ep.name||'Reproduciendo';
  const originalUrl=ep.source_url||ep.url;let source=resolveSource(originalUrl),url=source.url;
  diagnostics.record('player.start',{source:source.kind,mode:source.mode});
+ const directControls=source.mode==='video'||source.mode==='pcloud';$('skipBack').classList.toggle('hidden',!directControls);$('skipForward').classList.toggle('hidden',!directControls);$('playbackRate').closest('label').classList.toggle('hidden',!directControls);$('qualitySelect').closest('label').classList.toggle('hidden',!directControls);
  $('playerNotice').textContent='';
  if(source.mode==='pcloud'){try{const share=new URL(originalUrl),code=share.searchParams.get('code')||share.hash.match(/(?:^|[&?])code=([^&]+)/)?.[1]||'',fileid=share.searchParams.get('fileid')||'';if(!code)throw new Error('El enlace no contiene el código público de pCloud.');url=new URL('/api/pcloud-stream',location.origin).toString()+'?code='+encodeURIComponent(code)+(fileid?'&fileid='+encodeURIComponent(fileid):'');source={url,mode:'video'};}catch(error){$('playerNotice').textContent='No se pudo preparar el vídeo de pCloud: '+error.message;modal('playerModal');return;}}
  if(source.mode==='iframe'){if(state.videojs)state.videojs.el().classList.add('hidden');else $('player').classList.add('hidden');$('drivePlayer').classList.remove('hidden');$('drivePlayer').src=url;$('playerNotice').textContent=/youtube\.com\/embed\//i.test(url)?'Reproductor oficial de YouTube.':'Contenido abierto mediante el reproductor externo del proveedor.';}
@@ -455,6 +473,8 @@ async function startPlayer(ep,queue,resumeAt=0){
 }
 function updateQualityOptions(){const s=$('qualitySelect');if(!s)return;s.innerHTML='<option value="auto">Automática</option>';const levels=state.videojs?.qualityLevels?.();if(levels?.length){for(let i=0;i<levels.length;i++){const l=levels[i],o=document.createElement('option');o.value=String(i);o.textContent=(l.height||'')+'p';s.append(o);}}s.onchange=()=>{if(state.hls)state.hls.currentLevel=s.value==='auto'?-1:Number(s.value);else if(levels?.length){for(let i=0;i<levels.length;i++)levels[i].enabled=s.value==='auto'||Number(s.value)===i;}};}
 $('playbackRate').onchange=()=>{const rate=Number($('playbackRate').value);if(state.videojs)state.videojs.playbackRate(rate);else $('player').playbackRate=rate;};
+function seekPlayer(delta){const video=$('player');if($('drivePlayer').classList.contains('hidden')===false)return;const current=state.videojs?state.videojs.currentTime():video.currentTime;const duration=state.videojs?state.videojs.duration():video.duration;if(!Number.isFinite(current))return;const next=Math.max(0,Math.min(Number.isFinite(duration)?duration:Infinity,current+delta));if(state.videojs)state.videojs.currentTime(next);else video.currentTime=next;diagnostics.record('player.seek',{deltaSeconds:delta,targetSeconds:Math.round(next)});}
+$('skipBack').onclick=()=>seekPlayer(-10);$('skipForward').onclick=()=>seekPlayer(10);
 function setFakeFullscreen(enabled){
  const modalEl=$('playerModal');
  modalEl.classList.toggle('fake-player-fullscreen',enabled);

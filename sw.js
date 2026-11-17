@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'mi-anime-shell-v34';
+const CACHE_VERSION = 'mi-anime-shell-v35';
 const SHELL = [
   '/', '/index.html', '/css/style.css', '/css/netflix.css',
   '/css/responsive.css', '/css/player.css', '/js/app.js',
