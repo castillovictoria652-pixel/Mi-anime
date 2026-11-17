@@ -6,6 +6,11 @@ on:
     paths:
       - "js/**"
       - "rust/**"
+      - "cloudflare/**"
+      - "sw.js"
+      - "index.html"
+      - "wrangler.jsonc"
+      - ".assetsignore"
       - ".github/workflows/quality-checks.yml"
   pull_request:
     branches: [main]
@@ -32,6 +37,12 @@ jobs:
           node --input-type=module --check < js/app.js
           node --input-type=module --check < js/rust-engine.js
           node --input-type=module --check < js/diagnostics.js
+          node --input-type=module --check < sw.js
+          node --input-type=module --check < cloudflare/worker.js
+          node --input-type=module --check < cloudflare/mux-api-worker.js
+          node -e "JSON.parse(require('fs').readFileSync('wrangler.jsonc', 'utf8'))"
+          grep -qx '/android/' .assetsignore
+          grep -qx '/rust/' .assetsignore
 
   rust:
     name: Rust regression tests
