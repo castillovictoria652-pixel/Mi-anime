@@ -18,6 +18,8 @@ import android.webkit.WebViewClient
 import android.net.http.SslError
 import android.webkit.SslErrorHandler
 import android.widget.FrameLayout
+import android.window.OnBackInvokedCallback
+import android.window.OnBackInvokedDispatcher
 import org.json.JSONObject
 
 class MainActivity : Activity() {
@@ -32,6 +34,7 @@ class MainActivity : Activity() {
     private var customView: View? = null
     private var customViewCallback: WebChromeClient.CustomViewCallback? = null
     @Volatile private var keepScreenOn = false
+    private var backCallback: OnBackInvokedCallback? = null
 
     inner class MiAnimeBridge {
         @JavascriptInterface
@@ -169,6 +172,14 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val callback = OnBackInvokedCallback { handleBackNavigation() }
+            backCallback = callback
+            onBackInvokedDispatcher.registerOnBackInvokedCallback(
+                OnBackInvokedDispatcher.PRIORITY_DEFAULT,
+                callback
+            )
+        }
         window.statusBarColor = Color.rgb(9, 9, 13)
         window.navigationBarColor = Color.BLACK
         root = FrameLayout(this)
@@ -205,15 +216,19 @@ class MainActivity : Activity() {
         super.onPause()
     }
 
-    @Deprecated("Deprecated in Android API; retained for WebView navigation compatibility")
-    override fun onBackPressed() {
+    private fun handleBackNavigation() {
         if (customView != null) {
             webView.webChromeClient?.onHideCustomView()
         } else if (webView.canGoBack()) {
             webView.goBack()
         } else {
-            super.onBackPressed()
+            finish()
         }
+    }
+
+    @Deprecated("Deprecated in Android API; retained for older Android versions")
+    override fun onBackPressed() {
+        handleBackNavigation()
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
@@ -222,6 +237,10 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            backCallback?.let { onBackInvokedDispatcher.unregisterOnBackInvokedCallback(it) }
+            backCallback = null
+        }
         keepScreenOn = false
         window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         if (customView != null) webView.webChromeClient?.onHideCustomView()
