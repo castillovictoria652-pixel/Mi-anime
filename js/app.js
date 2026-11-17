@@ -363,8 +363,23 @@ $('prevEpisode').onclick=()=>{const i=state.episodeQueue.findIndex(x=>String(x.i
 $('episodesButton').onclick=()=>{const seriesId=state.activeEpisode?.series_id;if(!seriesId)return;if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});closeAllPlayer();modal('playerModal',false);openDetails(seriesId);};
 async function toggleWatchlist(id){if(state.guest){alert('Inicia sesión para usar Mi lista.');return;}const key=String(id);if(state.watchlist.has(key)){const {error}=await supabase.from('anime_watchlist').delete().eq('user_id',state.user.id).eq('series_id',key);if(error)alert(error.message);else state.watchlist.delete(key);}else{const {error}=await supabase.from('anime_watchlist').insert({user_id:state.user.id,series_id:key});if(error)alert(error.message);else state.watchlist.add(key);}if(state.selected) $('toggleWatchlist').textContent=state.watchlist.has(key)?'✓ En mi lista':'＋ Mi lista';render();}
 $('adminOpen').onclick=()=>{if(!adminOnly())return;renderAdmin();modal('adminModal');};
-document.querySelectorAll('[data-admin-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-admin-tab]').forEach(x=>x.classList.toggle('active',x===b));['dashboard','content','cloud','users'].forEach(x=>$('admin'+x[0].toUpperCase()+x.slice(1)).classList.toggle('hidden',x!==b.dataset.adminTab));if(b.dataset.adminTab==='users')loadUsers();});
+document.querySelectorAll('[data-admin-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-admin-tab]').forEach(x=>x.classList.toggle('active',x===b));['dashboard','content','cloud','users','diagnostics'].forEach(x=>$('admin'+x[0].toUpperCase()+x.slice(1)).classList.toggle('hidden',x!==b.dataset.adminTab));if(b.dataset.adminTab==='users')loadUsers();if(b.dataset.adminTab==='diagnostics')renderDiagnosticsPanel();});
 function renderAdmin(){$('statTitles').textContent=state.titles.length;$('statSeasons').textContent=state.seasons.length;$('statEpisodes').textContent=state.episodes.length;$('statUsers').textContent='—';$('adminCatalog').replaceChildren(...state.titles.map(t=>{const r=document.createElement('div');r.className='admin-row';r.innerHTML='<span><b>'+esc(t.name)+'</b><small>'+(t.type==='movie'?'Película':'Serie')+'</small></span><button class="secondary">Editar</button><button class="danger">Eliminar</button>';r.querySelector('.secondary').onclick=()=>editTitle(t);r.querySelector('.danger').onclick=()=>deleteTitle(t);return r;}));}
+function renderDiagnosticsPanel(){
+ const snapshot=window.MiAnimeDiagnostics();
+ $('diagnosticsSummary').textContent=JSON.stringify({context:snapshot.context,eventCount:snapshot.eventCount,retainedEvents:120},null,2);
+ const rows=snapshot.events.slice().reverse().map(event=>{
+  const row=document.createElement('div');row.className='admin-row';
+  const details=document.createElement('span');
+  const heading=document.createElement('b');heading.textContent=event.type+' · '+event.level.toUpperCase();
+  const meta=document.createElement('small');meta.textContent=event.at+' · '+JSON.stringify(event.detail);
+  details.append(heading,meta);row.append(details);return row;
+ });
+ $('diagnosticsEvents').replaceChildren(...rows);
+}
+$('refreshDiagnostics').onclick=renderDiagnosticsPanel;
+$('clearDiagnostics').onclick=()=>{if(!confirm('¿Limpiar el registro técnico de este dispositivo?'))return;diagnostics.clear();renderDiagnosticsPanel();};
+
 function editTitle(t){$('contentId').value=t.id;$('contentType').value=t.type;$('contentName').value=t.name;$('contentDescription').value=t.description;$('contentPoster').value=t.posterStoragePath?'':t.poster;$('contentPosterPath').value=t.posterStoragePath||'';$('contentPosterFile').value='';$('contentGenres').value=t.genres||'';$('contentRating').value=t.rating||'';$('contentVideo').value=t.url||'';$('contentFormTitle').textContent='Editar contenido';modal('adminModal',false);modal('detailModal',false);modal('contentFormModal');}
 $('adminAddSeries').onclick=()=>newTitle('series');$('adminAddMovie').onclick=()=>newTitle('movie');
 function newTitle(type){$('contentForm').reset();$('contentId').value='';$('contentPosterPath').value='';$('contentType').value=type;$('contentFormTitle').textContent=type==='movie'?'Añadir película':'Crear serie';modal('adminModal',false);modal('contentFormModal');}
