@@ -70,7 +70,7 @@ export default {
 
           let candidates = [];
           if (Array.isArray(payload.variants)) {
-            candidates = payload.variants.slice().sort((a, b) => Number(!!b.isoriginal) - Number(!!a.isoriginal));
+            candidates = payload.variants.slice().sort((a, b) => Number(!!a.isoriginal) - Number(!!b.isoriginal) || Number(b.height || 0) - Number(a.height || 0));
           } else if (payload.path && Array.isArray(payload.hosts)) {
             candidates = [payload];
           }
@@ -88,7 +88,7 @@ export default {
                   redirect: "follow"
                 });
                 const contentType = (response.headers.get("Content-Type") || "").toLowerCase();
-                const looksLikeErrorPage = contentType.includes("text/html") || contentType.includes("application/json");
+                const looksLikeErrorPage = contentType.startsWith("text/") || contentType.includes("application/json") || contentType.includes("application/xml") || contentType.includes("text/xml");
                 if ((response.status === 200 || response.status === 206) && !looksLikeErrorPage) {
                   upstream = response;
                   break;
@@ -126,8 +126,14 @@ export default {
         const upstreamType = (upstream.headers.get("Content-Type") || "").split(";")[0].trim().toLowerCase();
         // pCloud download hosts commonly label valid MP4 streams as application/octet-stream.
         // This endpoint is only used for pCloud video shares.
-        headers.set("Content-Type", upstreamType.startsWith("video/") ? upstreamType :
-          (upstreamType === "application/vnd.apple.mpegurl" ? upstreamType : "video/mp4"));
+        if (upstreamType.startsWith("video/") || upstreamType === "application/vnd.apple.mpegurl" || upstreamType === "application/x-mpegurl") {
+          headers.set("Content-Type", upstreamType);
+        } else if (!upstreamType || upstreamType === "application/octet-stream" || upstreamType === "binary/octet-stream") {
+          // pCloud suele servir los MP4 como octet-stream; los convertimos solo en ese caso conocido.
+          headers.set("Content-Type", "video/mp4");
+        } else {
+          return json({ error: "pCloud devolvió un formato no compatible: " + upstreamType }, 502);
+        }
         if (upstream.status === 206 && !headers.has("Content-Range")) {
           return json({ error: "pCloud devolvió una respuesta parcial sin Content-Range válido." }, 502);
         }
