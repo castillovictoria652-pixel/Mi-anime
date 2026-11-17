@@ -35,7 +35,7 @@ require("export function readNativePlatform" in contracts_ts and "export functio
         "TypeScript must define both platform and runtime contracts.")
 require("export function readNativePlatform" in contracts_js and "export function buildIntegrationStatus" in contracts_js,
         "The compiled TypeScript runtime module is missing.")
-require('BRIDGE_VERSION = "1.4.0"' in kotlin and "versionName '1.4.0'" in gradle,
+require('BRIDGE_VERSION = "1.5.0"' in kotlin and "versionName '1.5.0'" in gradle,
         "Android bridge and APK versions must match.")
 for method in ("getPlatformInfo", "setKeepScreenOn", "setOrientation", "setImmersiveMode"):
     require(f"fun {method}" in kotlin, f"Kotlin bridge method missing: {method}")
