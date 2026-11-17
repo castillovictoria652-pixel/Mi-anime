@@ -317,4 +317,18 @@ footer{background:#141414;color:#777}
  .netflix-row .card-meta b{font-size:11px}
  .catalog-wrap{padding:35px 4% 30px}
 }
-\n\n/* Actualización visual: filtros rápidos, jerarquía del catálogo y tarjetas accesibles. */\n.genre-chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 15px;scrollbar-width:none;scroll-snap-type:x proximity}\n.genre-chips::-webkit-scrollbar{display:none}\n.genre-chip{flex:0 0 auto;padding:8px 14px;border:1px solid #414141;border-radius:999px;background:#1d1d1d;color:#ddd;font-size:11px;font-weight:650;white-space:nowrap;scroll-snap-align:start}\n.genre-chip:hover{border-color:#aaa;background:#292929}\n.genre-chip.active{background:#f5f5f1;color:#111;border-color:#f5f5f1}\n.catalog-count{margin:-5px 0 16px;color:#929292;font-size:11px;min-height:14px}\n.catalog-head{align-items:center}\n.catalog-head .filters{display:flex;gap:9px}\n.anime-card:focus-within .card-play{opacity:1;transform:translateY(0)}\n.anime-card .card-poster img{background:#202020}\n.home-shelf .shelf-head h2{letter-spacing:-.25px}\n@media(max-width:650px){.genre-chips{gap:6px;padding-bottom:12px}.genre-chip{padding:7px 11px;font-size:10px}.catalog-count{margin-bottom:12px}.catalog-head .filters{width:100%}}\n
+
+
+/* Actualización visual: filtros rápidos, jerarquía del catálogo y tarjetas accesibles. */
+.genre-chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 15px;scrollbar-width:none;scroll-snap-type:x proximity}
+.genre-chips::-webkit-scrollbar{display:none}
+.genre-chip{flex:0 0 auto;padding:8px 14px;border:1px solid #414141;border-radius:999px;background:#1d1d1d;color:#ddd;font-size:11px;font-weight:650;white-space:nowrap;scroll-snap-align:start}
+.genre-chip:hover{border-color:#aaa;background:#292929}
+.genre-chip.active{background:#f5f5f1;color:#111;border-color:#f5f5f1}
+.catalog-count{margin:-5px 0 16px;color:#929292;font-size:11px;min-height:14px}
+.catalog-head{align-items:center}
+.catalog-head .filters{display:flex;gap:9px}
+.anime-card:focus-within .card-play{opacity:1;transform:translateY(0)}
+.anime-card .card-poster img{background:#202020}
+.home-shelf .shelf-head h2{letter-spacing:-.25px}
+@media(max-width:650px){.genre-chips{gap:6px;padding-bottom:12px}.genre-chip{padding:7px 11px;font-size:10px}.catalog-count{margin-bottom:12px}.catalog-head .filters{width:100%}}
