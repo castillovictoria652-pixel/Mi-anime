@@ -148,8 +148,11 @@ $policies$;
 
 alter table public.series enable row level security;
 grant select,insert,update,delete on public.series to authenticated;
-create policy "Authenticated users read anime catalog" on public.series
- for select to authenticated using(true);
+grant select on public.series to anon;
+drop policy if exists "Authenticated users read anime catalog" on public.series;
+drop policy if exists "Public read anime catalog" on public.series;
+create policy "Public read anime catalog" on public.series
+ for select to anon,authenticated using(true);
 create policy "Eris manages anime catalog" on public.series
  for all to authenticated
  using(lower(coalesce(auth.jwt()->>'email',''))='castillovictoria652@gmail.com')
@@ -164,14 +167,20 @@ grant select,insert,update,delete on public.anime_seasons,public.anime_episodes 
 grant select,insert,update,delete on public.anime_profiles,public.anime_watchlist,public.anime_watch_history to authenticated;
 
 drop policy if exists "Authenticated read anime seasons" on public.anime_seasons;
-create policy "Authenticated read anime seasons" on public.anime_seasons for select to authenticated using(true);
+drop policy if exists "Authenticated read anime seasons" on public.anime_seasons;
+drop policy if exists "Public read anime seasons" on public.anime_seasons;
+grant select on public.anime_seasons to anon;
+create policy "Public read anime seasons" on public.anime_seasons for select to anon,authenticated using(true);
 drop policy if exists "Eris manage anime seasons" on public.anime_seasons;
 create policy "Eris manage anime seasons" on public.anime_seasons for all to authenticated
  using(lower(coalesce(auth.jwt()->>'email',''))='castillovictoria652@gmail.com')
  with check(lower(coalesce(auth.jwt()->>'email',''))='castillovictoria652@gmail.com');
 
 drop policy if exists "Authenticated read anime episodes" on public.anime_episodes;
-create policy "Authenticated read anime episodes" on public.anime_episodes for select to authenticated using(true);
+drop policy if exists "Authenticated read anime episodes" on public.anime_episodes;
+drop policy if exists "Public read anime episodes" on public.anime_episodes;
+grant select on public.anime_episodes to anon;
+create policy "Public read anime episodes" on public.anime_episodes for select to anon,authenticated using(true);
 drop policy if exists "Eris manage anime episodes" on public.anime_episodes;
 create policy "Eris manage anime episodes" on public.anime_episodes for all to authenticated
  using(lower(coalesce(auth.jwt()->>'email',''))='castillovictoria652@gmail.com')
