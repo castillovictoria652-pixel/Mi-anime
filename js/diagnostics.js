@@ -60,6 +60,7 @@ export function createDiagnostics() {
   return Object.freeze({
     record,
     getEvents: () => events.slice(),
+    clear() { events.length = 0; record('diagnostics.cleared'); },
     subscribe(callback) {
       if (typeof callback !== 'function') return () => {};
       subscribers.add(callback);
