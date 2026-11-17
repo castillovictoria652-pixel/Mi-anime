@@ -1,5 +1,6 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 import { initRustEngine } from './rust-engine.js';
+import { createDiagnostics } from './diagnostics.js';
 
 const rustEngineReady = initRustEngine();
 
@@ -11,7 +12,7 @@ const $=id=>document.getElementById(id);
 const androidNative=window.MiAnimeAndroid||null;
 const androidPlatform=(()=>{try{return JSON.parse(androidNative?.getPlatformInfo?.()||'{}');}catch(error){console.info('No se pudo consultar el puente Kotlin:',error);return {};}})();
 window.MiAnimePlatform=Object.freeze({platform:androidPlatform.platform||'web',native:!!androidPlatform.native,bridgeVersion:androidPlatform.bridgeVersion||null,sdkInt:androidPlatform.sdkInt||null,webViewVersion:androidPlatform.webViewVersion||null,capabilities:Object.freeze(androidPlatform.capabilities||{})});
-window.MiAnimeDiagnostics=()=>Object.freeze({platform:window.MiAnimePlatform,engine:window.MiAnimeRuntime||null,online:navigator.onLine,serviceWorker:'serviceWorker'in navigator,viewport:Object.freeze({width:window.innerWidth,height:window.innerHeight,devicePixelRatio:window.devicePixelRatio||1})});
+// La consola diagnóstica completa se inicializa después del estado principal.
 function registerMiAnimeServiceWorker(){if(!('serviceWorker'in navigator)||location.protocol!=='https:')return;navigator.serviceWorker.register('/sw.js',{scope:'/'}).then(reg=>{if(reg.waiting)window.dispatchEvent(new CustomEvent('mianime:update-ready'));reg.addEventListener('updatefound',()=>{const worker=reg.installing;if(!worker)return;worker.addEventListener('statechange',()=>{if(worker.state==='installed'&&navigator.serviceWorker.controller)window.dispatchEvent(new CustomEvent('mianime:update-ready'));});});}).catch(error=>console.info('Service worker no disponible:',error));}
 if(document.readyState==='complete')registerMiAnimeServiceWorker();else window.addEventListener('load',registerMiAnimeServiceWorker,{once:true});
 function syncNativePlayback(active){try{androidNative?.setKeepScreenOn?.(!!active);}catch(error){console.info('Puente Android no disponible:',error);}}
@@ -24,6 +25,20 @@ function restoreOfflineCatalog(){try{const saved=JSON.parse(localStorage.getItem
 function saveOfflineCatalog(titles,seasons,episodes){try{localStorage.setItem(OFFLINE_KEY,JSON.stringify({savedAt:Date.now(),titles,seasons,episodes}));}catch(e){console.warn('No hay espacio para guardar el catálogo local',e);}}
 
 const state={user:null,admin:false,guest:false,titles:[],seasons:[],episodes:[],genres:[],watchlist:new Set(),history:[],watched:new Set(),selected:null,selectedSeason:null,activeEpisode:null,episodeQueue:[],hls:null,plyr:null,videojs:null,view:'home',cloud:{name:'',preset:''},profile:null};
+const diagnostics=createDiagnostics();
+window.MiAnimeDiagnostics=()=>diagnostics.snapshot({
+ platform:window.MiAnimePlatform,
+ engine:window.MiAnimeRuntime||null,
+ online:navigator.onLine,
+ serviceWorker:'serviceWorker'in navigator,
+ viewport:{width:window.innerWidth,height:window.innerHeight,devicePixelRatio:window.devicePixelRatio||1},
+ player:{active:!!state.activeEpisode,paused:$('player')?.paused??true,readyState:$('player')?.readyState??0,videoJs:!!state.videojs}
+});
+diagnostics.record('app.initialized',{platform:window.MiAnimePlatform?.platform||'web'});
+window.addEventListener('mianime:rust-ready',event=>diagnostics.record('rust.ready',event.detail||{}));
+window.addEventListener('mianime:rust-fallback',event=>diagnostics.record('rust.fallback',{reason:event.detail?.reason||'No disponible'} ,'warning'));
+window.addEventListener('mianime:update-ready',()=>diagnostics.record('service-worker.update-ready'));
+
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const msg=(id,text)=>{if($(id))$(id).textContent=text||''};
 const modal=(id,open=true)=>$(id).classList.toggle('open',open);
@@ -294,12 +309,13 @@ async function startPlayer(ep,queue){
  
  state.activeEpisode=ep;$('playerTitle').textContent=ep.title||ep.name||'Reproduciendo';
  const originalUrl=ep.source_url||ep.url;let source=resolveSource(originalUrl),url=source.url;
+ diagnostics.record('player.start',{source:source.kind,mode:source.mode});
  $('playerNotice').textContent='';
  if(source.mode==='pcloud'){try{const share=new URL(originalUrl),code=share.searchParams.get('code')||share.hash.match(/(?:^|[&?])code=([^&]+)/)?.[1]||'',fileid=share.searchParams.get('fileid')||'';if(!code)throw new Error('El enlace no contiene el código público de pCloud.');url=new URL('/api/pcloud-stream',location.origin).toString()+'?code='+encodeURIComponent(code)+(fileid?'&fileid='+encodeURIComponent(fileid):'');source={url,mode:'video'};}catch(error){$('playerNotice').textContent='No se pudo preparar el vídeo de pCloud: '+error.message;modal('playerModal');return;}}
  if(source.mode==='iframe'){if(state.videojs)state.videojs.el().classList.add('hidden');else $('player').classList.add('hidden');$('drivePlayer').classList.remove('hidden');$('drivePlayer').src=url;$('playerNotice').textContent=/youtube\.com\/embed\//i.test(url)?'Reproductor oficial de YouTube.':'Contenido abierto mediante el reproductor externo del proveedor.';}
  else{
   $('drivePlayer').classList.add('hidden');if(!window.videojs){$('playerNotice').textContent='No se pudo cargar Video.js. Comprueba tu conexión y vuelve a intentarlo.';modal('playerModal');return;}
-  if(!state.videojs){state.videojs=window.videojs($('player'),{controls:true,autoplay:false,preload:'auto',responsive:true,fluid:false,fill:true,aspectRatio:'16:9',playbackRates:[0.5,0.75,1,1.25,1.5,1.75,2],controlBar:{children:['playToggle','progressControl','currentTimeDisplay','timeDivider','durationDisplay','volumePanel','playbackRateMenuButton','pictureInPictureToggle','fullscreenToggle']},html5:{vhs:{overrideNative:!(/iPad|iPhone|iPod/.test(navigator.userAgent))},nativeAudioTracks:false,nativeVideoTracks:false,nativeTextTracks:false},userActions:{hotkeys:true}});state.videojs.on('error',()=>{const err=state.videojs.error();if(err)$('playerNotice').textContent='No se pudo reproducir este vídeo: '+(err.message||'fuente no compatible o acceso denegado')+'.';});state.videojs.on('loadedmetadata',updateQualityOptions);if(typeof state.videojs.hlsQualitySelector==='function')state.videojs.hlsQualitySelector({displayCurrentQuality:true});}
+  if(!state.videojs){state.videojs=window.videojs($('player'),{controls:true,autoplay:false,preload:'auto',responsive:true,fluid:false,fill:true,aspectRatio:'16:9',playbackRates:[0.5,0.75,1,1.25,1.5,1.75,2],controlBar:{children:['playToggle','progressControl','currentTimeDisplay','timeDivider','durationDisplay','volumePanel','playbackRateMenuButton','pictureInPictureToggle','fullscreenToggle']},html5:{vhs:{overrideNative:!(/iPad|iPhone|iPod/.test(navigator.userAgent))},nativeAudioTracks:false,nativeVideoTracks:false,nativeTextTracks:false},userActions:{hotkeys:true}});state.videojs.on('error',()=>{const err=state.videojs.error();diagnostics.record('player.error',{code:err?.code||null,message:err?.message||'Error de reproducción'},'error');if(err)$('playerNotice').textContent='No se pudo reproducir este vídeo: '+(err.message||'fuente no compatible o acceso denegado')+'.';});state.videojs.on('loadedmetadata',updateQualityOptions);if(typeof state.videojs.hlsQualitySelector==='function')state.videojs.hlsQualitySelector({displayCurrentQuality:true});}
   const p=state.videojs;p.el().classList.remove('hidden');p.reset();if(source.mode==='video'&&/(?:\.m3u8)(?:$|[?#])/i.test(url))void inspectHlsWithRust(url);const type=/\.m3u8($|\?)/i.test(url)?'application/x-mpegURL':/\.webm($|\?)/i.test(url)?'video/webm':/\.mpd($|\?)/i.test(url)?'application/dash+xml':'video/mp4';p.src({src:url,type});p.playbackRate(Number($('playbackRate').value)||1);
   
   $('playerNotice').textContent='Video.js + HTML5 activo.';
@@ -363,7 +379,7 @@ async function loadUsers(){const {data,error}=await supabase.from('anime_profile
 $('profileButton').onclick=()=>{if(state.profile){$('profileName').value=state.profile.display_name||'';$('profileAvatar').value=state.profile.avatar_url||'';}modal('profileModal');};
 $('profileForm').onsubmit=async e=>{e.preventDefault();const {error}=await supabase.from('anime_profiles').upsert({id:state.user.id,display_name:$('profileName').value.trim(),avatar_url:$('profileAvatar').value.trim()},{onConflict:'id'});if(error)alert(error.message);else{modal('profileModal',false);await loadData();}};
 $('resetPassword').onclick=async()=>{const {error}=await supabase.auth.resetPasswordForEmail(state.user.email,{redirectTo:location.origin});alert(error?error.message:'Te enviamos el enlace de recuperación.');};
-async function boot(user){applyUser(user);if(!user&&!state.guest){$('appView').classList.add('hidden');$('loginView').classList.remove('hidden');return;}$('loginView').classList.add('hidden');$('appView').classList.remove('hidden');try{await loadData();}catch(err){console.error(err);alert('La aplicación necesita actualizar la base de datos en Supabase: '+err.message);}}
+async function boot(user){applyUser(user);if(!user&&!state.guest){$('appView').classList.add('hidden');$('loginView').classList.remove('hidden');return;}$('loginView').classList.add('hidden');$('appView').classList.remove('hidden');try{await loadData();}catch(err){diagnostics.record('data.load-error',{message:err.message},'error');console.error(err);alert('La aplicación necesita actualizar la base de datos en Supabase: '+err.message);}}
 supabase.auth.onAuthStateChange((_event,session)=>{setTimeout(()=>boot(session?.user||null),0);});
 const {data:{session}}=await supabase.auth.getSession();if(session)await boot(session.user);else authMode('login');
 // Re-render once Rust/WASM is ready so the same Rust query normalization is used by the UI.
