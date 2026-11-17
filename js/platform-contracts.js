@@ -1,13 +1,13 @@
+const webPlatform = () => ({
+    platform: 'web',
+    native: false,
+    bridgeVersion: null,
+    sdkInt: null,
+    webViewVersion: null,
+    capabilities: Object.freeze({})
+});
 export function readNativePlatform(bridge) {
-    const webPlatform = () => ({
-        platform: 'web',
-        native: false,
-        bridgeVersion: null,
-        sdkInt: null,
-        webViewVersion: null,
-        capabilities: Object.freeze({})
-    });
-    if (typeof (bridge === null || bridge === void 0 ? void 0 : bridge.getPlatformInfo) !== 'function')
+    if (typeof bridge?.getPlatformInfo !== 'function')
         return webPlatform();
     try {
         const raw = JSON.parse(bridge.getPlatformInfo());
@@ -17,8 +17,7 @@ export function readNativePlatform(bridge) {
         if (value.platform !== 'android' || value.native !== true)
             return webPlatform();
         const rawCapabilities = value.capabilities && typeof value.capabilities === 'object'
-            ? value.capabilities
-            : {};
+            ? value.capabilities : {};
         const capabilities = {};
         for (const [key, enabled] of Object.entries(rawCapabilities)) {
             if (typeof enabled === 'boolean')
@@ -50,10 +49,10 @@ export function buildIntegrationStatus(input) {
         javascript: Object.freeze({ active: true }),
         typescript: Object.freeze({ active: true, role: 'Contratos tipados y validación del puente entre módulos' }),
         rust: Object.freeze({
-            active: !!(rust === null || rust === void 0 ? void 0 : rust.ready),
-            backend: (rust === null || rust === void 0 ? void 0 : rust.backend) || 'loading',
-            fallback: !!(rust === null || rust === void 0 ? void 0 : rust.fallback),
-            version: (rust === null || rust === void 0 ? void 0 : rust.version) || null
+            active: !!rust?.ready,
+            backend: rust?.backend || 'loading',
+            fallback: !!rust?.fallback,
+            version: rust?.version || null
         }),
         database: Object.freeze({ clientInitialized: input.supabaseClientReady, provider: 'supabase' }),
         playback: Object.freeze({
