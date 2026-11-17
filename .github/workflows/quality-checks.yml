@@ -1,0 +1,43 @@
+name: Mi Anime Quality Checks
+
+on:
+  push:
+    branches: [main, "upgrade/**"]
+    paths:
+      - "js/**"
+      - "rust/**"
+      - ".github/workflows/quality-checks.yml"
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quality-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  javascript:
+    name: JavaScript syntax validation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Validate application modules
+        run: |
+          node --input-type=module --check < js/app.js
+          node --input-type=module --check < js/rust-engine.js
+          node --input-type=module --check < js/diagnostics.js
+
+  rust:
+    name: Rust regression tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Run Rust tests
+        run: cargo test --manifest-path rust/Cargo.toml
