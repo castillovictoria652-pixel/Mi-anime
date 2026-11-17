@@ -19,6 +19,19 @@ export default {
     if (url.pathname === "/api/pcloud-stream") {
       const origin = request.headers.get("Origin") || "";
       if (origin && origin !== APP_ORIGIN) return json({ error: "Origen no autorizado." }, 403);
+      if (request.method === "OPTIONS") {
+        return new Response(null, {
+          status: 204,
+          headers: {
+            "Access-Control-Allow-Origin": APP_ORIGIN,
+            "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
+            "Access-Control-Allow-Headers": "Range, Content-Type",
+            "Access-Control-Expose-Headers": "Accept-Ranges, Content-Length, Content-Range",
+            "Access-Control-Max-Age": "86400",
+            "Vary": "Origin"
+          }
+        });
+      }
       if (request.method !== "GET" && request.method !== "HEAD") return json({ error: "Método no permitido." }, 405);
 
       const code = url.searchParams.get("code") || "";
@@ -28,7 +41,10 @@ export default {
 
       try {
         const range = request.headers.get("Range");
-        const upstreamHeaders = new Headers({ "Referer": "https://my.pcloud.com/" });
+        const upstreamHeaders = new Headers({
+          "Referer": "https://my.pcloud.com/",
+          "Accept": "video/mp4,video/*;q=0.9,*/*;q=0.8"
+        });
         if (range) upstreamHeaders.set("Range", range);
 
         // Probar primero la variante de vídeo y después el enlace público de descarga.
@@ -63,12 +79,17 @@ export default {
             if (!candidate.path || !Array.isArray(candidate.hosts)) continue;
             for (const host of candidate.hosts) {
               try {
-                const response = await fetch("https://" + host + candidate.path, {
+                const hostname = String(host || "").trim().replace(/^https?:\/\//i, "").replace(/\/+$/, "");
+                const path = String(candidate.path || "");
+                if (!hostname || !path.startsWith("/")) continue;
+                const response = await fetch("https://" + hostname + path, {
                   method: request.method,
                   headers: upstreamHeaders,
                   redirect: "follow"
                 });
-                if (response.ok || response.status === 206) {
+                const contentType = (response.headers.get("Content-Type") || "").toLowerCase();
+                const looksLikeErrorPage = contentType.includes("text/html") || contentType.includes("application/json");
+                if ((response.status === 200 || response.status === 206) && !looksLikeErrorPage) {
                   upstream = response;
                   break;
                 }
@@ -95,13 +116,21 @@ export default {
           "Access-Control-Expose-Headers": "Accept-Ranges, Content-Length, Content-Range",
           "Cache-Control": "no-store",
           "Content-Disposition": "inline",
+          "X-Content-Type-Options": "nosniff",
           "Vary": "Origin"
         });
-        for (const name of ["Content-Type", "Content-Length", "Content-Range", "Accept-Ranges", "ETag", "Last-Modified"]) {
+        for (const name of ["Content-Length", "Content-Range", "Accept-Ranges", "ETag", "Last-Modified"]) {
           const value = upstream.headers.get(name);
           if (value) headers.set(name, value);
         }
-        if (!headers.has("Content-Type")) headers.set("Content-Type", "video/mp4");
+        const upstreamType = (upstream.headers.get("Content-Type") || "").split(";")[0].trim().toLowerCase();
+        // pCloud download hosts commonly label valid MP4 streams as application/octet-stream.
+        // This endpoint is only used for pCloud video shares.
+        headers.set("Content-Type", upstreamType.startsWith("video/") ? upstreamType :
+          (upstreamType === "application/vnd.apple.mpegurl" ? upstreamType : "video/mp4"));
+        if (upstream.status === 206 && !headers.has("Content-Range")) {
+          return json({ error: "pCloud devolvió una respuesta parcial sin Content-Range válido." }, 502);
+        }
         return new Response(request.method === "HEAD" ? null : upstream.body, {
           status: upstream.status,
           statusText: upstream.statusText,
