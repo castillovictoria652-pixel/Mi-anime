@@ -239,7 +239,7 @@ function openPlayerModal(){
   history.pushState({...history.state,miAnimePlayer:true},'',location.href);
   playerHistoryEntry=true;
  }
- openPlayerModal();
+ modal('playerModal',true);
 }
 function dismissPlayerModal({fromPopState=false}={}){
  const wasOpen=$('playerModal')?.classList.contains('open');
@@ -481,7 +481,7 @@ async function startPlayer(ep,queue,resumeAt=0){
  state.playerRetryCount=0;
  state.resumeAt=Math.max(0,Number(resumeAt)||0);
  modal('detailModal',false);
- modal('playerModal',true);
+ openPlayerModal();
  
  state.activeEpisode=ep;$('playerTitle').textContent=ep.title||ep.name||'Reproduciendo';
  const originalUrl=ep.source_url||ep.url;let source=resolveSource(originalUrl),url=source.url;
