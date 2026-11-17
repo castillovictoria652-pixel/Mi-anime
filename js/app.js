@@ -1,6 +1,7 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 import { initRustEngine } from './rust-engine.js';
 import { createDiagnostics } from './diagnostics.js';
+import { readNativePlatform, buildIntegrationStatus } from './platform-contracts.js';
 
 // Rust se reserva para análisis costosos de manifiestos; las operaciones ligeras permanecen en JavaScript.
 const rustEngineReady = initRustEngine();
@@ -11,7 +12,7 @@ const ADMIN_EMAIL='castillovictoria652@gmail.com';
 const supabase=createClient(SUPABASE_URL,SUPABASE_KEY);
 const $=id=>document.getElementById(id);
 const androidNative=window.MiAnimeAndroid||null;
-const androidPlatform=(()=>{try{return JSON.parse(androidNative?.getPlatformInfo?.()||'{}');}catch(error){console.info('No se pudo consultar el puente Kotlin:',error);return {};}})();
+const androidPlatform=readNativePlatform(androidNative);
 window.MiAnimePlatform=Object.freeze({platform:androidPlatform.platform||'web',native:!!androidPlatform.native,bridgeVersion:androidPlatform.bridgeVersion||null,sdkInt:androidPlatform.sdkInt||null,webViewVersion:androidPlatform.webViewVersion||null,capabilities:Object.freeze(androidPlatform.capabilities||{})});
 // La consola diagnóstica completa se inicializa después del estado principal.
 function registerMiAnimeServiceWorker(){if(!('serviceWorker'in navigator)||location.protocol!=='https:')return;navigator.serviceWorker.register('/sw.js',{scope:'/'}).then(reg=>{if(reg.waiting)window.dispatchEvent(new CustomEvent('mianime:update-ready'));reg.addEventListener('updatefound',()=>{const worker=reg.installing;if(!worker)return;worker.addEventListener('statechange',()=>{if(worker.state==='installed'&&navigator.serviceWorker.controller)window.dispatchEvent(new CustomEvent('mianime:update-ready'));});});}).catch(error=>console.info('Service worker no disponible:',error));}
@@ -85,7 +86,17 @@ function classifyMediaUrlJS(value){
 function rebuildSearchIndex(){state.searchIndex=new Map(state.titles.map(title=>[String(title.id),normalizeSearchText([title.name,title.description,title.genres].join(' '))]));}
 
 const diagnostics=createDiagnostics();
+window.MiAnimeIntegrationStatus=()=>buildIntegrationStatus({
+ platform:window.MiAnimePlatform,
+ rust:window.MiAnimeRuntime||null,
+ supabaseClientReady:!!supabase,
+ serviceWorkerSupported:'serviceWorker'in navigator,
+ videoJsReady:typeof window.videojs==='function',
+ nativeVideoReady:!!$('player'),
+ origin:location.origin
+});
 window.MiAnimeDiagnostics=()=>diagnostics.snapshot({
+ integration:window.MiAnimeIntegrationStatus(),
  platform:window.MiAnimePlatform,
  engine:window.MiAnimeRuntime||null,
  online:navigator.onLine,
@@ -96,7 +107,7 @@ window.MiAnimeDiagnostics=()=>diagnostics.snapshot({
  memory:performance.memory?{usedHeapMb:Math.round(performance.memory.usedJSHeapSize/1048576),totalHeapMb:Math.round(performance.memory.totalJSHeapSize/1048576),limitHeapMb:Math.round(performance.memory.jsHeapSizeLimit/1048576)}:null,
  player:{active:!!state.activeEpisode,paused:$('player')?.paused??true,readyState:$('player')?.readyState??0,videoJs:!!state.videojs}
 });
-diagnostics.record('app.initialized',{platform:window.MiAnimePlatform?.platform||'web'});
+diagnostics.record('app.initialized',{platform:window.MiAnimePlatform?.platform||'web',contractVersion:'1.0.0'});
 window.addEventListener('mianime:rust-ready',event=>diagnostics.record('rust.ready',event.detail||{}));
 window.addEventListener('mianime:rust-fallback',event=>diagnostics.record('rust.fallback',{reason:event.detail?.reason||'No disponible'} ,'warning'));
 window.addEventListener('mianime:update-ready',()=>diagnostics.record('service-worker.update-ready'));
