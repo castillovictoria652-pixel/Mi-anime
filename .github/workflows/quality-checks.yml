@@ -86,3 +86,21 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - name: Run Rust tests
         run: cargo test --manifest-path rust/Cargo.toml
+
+  cross_language_contracts:
+    name: TypeScript and Python integration contracts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile TypeScript contracts
+        run: |
+          npx --yes --package typescript@5.7.3 tsc --project tsconfig.json
+          git diff --exit-code -- js/platform-contracts.js
+      - name: Verify cross-language boundaries
+        run: python3 scripts/verify_architecture.py
