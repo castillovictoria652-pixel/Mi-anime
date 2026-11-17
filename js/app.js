@@ -159,7 +159,7 @@ setupMuxUploader();
 // Rust/WASM aporta normalización y clasificación compartidas; JavaScript conserva el fallback.
 // Reproductor HTML5 nativo: se elimina Plyr para evitar que reaparezca la interfaz anterior.
 function openModal(id){modal(id,true)}
-function closeAllPlayer(){if(state.playerRetryTimer){clearTimeout(state.playerRetryTimer);state.playerRetryTimer=null;}state.currentSourceUrl='';state.playerRetryCount=0;syncNativePlayback(false);syncNativeOrientation('auto');try{if(screen.orientation?.unlock)screen.orientation.unlock();}catch(e){}if(document.fullscreenElement&&$('playerShell')?.contains(document.fullscreenElement))document.exitFullscreen?.().catch(()=>{});if(state.plyrSettingsObserver){state.plyrSettingsObserver.disconnect();state.plyrSettingsObserver=null;}if(state.videojs){try{state.videojs.pause();state.videojs.reset();}catch(e){console.warn('No se pudo reiniciar Video.js',e);}}$('playerStage')?.classList.remove('pcloud-native-player');$('playerModal')?.classList.remove('fake-player-fullscreen');document.body.classList.remove('fake-player-open');if(state.hls){state.hls.destroy();state.hls=null;}const video=$('player');if(video){video.pause();video.querySelectorAll('track').forEach(track=>track.remove());video.removeAttribute('src');video.load();}const oldFrame=$('drivePlayer');if(oldFrame){const freshFrame=oldFrame.cloneNode(false);freshFrame.removeAttribute('src');freshFrame.classList.add('hidden');oldFrame.replaceWith(freshFrame);}if(state.videojs)state.videojs.el()?.classList.add('hidden');else video?.classList.add('hidden');}
+function closeAllPlayer(){flushActiveProgress();if(state.playerRetryTimer){clearTimeout(state.playerRetryTimer);state.playerRetryTimer=null;}state.currentSourceUrl='';state.playerRetryCount=0;syncNativePlayback(false);syncNativeOrientation('auto');try{if(screen.orientation?.unlock)screen.orientation.unlock();}catch(e){}if(document.fullscreenElement&&$('playerShell')?.contains(document.fullscreenElement))document.exitFullscreen?.().catch(()=>{});if(state.plyrSettingsObserver){state.plyrSettingsObserver.disconnect();state.plyrSettingsObserver=null;}if(state.videojs){try{state.videojs.pause();state.videojs.reset();}catch(e){console.warn('No se pudo reiniciar Video.js',e);}}$('playerStage')?.classList.remove('pcloud-native-player');$('playerModal')?.classList.remove('fake-player-fullscreen');document.body.classList.remove('fake-player-open');if(state.hls){state.hls.destroy();state.hls=null;}const video=$('player');if(video){video.pause();video.querySelectorAll('track').forEach(track=>track.remove());video.removeAttribute('src');video.load();}const oldFrame=$('drivePlayer');if(oldFrame){const freshFrame=oldFrame.cloneNode(false);freshFrame.removeAttribute('src');freshFrame.classList.add('hidden');oldFrame.replaceWith(freshFrame);}if(state.videojs)state.videojs.el()?.classList.add('hidden');else video?.classList.add('hidden');}
 document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.close==='playerModal'){if(document.fullscreenElement===$('playerShell')){document.exitFullscreen().catch(()=>{});try{screen.orientation?.unlock?.();}catch(e){}}closeAllPlayer();}modal(b.dataset.close,false);}));
 document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',e=>{if(e.target===m){if(m.id==='playerModal')closeAllPlayer();modal(m.id,false);}}));
 function applyUser(user){state.user=user;state.guest=!user;state.admin=!!user&&String(user.email||'').toLowerCase()===ADMIN_EMAIL;$('adminOpen').classList.add('hidden');$('logout').classList.add('hidden');$('profileButton').textContent=(user?.email||'U').slice(0,1).toUpperCase();$('profileMenuProfile').textContent=user?'Mi perfil':'Iniciar sesión';$('profileMenuProfile').classList.remove('hidden');$('profileMenuAdmin').classList.toggle('hidden',!state.admin);$('profileMenuLogout').classList.toggle('hidden',!user);$('profileMenuExit').classList.toggle('hidden',!state.guest);}
@@ -393,7 +393,7 @@ async function startPlayer(ep,queue){
   $('playerNotice').textContent='Video.js + HTML5 activo.';
  }
  if(source.mode==='video')state.videojs.play().catch(()=>msg('playerNotice','Pulsa reproducir si el navegador bloqueó el inicio automático.'));
- if(ep.id)saveProgress(ep,0);updateQualityOptions();syncEpisodeButtons();
+ updateQualityOptions();syncEpisodeButtons();
 }
 function updateQualityOptions(){const s=$('qualitySelect');if(!s)return;s.innerHTML='<option value="auto">Automática</option>';const levels=state.videojs?.qualityLevels?.();if(levels?.length){for(let i=0;i<levels.length;i++){const l=levels[i],o=document.createElement('option');o.value=String(i);o.textContent=(l.height||'')+'p';s.append(o);}}s.onchange=()=>{if(state.hls)state.hls.currentLevel=s.value==='auto'?-1:Number(s.value);else if(levels?.length){for(let i=0;i<levels.length;i++)levels[i].enabled=s.value==='auto'||Number(s.value)===i;}};}
 $('playbackRate').onchange=()=>{const rate=Number($('playbackRate').value);if(state.videojs)state.videojs.playbackRate(rate);else $('player').playbackRate=rate;};
@@ -426,11 +426,14 @@ $('player').addEventListener('webkitbeginfullscreen',()=>{$('fullscreenButton').
 $('player').addEventListener('webkitendfullscreen',()=>{$('fullscreenButton').textContent='⛶ Pantalla completa';});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('playerModal').classList.contains('fake-player-fullscreen'))setFakeFullscreen(false);});
 $('player').ontimeupdate=()=>{const ep=state.activeEpisode;if(ep?.id&&$('player').duration)saveProgress(ep,$('player').currentTime);};
-let lastProgress=0;
-async function saveProgress(ep,seconds){
- const now=Date.now();
- if(now-lastProgress<12000&&seconds>2)return;
- lastProgress=now;
+const progressWriteAt=new Map();
+async function saveProgress(ep,seconds,{force=false}={}){
+ if(!ep?.id||!Number.isFinite(Number(seconds)))return;
+ const key=String(ep.id),now=Date.now(),last=progressWriteAt.get(key)||0;
+ if(!force&&Number(seconds)>2&&now-last<12000)return;
+ if(Number(seconds)<=2&&!force)return;
+ progressWriteAt.set(key,now);
+ if(progressWriteAt.size>100)progressWriteAt.delete(progressWriteAt.keys().next().value);
  const duration=$('player').duration||ep.duration_seconds||0;
  if(state.guest){saveGuestProgress(ep,seconds,duration);return;}
  if(!state.user?.id)return;
@@ -442,6 +445,13 @@ async function saveProgress(ep,seconds){
   renderContinue();
  }
 }
+function flushActiveProgress(){
+ const ep=state.activeEpisode,seconds=Number($('player')?.currentTime||0);
+ if(ep?.id&&seconds>2)void saveProgress(ep,seconds,{force:true});
+}
+$('player').addEventListener('pause',flushActiveProgress);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)flushActiveProgress();});
+window.addEventListener('pagehide',flushActiveProgress);
 async function markEpisodeWatched(ep){
  if(!ep?.id)return;
  state.watched.add(String(ep.id));

@@ -1,140 +1,4 @@
 .player-stage iframe{background:#000}.player-stage video{max-height:75vh}.player-tools select{font-size:12px}.player-top b{font-size:14px}.player-shell .notice{padding:0 15px 10px}
-/* Reproductor HTML5 externo Plyr: controles propios sin oscurecer el fotograma */
-.player-stage .plyr{width:100%;height:100%;--plyr-color-main:#e50914;--plyr-video-control-color:#fff;--plyr-video-control-color-hover:#fff;--plyr-video-controls-background:linear-gradient(transparent,rgba(0,0,0,.78));--plyr-menu-background:#181818;--plyr-menu-color:#fff;--plyr-tooltip-background:#e50914;--plyr-tooltip-color:#fff}
-.player-stage .plyr__video-wrapper{background:#000}
-.player-stage .plyr__video-wrapper video{width:100%;max-height:75vh;object-fit:contain}
-.player-stage .plyr--video .plyr__controls{background:linear-gradient(transparent,rgba(0,0,0,.78));padding:28px 12px 10px}
-.player-stage .plyr--video.plyr--hide-controls .plyr__controls{opacity:0;pointer-events:none}
-.player-stage .plyr__control--overlaid{background:#e50914}
-.player-stage .plyr__control:hover{background:#e50914}
-
-/* Controles adicionales dentro del área de vídeo */
-.player-stage{position:relative!important;overflow:hidden}.player-stage>.player-tools{position:absolute!important;inset:auto 0 0 0!important;z-index:50!important;width:100%!important;display:flex!important;justify-content:center!important;align-items:center!important;flex-wrap:wrap!important;gap:8px!important;padding:34px 12px 12px!important;background:linear-gradient(0deg,rgba(0,0,0,.96),rgba(0,0,0,.7) 68%,transparent)!important}.player-stage>.player-tools button{font-size:12px!important;padding:8px 10px!important}.player-stage>.player-tools label{font-size:11px!important;color:#fff!important}.player-stage>.player-tools select{max-width:100px!important;font-size:12px!important;padding:7px!important}@media(max-width:650px){.player-stage>.player-tools{gap:5px!important;padding:30px 6px 8px!important}.player-stage>.player-tools button{font-size:10px!important;padding:7px 8px!important}.player-stage>.player-tools select{max-width:78px!important;font-size:10px!important}}
-
-/* Mi Anime Player v3: controles HTML5 nativos y acciones adicionales dentro del video */
-.player-stage{position:relative!important;overflow:hidden!important}
-.player-stage>video{display:block;width:100%;height:100%;max-height:80vh;object-fit:contain;background:#000}
-.player-stage>.player-tools{position:absolute!important;top:0!important;bottom:auto!important;left:0!important;right:0!important;z-index:80!important;width:100%!important;display:flex!important;justify-content:center!important;align-items:center!important;flex-wrap:wrap!important;gap:7px!important;padding:12px 10px 28px!important;background:linear-gradient(180deg,rgba(0,0,0,.88),rgba(0,0,0,.56) 65%,transparent)!important}
-.player-stage>.player-tools button{font-size:12px!important;padding:8px 10px!important}
-.player-stage>.player-tools label{font-size:11px!important;color:#fff!important}
-.player-stage>.player-tools select{max-width:96px!important;font-size:12px!important;padding:7px!important}
-.player-shell:fullscreen .player-stage,.player-shell:-webkit-full-screen .player-stage{position:relative!important;min-height:0!important}
-.player-shell:fullscreen .player-stage>.player-tools,.player-shell:-webkit-full-screen .player-stage>.player-tools{position:absolute!important;top:0!important;bottom:auto!important}
-@media(max-width:650px){
- .player-stage>.player-tools{gap:5px!important;padding:8px 5px 22px!important}
- .player-stage>.player-tools button{font-size:10px!important;padding:7px 8px!important}
- .player-stage>.player-tools label{font-size:10px!important}
- .player-stage>.player-tools select{max-width:76px!important;font-size:10px!important}
-}
-
-/* Fallback de pantalla completa para APKs WebView sin WebChromeClient fullscreen */
-.player-modal.fake-player-fullscreen{display:block!important;position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;max-width:none!important;max-height:none!important;padding:0!important;margin:0!important;overflow:hidden!important;z-index:2147483000!important;background:#000!important}
-.player-modal.fake-player-fullscreen .player-shell{position:relative!important;width:100vw!important;height:100vh!important;height:100dvh!important;max-width:none!important;margin:0!important;border:0!important;border-radius:0!important;display:flex!important;flex-direction:column!important;background:#000!important}
-.player-modal.fake-player-fullscreen .player-top{flex:0 0 46px!important;min-height:46px!important;padding:5px 12px!important;background:#090909!important}
-.player-modal.fake-player-fullscreen .player-stage{flex:1 1 auto!important;width:100vw!important;height:calc(100vh - 46px)!important;height:calc(100dvh - 46px)!important;min-height:0!important;max-height:none!important;aspect-ratio:auto!important;display:flex!important;align-items:center!important;justify-content:center!important}
-.player-modal.fake-player-fullscreen .player-stage>video,.player-modal.fake-player-fullscreen .player-stage>iframe{width:100%!important;height:100%!important;max-height:none!important;object-fit:contain!important}
-.player-modal.fake-player-fullscreen .player-stage>.player-tools{top:auto!important;bottom:0!important;padding:28px 7px 8px!important;background:linear-gradient(0deg,rgba(0,0,0,.94),rgba(0,0,0,.55) 70%,transparent)!important}
-.player-modal.fake-player-fullscreen #playerNotice{display:none!important}
-body.fake-player-open{overflow:hidden!important;overscroll-behavior:none!important}
-
-
-/* Subtítulos estilo Netflix: sans serif limpia, blanco, sombra oscura y centrado */
-#player.netflix-cue-style::cue {
-  font-family: Arial, Helvetica, sans-serif;
-  color: #fff;
-  background: rgba(0,0,0,.58);
-  text-shadow: 0 1px 2px rgba(0,0,0,.95), 0 0 4px rgba(0,0,0,.9);
-  font-size: 1.15em;
-  line-height: 1.35;
-}
-#player.netflix-cue-style::cue(b) { font-weight: 700; }
-@media (max-width: 650px) {
-  #player.netflix-cue-style::cue { font-size: 1em; }
-}
-
-
-/* Pantalla completa real: mantener los controles propios dentro del contenedor */
-.player-shell:fullscreen,
-.player-shell:-webkit-full-screen{
- width:100vw!important;
- height:100vh!important;
- height:100dvh!important;
- max-width:none!important;
- max-height:none!important;
- margin:0!important;
- border:0!important;
- border-radius:0!important;
- display:flex!important;
- flex-direction:column!important;
- background:#000!important;
-}
-.player-shell:fullscreen .player-top,
-.player-shell:-webkit-full-screen .player-top{flex:0 0 46px!important;min-height:46px!important}
-.player-shell:fullscreen .player-stage,
-.player-shell:-webkit-full-screen .player-stage{
- flex:1 1 auto!important;
- width:100%!important;
- height:auto!important;
- min-height:0!important;
- max-height:none!important;
- position:relative!important;
- display:flex!important;
- align-items:center!important;
- justify-content:center!important;
-}
-.player-shell:fullscreen .player-stage>video,
-.player-shell:fullscreen .player-stage>iframe,
-.player-shell:-webkit-full-screen .player-stage>video,
-.player-shell:-webkit-full-screen .player-stage>iframe{
- width:100%!important;
- height:100%!important;
- max-height:none!important;
- object-fit:contain!important;
-}
-.player-shell:fullscreen .player-stage>.player-tools,
-.player-shell:-webkit-full-screen .player-stage>.player-tools{
- top:auto!important;
- bottom:0!important;
- left:0!important;
- right:0!important;
- z-index:9999!important;
- padding:28px 7px 8px!important;
- background:linear-gradient(0deg,rgba(0,0,0,.96),rgba(0,0,0,.58) 72%,transparent)!important;
-}
-.player-shell:fullscreen #playerNotice,
-.player-shell:-webkit-full-screen #playerNotice{display:none!important}
-
-/* Los controles del reproductor deben estar siempre por encima del vídeo en pantalla completa */
-.player-modal.fake-player-fullscreen .player-stage{position:relative!important;overflow:visible!important}
-.player-modal.fake-player-fullscreen .player-stage>.player-tools{
- position:absolute!important;z-index:2147483646!important;display:flex!important;
- visibility:visible!important;opacity:1!important;pointer-events:auto!important;
- left:0!important;right:0!important;bottom:0!important;top:auto!important;
-}
-.player-modal.fake-player-fullscreen .player-stage>.player-tools button,
-.player-modal.fake-player-fullscreen .player-stage>.player-tools label,
-.player-modal.fake-player-fullscreen .player-stage>.player-tools select{
- visibility:visible!important;pointer-events:auto!important
-}
-
-
-/* Subtítulos personalizados: tipografía Netflix Sans (si está instalada), sin caja de fondo. */
-#subtitleOverlay{
- font-family:"Netflix Sans","Helvetica Neue",Helvetica,Arial,sans-serif!important;
- font-weight:600!important;
- color:#fff!important;
- background:transparent!important;
- background-color:transparent!important;
- text-shadow:0 2px 4px rgba(0,0,0,.95),0 0 7px rgba(0,0,0,.9)!important;
-}
-#player.netflix-cue-style::cue{
- font-family:"Netflix Sans","Helvetica Neue",Helvetica,Arial,sans-serif;
- font-weight:600;
- background:transparent;
- background-color:rgba(0,0,0,0);
-}
-
-
 /* Selector de episodios estilo Netflix para pantallas de TV y móviles */
 .episode-list{display:grid!important;gap:0!important;margin-top:18px!important}
 .netflix-episode{display:flex!important;align-items:center!important;gap:20px!important;padding:17px 10px!important;min-height:132px!important;background:transparent!important;border-bottom:1px solid #333!important;border-radius:0!important;transition:background .18s!important}
@@ -181,89 +45,13 @@ body.fake-player-open{overflow:hidden!important;overscroll-behavior:none!importa
 .player-stage.pcloud-native-player>.player-tools{display:none!important}
 @media(max-width:650px){.player-stage.pcloud-native-player{height:68vh!important;min-height:360px!important}}
 
-/* Plyr: reproductor avanzado integrado, minimalista y adaptable. */
-.player-stage .plyr{width:100%;height:100%;--plyr-color-main:#e50914;--plyr-video-control-color:#fff;--plyr-video-control-color-hover:#fff;--plyr-menu-background:#181818;--plyr-menu-color:#fff;--plyr-tooltip-background:#e50914;--plyr-tooltip-color:#fff}
-.player-stage .plyr__video-wrapper{height:100%;background:#000}
-.player-stage .plyr video{width:100%;height:100%;max-height:80vh;object-fit:contain}
-.player-stage>.player-tools{display:none!important}
-.player-modal.fake-player-fullscreen .player-stage .plyr,.player-shell:fullscreen .player-stage .plyr{width:100%;height:100%}
-.player-modal.fake-player-fullscreen .player-stage .plyr video,.player-shell:fullscreen .player-stage .plyr video{max-height:none}
-.plyr__menu__container [role=menu]{background:#181818}
-
-
-/* Botón flotante CC: acceso directo a los subtítulos desde el reproductor */
-.player-stage>.subtitle-quick-toggle{
- position:absolute!important;top:14px!important;right:14px!important;z-index:150!important;
- display:inline-flex!important;align-items:center!important;gap:8px!important;
- padding:9px 13px!important;border:1px solid rgba(255,255,255,.48)!important;
- border-radius:7px!important;background:rgba(20,20,20,.88)!important;color:#fff!important;
- font-size:13px!important;font-weight:700!important;box-shadow:0 2px 12px #0008!important;
- cursor:pointer!important;backdrop-filter:blur(8px)
-}
-.player-stage>.subtitle-quick-toggle.hidden{display:none!important}
-.subtitle-quick-toggle .cc-icon{display:grid;place-items:center;min-width:25px;height:19px;
- border-radius:3px;background:#fff;color:#111;font-size:11px;font-weight:900}
-.subtitle-quick-toggle[aria-pressed="false"]{opacity:.72}
-.subtitle-quick-toggle[aria-pressed="false"] .cc-icon{background:#555;color:#fff}
-@media(max-width:650px){
- .player-stage>.subtitle-quick-toggle{top:9px!important;right:9px!important;padding:7px 9px!important;font-size:11px!important;gap:6px!important}
- .subtitle-quick-toggle .cc-icon{min-width:23px;height:18px;font-size:10px}
-}
-
-
-/* Botón CC siempre visible y pulsable también en pantalla completa */
-.player-modal.fake-player-fullscreen .player-stage>.subtitle-quick-toggle,
-.player-shell:fullscreen .player-stage>.subtitle-quick-toggle,
-.player-shell:-webkit-full-screen .player-stage>.subtitle-quick-toggle{
- position:absolute!important;top:14px!important;right:14px!important;left:auto!important;bottom:auto!important;
- z-index:2147483647!important;display:inline-flex!important;visibility:visible!important;
- opacity:1!important;pointer-events:auto!important;transform:none!important;
-}
-.player-modal.fake-player-fullscreen .player-stage>.subtitle-quick-toggle.hidden,
-.player-shell:fullscreen .player-stage>.subtitle-quick-toggle.hidden,
-.player-shell:-webkit-full-screen .player-stage>.subtitle-quick-toggle.hidden{display:none!important}
-@media(max-width:650px){
- .player-modal.fake-player-fullscreen .player-stage>.subtitle-quick-toggle,
- .player-shell:fullscreen .player-stage>.subtitle-quick-toggle,
- .player-shell:-webkit-full-screen .player-stage>.subtitle-quick-toggle{top:10px!important;right:10px!important}
-}
-
-/* Botón CC integrado en la barra de Plyr: permanece dentro del fullscreen real y simulado. */
-.player-stage .plyr__controls .mi-plyr-cc{
- min-width:38px!important;width:auto!important;padding:0 9px!important;
- font-size:12px!important;font-weight:900!important;letter-spacing:.3px!important;
- border-radius:4px!important;color:#fff!important;
-}
-.player-stage .plyr__controls .mi-plyr-cc.mi-cc-active{
- color:#fff!important;background:#e50914!important;
-}
-.player-stage .plyr__controls .mi-plyr-cc:disabled{
- opacity:.38!important;cursor:not-allowed!important;
-}
-@media(max-width:650px){
- .player-stage .plyr__controls .mi-plyr-cc{min-width:34px!important;padding:0 7px!important;font-size:11px!important}
-}
-
-/* Opción de subtítulos dentro del menú del engranaje Plyr */
-.player-stage .mi-plyr-settings-item{list-style:none!important}
-.player-stage .mi-plyr-subtitles-setting{
- display:flex!important;align-items:center!important;justify-content:space-between!important;
- gap:22px!important;width:100%!important;min-width:190px!important;padding:9px 12px!important;
- color:#fff!important;text-align:left!important;font-size:13px!important;
-}
-.player-stage .mi-plyr-subtitles-setting .mi-plyr-setting-value{
- margin-left:auto!important;color:#bdbdbd!important;font-size:11px!important;white-space:nowrap!important
-}
-.player-stage .mi-plyr-subtitles-setting.mi-setting-active .mi-plyr-setting-value{color:#fff!important}
-.player-stage .mi-plyr-subtitles-setting:disabled{opacity:.45!important;cursor:not-allowed!important}
-
 /* Video.js avanzado sobre HTML5 */
 .player-stage .video-js{display:block!important;width:100%!important;height:100%!important;min-height:240px;background:#000!important;font-family:Arial,sans-serif}
 .player-stage .video-js.hidden{display:none!important}.player-stage .video-js .vjs-tech{width:100%;height:100%;object-fit:contain;background:#000}
 .player-stage .video-js .vjs-control-bar{background:linear-gradient(0deg,rgba(0,0,0,.96),rgba(0,0,0,.65))!important;z-index:30}
 .player-stage .video-js .vjs-big-play-button{border:0;border-radius:50%;width:2.6em;height:2.6em;line-height:2.6em;background:rgba(229,9,20,.9);margin:0;left:50%;top:50%;transform:translate(-50%,-50%)}
 .player-stage .video-js .vjs-play-progress,.player-stage .video-js .vjs-volume-level{background:#e50914!important}.player-stage .video-js .vjs-slider{background:rgba(255,255,255,.3)}
-.player-stage .video-js .vjs-menu-button-popup .vjs-menu .vjs-menu-content{background:#181818}.player-stage .video-js .vjs-menu li{font-size:13px}.player-stage .video-js .vjs-text-track-display{z-index:25}
+.player-stage .video-js .vjs-menu-button-popup .vjs-menu .vjs-menu-content{background:#181818}.player-stage .video-js .vjs-menu li{font-size:13px} .player-stage .video-js .vjs-text-track-display{display:none!important}
 .player-modal.fake-player-fullscreen .player-stage .video-js{width:100%!important;height:100%!important;min-height:0!important}.player-modal.fake-player-fullscreen .player-stage .video-js .vjs-tech{object-fit:contain}
 @media(max-width:650px){.player-stage .video-js{min-height:200px}.player-stage .video-js .vjs-control-bar{font-size:11px}.player-stage .video-js .vjs-big-play-button{font-size:2.2em}}
 
@@ -275,7 +63,6 @@ body.fake-player-open{overflow:hidden!important;overscroll-behavior:none!importa
 .player-stage .video-js .vjs-tech{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;object-fit:contain!important;object-position:center center!important;background:#000!important}
 .player-stage>#drivePlayer{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;border:0!important;background:#000!important}
 .player-stage>.player-tools{z-index:2147483000!important}
-#subtitleOverlay{position:absolute!important;left:5%!important;right:auto!important;bottom:10%!important;top:auto!important;width:90%!important;max-width:90%!important;z-index:2147483647!important;pointer-events:none!important;text-align:center!important}
 .player-modal.fake-player-fullscreen .player-stage{width:100vw!important;height:calc(100dvh - 46px)!important;aspect-ratio:auto!important;min-height:0!important;max-height:none!important;overflow:hidden!important}
 .player-shell:fullscreen .player-stage,.player-shell:-webkit-full-screen .player-stage{width:100%!important;height:calc(100dvh - 46px)!important;aspect-ratio:auto!important;min-height:0!important;max-height:none!important;overflow:hidden!important}
 .player-modal.fake-player-fullscreen .player-stage .video-js,.player-shell:fullscreen .player-stage .video-js,.player-shell:-webkit-full-screen .player-stage .video-js{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;min-height:0!important}
@@ -318,8 +105,6 @@ body.fake-player-open{overflow:hidden!important;overscroll-behavior:none!importa
 .player-shell:-webkit-full-screen .player-stage .video-js .vjs-control-bar{z-index:2147483646!important}
 .player-shell:fullscreen .player-stage>.player-tools,
 .player-shell:-webkit-full-screen .player-stage>.player-tools{z-index:2147483645!important}
-.player-shell:fullscreen #subtitleOverlay,
-.player-shell:-webkit-full-screen #subtitleOverlay{z-index:2147483646!important}
 @media(max-width:900px){
  .player-shell:fullscreen .player-top,
  .player-shell:-webkit-full-screen .player-top{flex-basis:44px!important;min-height:44px!important}
@@ -329,7 +114,6 @@ body.fake-player-open{overflow:hidden!important;overscroll-behavior:none!importa
 
 
 /* Subtítulos desactivados: ocultar pistas y controles de subtítulos del reproductor. */
-.subtitle-quick-toggle,#subtitleOverlay,.mi-plyr-cc,.mi-plyr-subtitles-setting,.mi-plyr-settings-item{display:none!important}
 .player-stage .video-js .vjs-text-track-display,.player-stage .video-js .vjs-subs-caps-button{display:none!important}
 
 
