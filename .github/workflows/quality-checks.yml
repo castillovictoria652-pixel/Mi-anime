@@ -12,6 +12,10 @@ on:
       - "sw.js"
       - "index.html"
       - "android/**"
+      - "native/**"
+      - "tools/**"
+      - "ARCHITECTURE.md"
+      - "manifest.webmanifest"
       - "wrangler.jsonc"
       - ".assetsignore"
       - ".github/workflows/quality-checks.yml"
@@ -56,11 +60,14 @@ jobs:
           grep -Fq 'id="genreChips"' index.html
           grep -Fq 'id="skipBack"' index.html
           grep -Fq 'id="skipForward"' index.html
+          grep -Fq 'css/experience.css' index.html
+          grep -Fq '/native/' .assetsignore
+          grep -Fq '/tools/' .assetsignore
           grep -Fq 'function renderGenreChips()' js/app.js
           grep -Fq 'function seekPlayer(delta)' js/app.js
-          grep -Fq "versionName '1.4.0'" android/app/build.gradle
-          grep -Fq 'BRIDGE_VERSION = "1.4.0"' android/app/src/main/java/com/mianime/app/MainActivity.kt
-          grep -Fq 'mi-anime-shell-v35' sw.js
+          grep -Fq "versionName '1.5.0'" android/app/build.gradle
+          grep -Fq 'BRIDGE_VERSION = "1.5.0"' android/app/src/main/java/com/mianime/app/MainActivity.kt
+          grep -Fq 'mi-anime-shell-v36' sw.js
           grep -Fq 'const progressWriteAt=new Map()' js/app.js
           grep -Fq 'analyzeDashManifest' js/rust-engine.js
           grep -Fq 'classifyMediaUrlJS' js/app.js
@@ -104,3 +111,28 @@ jobs:
           git diff --exit-code -- js/platform-contracts.js
       - name: Verify cross-language boundaries
         run: python3 scripts/verify_architecture.py
+
+  native_and_toolchains:
+    name: C, C++, Go and C# engineering checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and test C media guard
+        run: |
+          cc -std=c11 -Wall -Wextra -Werror -I native/c native/c/media_guard.c native/c/test_media_guard.c -o /tmp/mi-anime-c-test
+          /tmp/mi-anime-c-test
+      - name: Compile and test C++ quality planner
+        run: |
+          c++ -std=c++17 -Wall -Wextra -Werror -I native/cpp native/cpp/quality_planner.cpp native/cpp/test_quality_planner.cpp -o /tmp/mi-anime-cpp-test
+          /tmp/mi-anime-cpp-test
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.23"
+      - name: Validate Cloudflare deployment contract with Go
+        working-directory: tools/go/contractcheck
+        run: go run .
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+      - name: Validate Android and release contract with C#
+        run: dotnet run --project tools/dotnet/MiAnime.ReleaseCheck --configuration Release

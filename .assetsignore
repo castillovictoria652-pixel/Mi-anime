@@ -17,3 +17,6 @@
 /scripts/
 /tsconfig.json
 /.github/
+
+/native/
+/tools/

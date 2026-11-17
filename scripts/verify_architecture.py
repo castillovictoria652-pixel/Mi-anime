@@ -35,7 +35,7 @@ require("export function readNativePlatform" in contracts_ts and "export functio
         "TypeScript must define both platform and runtime contracts.")
 require("export function readNativePlatform" in contracts_js and "export function buildIntegrationStatus" in contracts_js,
         "The compiled TypeScript runtime module is missing.")
-require('BRIDGE_VERSION = "1.4.0"' in kotlin and "versionName '1.4.0'" in gradle,
+require('BRIDGE_VERSION = "1.5.0"' in kotlin and "versionName '1.5.0'" in gradle,
         "Android bridge and APK versions must match.")
 for method in ("getPlatformInfo", "setKeepScreenOn", "setOrientation", "setImmersiveMode"):
     require(f"fun {method}" in kotlin, f"Kotlin bridge method missing: {method}")
@@ -53,8 +53,14 @@ require("MiAnimeIntegrationStatus" in app and "MiAnimeDiagnostics" in app,
         "Integrated runtime diagnostics must be exposed.")
 require(not re.search(r"subtitle_url|generate_subtitles|captions_", migration + app, re.I),
         "Subtitle generation or subtitle fields must not be reintroduced.")
-require("/android/" in ignore and "/rust/" in ignore and "/database/" in ignore and "/src/" in ignore and "/scripts/" in ignore and "/tsconfig.json" in ignore,
+require("/android/" in ignore and "/rust/" in ignore and "/database/" in ignore and "/src/" in ignore and "/scripts/" in ignore and "/tsconfig.json" in ignore and "/native/" in ignore and "/tools/" in ignore,
         "Native, Rust and database sources must stay excluded from public static assets.")
+
+require("mi_anime_is_safe_media_url" in read("native/c/media_guard.c"), "C media URL guard is missing.")
+require("choose_rendition" in read("native/cpp/quality_planner.cpp"), "C++ rendition planner is missing.")
+require("Go deployment contract check" in read("tools/go/contractcheck/main.go"), "Go deployment checker is missing.")
+require("C# release contract check" in read("tools/dotnet/MiAnime.ReleaseCheck/Program.cs"), "C# release checker is missing.")
+require("css/experience.css" in read("index.html") and "mi-anime-shell-v36" in read("sw.js"), "Visual system or cache version is not wired into the app.")
 
 print("Mi Anime cross-language integration contracts: OK")
 print("JavaScript + TypeScript + Kotlin + Rust/WASM + SQL/Supabase + Python CI + HTML/CSS + Cloudflare")

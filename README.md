@@ -1,62 +1,52 @@
-# Mi Anime · Aplicación de streaming
+# Mi Anime 2.0
 
-Web app responsive con Supabase Auth y base de datos, temporadas y episodios relacionales, Cloudinary para alojar vídeos, enlaces MP4/HLS/Google Drive y reproductor con progreso.
+Aplicación privada de streaming y biblioteca de anime. La web y el APK Android comparten la misma interfaz web; Android aporta funciones nativas mediante Kotlin y WebView.
 
-## Publicación
-Cloudflare Pages: conectar este repositorio, rama `main`, directorio raíz `/`, comando de build vacío, directorio de salida `/`. El archivo de entrada es `index.html`.
+## Experiencia
+- Inicio de sesión, registro, recuperación de contraseña y perfil.
+- Catálogo de series y películas, búsqueda, géneros, filtros y orden.
+- Mi lista, continuar viendo, historial y progreso por episodio.
+- Fichas, temporadas, episodios y panel de administración.
+- Reproductor Video.js/HTML5 con controles compatibles con cada fuente, calidad HLS cuando el proveedor la ofrece y pantalla completa.
+- Fuentes externas compatibles según sus permisos, CORS y formato; pCloud utiliza las rutas de streaming del Worker.
+- Shell offline con Service Worker y caché versionada.
+- Diseño Midnight 2.0 adaptable a escritorio, tabletas y Android.
 
-## Base de datos (paso obligatorio)
-Ejecuta `database/migration-v2.sql` y después `database/mianime_performance_security.sql` en Supabase > SQL Editor. La segunda migración ajusta permisos públicos de solo lectura, políticas RLS e índices de rendimiento. La migración inicial conserva `public.series`, sincroniza `name` y `titulo` para corregir el error de columna obligatoria, crea tablas de temporadas, episodios, perfiles, lista e historial, y activa RLS.
-No se puede completar este paso desde el conector conectado en esta sesión porque Supabase devolvió un error de permisos al intentar consultar el proyecto. No borres la tabla existente ni ejecutes un DROP.
+## Arquitectura por lenguaje
+- **JavaScript:** runtime de la aplicación y coordinación del reproductor.
+- **TypeScript:** contratos de plataforma y estado integrado, compilados a JavaScript.
+- **Kotlin:** WebView, ciclo de vida, orientación, pantalla inmersiva y puente Android.
+- **Rust/WASM:** análisis intensivo de manifiestos HLS/DASH; no decodifica vídeo.
+- **C:** validación nativa de esquemas URL en pruebas de seguridad.
+- **C++:** planificación de rendiciones según el ancho de banda medido, con pruebas nativas.
+- **Go:** comprobación automatizada de los contratos de Cloudflare Worker.
+- **C#:** comprobación automatizada de versiones y empaquetado Android.
+- **Python:** verificación estática de límites de arquitectura.
+- **SQL/Supabase:** autenticación, persistencia y políticas existentes.
+- **HTML/CSS:** interfaz compartida por la web y Android WebView.
 
-## Cloudinary
-Entra con la cuenta administradora, abre Administración > Vídeos / Cloudinary y configura:
-- Cloud name
-- Upload preset unsigned (creado en Cloudinary con permiso de carga unsigned)
-No uses API Secret en el navegador. Los archivos subidos quedan en la carpeta `mi-anime`. También puedes pegar directamente URL de Cloudinary, MP4/HLS o Google Drive.
+C, C++, Go y C# se ejecutan como herramientas de calidad/release en CI; no son servicios desplegados en Cloudflare ni runtimes del navegador. La app continúa funcionando si los aceleradores opcionales no están disponibles.
 
-## Cuenta administradora
-El panel reconoce el correo `castillovictoria652@gmail.com`. El permiso real de escritura se valida en RLS con el JWT; el botón de administración no sustituye las políticas SQL. La cuenta debe existir en Supabase Auth.
+## Despliegue web
+El Worker está configurado en wrangler.jsonc:
+- Nombre: netflix
+- Entrada: cloudflare/worker.js
+- Assets: raíz del repositorio, binding ASSETS
+- API: /api/* se enruta primero al Worker
+- Fallback SPA para navegación
 
-## Funciones incluidas
-1. Registro de usuario; 2. inicio/cierre de sesión; 3. recuperación de contraseña; 4. perfiles; 5. avatar; 6. búsqueda; 7. filtro por género; 8. orden A-Z/recientes/calificación; 9. catálogo de series; 10. catálogo de películas; 11. ficha de contenido; 12. lista personal; 13. temporadas; 14. episodios numerados; 15. carga Cloudinary; 16. enlaces MP4; 17. HLS; 18. Google Drive preview; 19. reproductor integrado; 20. subtítulos WebVTT; 21. velocidad; 22. calidad HLS cuando la fuente la ofrece; 23. pantalla completa; 24. progreso/seguir viendo; 25. reproducción automática del siguiente episodio; 26. panel admin/estadísticas; 27. CRUD de títulos, temporadas y episodios; 28. listado de perfiles; 29. sincronización de datos con Supabase.
+La publicación requiere desplegar el Worker desde Cloudflare con las credenciales del propietario. Un merge en GitHub no demuestra por sí solo que Cloudflare haya actualizado el sitio.
 
-## Límites conocidos
-- Los permisos y la migración deben ejecutarse en el proyecto Supabase correcto.
-- Cloudinary requiere el Cloud name y Upload preset del propietario.
-- Google Drive debe tener permiso “Cualquier persona con el enlace”.
-- La lista de usuarios muestra perfiles de la aplicación, no permite modificar contraseñas ni elevar roles de Auth.
-- El navegador puede reproducir MP4 y HLS compatible; la reproducción de Drive se realiza en iframe y depende de los permisos del archivo.
+## APK Android
+El módulo Android está en android/. La versión de esta actualización es 1.5.0 (versionCode 6). El workflow Build Mi Anime Android APK genera un APK debug como artefacto; no es una versión firmada de producción ni se instala automáticamente en el dispositivo.
 
+## Supabase, Mux y Cloudinary
+Se conserva el esquema, las tablas y las políticas actuales de Supabase. No se ejecutan migraciones ni se alteran datos durante las actualizaciones de frontend.
+La carga de vídeo usa la configuración del administrador para Mux o Cloudinary. Las credenciales privadas deben permanecer como secretos del Worker/proveedor y nunca en HTML o JavaScript público.
 
-## Mux Uploader (subida directa de episodios)
-La aplicación incorpora Mux Uploader mediante su componente web CDN y dos Cloudflare Pages Functions:
-- `POST /api/mux/create-upload`: valida la sesión del administrador en Supabase y crea una URL de carga directa en Mux.
-- `GET /api/mux/upload-status?upload_id=...`: consulta a Mux hasta que el vídeo esté listo y devuelve el Playback ID y la URL HLS.
-Los vídeos se suben directamente desde el navegador a Mux; el servidor nunca recibe el archivo.
-
-### Worker de Mux para el alojamiento actual en Cloudflare Workers
-Si el sitio está publicado como Worker con `workers.dev` (y no como Cloudflare Pages), crea un segundo Worker independiente llamado, por ejemplo, `mi-anime-mux-api` y copia el contenido completo de `cloudflare/mux-api-worker.js` en su editor. En Settings > Variables and Secrets añade:
-- `APP_ORIGIN`: origen exacto de Mi Anime, por ejemplo `https://netflix.castillovictoria652.workers.dev`.
-- `SUPABASE_URL`: `https://decgateulvuuxofksmii.supabase.co`.
-- `SUPABASE_ANON_KEY`: la clave publishable/anon pública que ya utiliza la app.
-- `MUX_TOKEN_ID` (secret): ID de un Access Token de Mux con permisos Video Read + Write.
-- `MUX_TOKEN_SECRET` (secret): secreto de ese Access Token.
-
-Despliega ese Worker y copia su URL `https://...workers.dev`. En Mi Anime abre Administración > Vídeos / Cloudinary, pega la URL en “URL del Worker Mux” y guarda. No pongas el token de Mux en `js/app.js`, HTML ni repositorio, ni lo envíes por el chat. Si el sitio se publica como Cloudflare Pages, también están disponibles las funciones en `functions/api/mux/` y se deben configurar las cuatro variables de entorno indicadas allí.
-
-La carga Mux aparece en el formulario de cada episodio; cuando Mux termina el procesamiento, el enlace HLS se rellena automáticamente. Pulsa Guardar episodio para persistirlo. Se conserva Cloudinary como alternativa. La URL pública de reproducción es `https://stream.mux.com/{PLAYBACK_ID}.m3u8`.
-
-
-## Subtítulos automáticos en tres idiomas (Mux Robots)
-El Worker Mux crea o reutiliza una Directiva de Mux Robots llamada “Mi Anime - Español, English y 日本語”. Cada nueva carga directa a Mux queda vinculada a esa Directiva:
-1. Mux genera subtítulos en español desde el audio.
-2. Mux Robots traduce el subtítulo al inglés.
-3. Mux Robots traduce el subtítulo al japonés.
-4. Las tres pistas quedan asociadas al activo de Mux y se ofrecen en el reproductor HLS.
-
-Los subtítulos automáticos VOD de Mux no tienen un cargo adicional de generación. Las traducciones usan Mux Robots; los primeros 100.000 AI units mensuales son gratuitos según la documentación de Mux. Las unidades adicionales pueden generar cargos. Las traducciones pueden tardar unos minutos después de que el vídeo esté listo.
-
-**Requisito:** el Access Token de Mux debe tener permisos Video Read + Write y Robots Read + Write. Si el token actual no tiene Robots, crea uno nuevo (los permisos de un token existente no se pueden ampliar) y actualiza los secretos MUX_TOKEN_ID y MUX_TOKEN_SECRET del Worker. Nunca pongas esos secretos en el repositorio ni en el navegador.
-
-**Alcance:** la automatización se aplica a los episodios nuevos que se carguen mediante el botón de Mux de Mi Anime. Los enlaces externos de Drive, pCloud, Cloudinary o MP4 no se procesan automáticamente por esta Directiva.
+## Privacidad y seguridad
+- El repositorio debe permanecer privado.
+- No subir claves privadas, API secrets ni tokens al repositorio.
+- El panel de administración valida permisos en Supabase/RLS; ocultar un botón no constituye autorización.
+- No hay generación ni controles de subtítulos en esta versión.
+- No se deben ejecutar borrados ni cambios de esquema sobre los datos existentes sin una solicitud explícita.
