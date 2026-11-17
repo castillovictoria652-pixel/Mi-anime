@@ -2,7 +2,8 @@ import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 import { initRustEngine } from './rust-engine.js';
 import { createDiagnostics } from './diagnostics.js';
 
-// Rust se reserva para análisis costosos de manifiestos; las operaciones ligeras permanecen en JavaScript.\nconst rustEngineReady = initRustEngine();
+// Rust se reserva para análisis costosos de manifiestos; las operaciones ligeras permanecen en JavaScript.
+const rustEngineReady = initRustEngine();
 
 const SUPABASE_URL='https://decgateulvuuxofksmii.supabase.co';
 const SUPABASE_KEY='sb_publishable_uoeZPmJbAQeDh-lrS27F0g_ZqE8HfWk';
@@ -16,7 +17,8 @@ window.MiAnimePlatform=Object.freeze({platform:androidPlatform.platform||'web',n
 function registerMiAnimeServiceWorker(){if(!('serviceWorker'in navigator)||location.protocol!=='https:')return;navigator.serviceWorker.register('/sw.js',{scope:'/'}).then(reg=>{if(reg.waiting)window.dispatchEvent(new CustomEvent('mianime:update-ready'));reg.addEventListener('updatefound',()=>{const worker=reg.installing;if(!worker)return;worker.addEventListener('statechange',()=>{if(worker.state==='installed'&&navigator.serviceWorker.controller)window.dispatchEvent(new CustomEvent('mianime:update-ready'));});});}).catch(error=>console.info('Service worker no disponible:',error));}
 if(document.readyState==='complete')registerMiAnimeServiceWorker();else window.addEventListener('load',registerMiAnimeServiceWorker,{once:true});
 function syncNativePlayback(active){try{androidNative?.setKeepScreenOn?.(!!active);}catch(error){console.info('Puente Android no disponible:',error);}}
-function syncNativeOrientation(mode){try{if(window.MiAnimePlatform.native)androidNative?.setOrientation?.(mode);}catch(error){console.info('Orientación nativa no disponible:',error);}}\nfunction syncNativeImmersive(enabled){try{if(window.MiAnimePlatform.native)androidNative?.setImmersiveMode?.(!!enabled);}catch(error){console.info('Modo inmersivo nativo no disponible:',error);}}
+function syncNativeOrientation(mode){try{if(window.MiAnimePlatform.native)androidNative?.setOrientation?.(mode);}catch(error){console.info('Orientación nativa no disponible:',error);}}
+function syncNativeImmersive(enabled){try{if(window.MiAnimePlatform.native)androidNative?.setImmersiveMode?.(!!enabled);}catch(error){console.info('Modo inmersivo nativo no disponible:',error);}}
 if($('player')){ $('player').addEventListener('playing',()=>syncNativePlayback(true)); $('player').addEventListener('pause',()=>syncNativePlayback(false)); $('player').addEventListener('ended',()=>syncNativePlayback(false)); $('player').addEventListener('emptied',()=>syncNativePlayback(false)); }
 window.addEventListener('pagehide',()=>{syncNativePlayback(false);syncNativeOrientation('auto');syncNativeImmersive(false);});
 document.addEventListener('visibilitychange',()=>{syncNativePlayback(!document.hidden&&!$('player')?.paused);});
@@ -459,6 +461,7 @@ function setFakeFullscreen(enabled){
  document.body.classList.toggle('fake-player-open',enabled);
  $('fullscreenButton').textContent=enabled?'⛶ Salir de pantalla completa':'⛶ Pantalla completa';
  syncNativeOrientation(enabled?'landscape':'auto');
+  syncNativeImmersive(enabled);
  msg('playerNotice',enabled?'Modo de pantalla completa adaptado para esta APK.':'');
 }
 function fullscreenError(error){
