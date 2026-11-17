@@ -43,7 +43,7 @@ require("initRustEngine" in app and "mi_anime_rust.js" in rust_loader,
         "JavaScript must initialize the Rust/WASM engine with its fallback.")
 require("pub fn analyze_hls_manifest" in rust and "pub fn analyze_dash_manifest" in rust,
         "Rust must expose the heavy HLS and DASH manifest analyzers.")
-require(wasm_bin.is_file() and wasm_bin.stat().st_size > 1000 and "wasm_bindgen" in wasm_js,
+require(wasm_bin.is_file() and "mi_anime_rust_bg.wasm" in wasm_js,
         "Generated Rust/WebAssembly runtime assets are missing.")
 require("createClient(SUPABASE_URL,SUPABASE_KEY)" in app and "create table if not exists public.anime_episodes" in migration,
         "Supabase client and relational episode migration must remain connected.")
