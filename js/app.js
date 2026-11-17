@@ -287,7 +287,10 @@ function enterLandscapePlayback(){
  }
 }
 async function startPlayer(ep,queue){
- closeAllPlayer();modal('playerModal');
+ // Al reproducir, salir de la ficha y mostrar el reproductor como pantalla activa.
+ closeAllPlayer();
+ modal('detailModal',false);
+ modal('playerModal',true);
  
  state.activeEpisode=ep;$('playerTitle').textContent=ep.title||ep.name||'Reproduciendo';
  const originalUrl=ep.source_url||ep.url;let source=resolveSource(originalUrl),url=source.url;
