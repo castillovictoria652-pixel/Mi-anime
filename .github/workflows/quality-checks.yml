@@ -55,6 +55,7 @@ jobs:
           grep -Fq 'id="profileMenu"' index.html
           grep -Fq "versionName '1.2.0'" android/app/build.gradle
           grep -Fq 'BRIDGE_VERSION = "1.2.0"' android/app/src/main/java/com/mianime/app/MainActivity.kt
+          grep -Fq 'mi-anime-shell-v33' sw.js
           grep -Fq 'const progressWriteAt=new Map()' js/app.js
           grep -Fq 'analyzeDashManifest' js/rust-engine.js
           grep -Fq 'pub fn analyze_dash_manifest' rust/src/lib.rs
