@@ -6,7 +6,7 @@ Web app responsive con Supabase Auth y base de datos, temporadas y episodios rel
 Cloudflare Pages: conectar este repositorio, rama `main`, directorio raíz `/`, comando de build vacío, directorio de salida `/`. El archivo de entrada es `index.html`.
 
 ## Base de datos (paso obligatorio)
-Ejecuta una vez `database/migration-v2.sql` en Supabase > SQL Editor. La migración conserva `public.series`, sincroniza `name` y `titulo` para corregir el error de columna obligatoria, crea tablas de temporadas, episodios, perfiles, lista e historial, y activa RLS.
+Ejecuta `database/migration-v2.sql` y después `database/mianime_performance_security.sql` en Supabase > SQL Editor. La segunda migración ajusta permisos públicos de solo lectura, políticas RLS e índices de rendimiento. La migración inicial conserva `public.series`, sincroniza `name` y `titulo` para corregir el error de columna obligatoria, crea tablas de temporadas, episodios, perfiles, lista e historial, y activa RLS.
 No se puede completar este paso desde el conector conectado en esta sesión porque Supabase devolvió un error de permisos al intentar consultar el proyecto. No borres la tabla existente ni ejecutes un DROP.
 
 ## Cloudinary
