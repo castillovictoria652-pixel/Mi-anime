@@ -30,7 +30,15 @@ const initialFallback = Object.freeze({
   backend: 'javascript-fallback',
   normalizeSearchQuery: normalizeFallback,
   classifyMediaUrl: classifyFallback,
-  inspectMediaUrl: value => ({ kind: classifyFallback(value), is_http: /^https?:\/\//i.test(String(value ?? '').trim()), is_embedded: false, requires_manifest: /^(?:mux-hls|hls|dash)$/.test(classifyFallback(value)) }),
+  inspectMediaUrl: value => {
+      const kind = classifyFallback(value);
+      return {
+        kind,
+        is_http: /^https?:\/\//i.test(String(value ?? '').trim()),
+        is_embedded: ['youtube', 'vimeo', 'dailymotion', 'google-drive', 'mega'].includes(kind),
+        requires_manifest: ['mux-hls', 'hls', 'dash'].includes(kind)
+      };
+    },
   analyzeHlsManifest: () => null
 });
 if (typeof window !== 'undefined') {
@@ -75,7 +83,15 @@ export function initRustEngine() {
         backend: 'javascript-fallback',
         normalizeSearchQuery: normalizeFallback,
         classifyMediaUrl: classifyFallback,
-        inspectMediaUrl: value => ({ kind: classifyFallback(value), is_http: /^https?:\/\//i.test(String(value ?? '').trim()), is_embedded: false, requires_manifest: /^(?:mux-hls|hls|dash)$/.test(classifyFallback(value)) }),
+        inspectMediaUrl: value => {
+            const kind = classifyFallback(value);
+            return {
+              kind,
+              is_http: /^https?:\/\//i.test(String(value ?? '').trim()),
+              is_embedded: ['youtube', 'vimeo', 'dailymotion', 'google-drive', 'mega'].includes(kind),
+              requires_manifest: ['mux-hls', 'hls', 'dash'].includes(kind)
+            };
+          },
         analyzeHlsManifest: () => null
       });
       window.miAnimeRust = fallback;
