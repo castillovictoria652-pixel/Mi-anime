@@ -1,6 +1,7 @@
 /* tslint:disable */
 /* eslint-disable */
 export const memory: WebAssembly.Memory;
+export const analyze_dash_manifest: (a: number, b: number) => [number, number];
 export const analyze_hls_manifest: (a: number, b: number) => [number, number];
 export const classify_media_url: (a: number, b: number) => [number, number];
 export const engine_version: () => [number, number];

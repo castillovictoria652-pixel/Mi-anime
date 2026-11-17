@@ -1,6 +1,8 @@
 /* tslint:disable */
 /* eslint-disable */
 
+export function analyze_dash_manifest(source: string): string;
+
 export function analyze_hls_manifest(source: string): string;
 
 export function classify_media_url(input: string): string;
@@ -15,6 +17,7 @@ export type InitInput = RequestInfo | URL | Response | BufferSource | WebAssembl
 
 export interface InitOutput {
     readonly memory: WebAssembly.Memory;
+    readonly analyze_dash_manifest: (a: number, b: number) => [number, number];
     readonly analyze_hls_manifest: (a: number, b: number) => [number, number];
     readonly classify_media_url: (a: number, b: number) => [number, number];
     readonly engine_version: () => [number, number];
