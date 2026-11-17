@@ -57,6 +57,8 @@ jobs:
           grep -Fq 'BRIDGE_VERSION = "1.2.0"' android/app/src/main/java/com/mianime/app/MainActivity.kt
           grep -Fq 'const progressWriteAt=new Map()' js/app.js
           grep -Fq "addEventListener('pause',flushActiveProgress)" js/app.js
+          grep -Fq 'playEpisode(ep,Number(h.progress_seconds)||0)' js/app.js
+          grep -Fq "p.one('loadedmetadata'" js/app.js
           ! grep -Eiq 'subtitle-quick-toggle|mi-plyr-subtitles-setting|#subtitleOverlay|plyr' css/player.css
 
   rust:
