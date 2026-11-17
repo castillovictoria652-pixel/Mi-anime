@@ -126,7 +126,19 @@ const muxVideo=u=>/stream\.mux\.com\/[\w-]+\.m3u8/i.test(u||'');
 const isDropbox=u=>/dropbox\.com/i.test(u||'');
 const isPcloud=u=>/(?:pcloud\.link|pcloud\.com)/i.test(u||'');
 const isPcloudStream=u=>/\/api\/pcloud-stream\?/i.test(u||'');
-const pcloudCode=u=>{try{return new URL(u).searchParams.get('code')||new URL(u).hash.match(/(?:^|[&?])code=([^&]+)/)?.[1]||'';}catch{return '';}};
+function parsePcloudShare(value){
+ try{
+  const raw=String(value??'').trim();
+  const parsed=new URL(raw,location.href);
+  const query=parsed.searchParams;
+  const fragment=new URLSearchParams(String(parsed.hash||'').replace(/^#/,'').replace(/^\?/,''));
+  const code=(query.get('code')||fragment.get('code')||'').trim();
+  const fileid=(query.get('fileid')||fragment.get('fileid')||'').trim();
+  if(!/(?:^|\\.)pcloud\\.(?:com|link)$/i.test(parsed.hostname))return {code:'',fileid:''};
+  return {code,fileid:/^\\d{5,20}$/.test(fileid)?fileid:''};
+ }catch{return {code:'',fileid:''};}
+}
+const pcloudCode=u=>parsePcloudShare(u).code;
 const dropboxRaw=u=>{try{const x=new URL(u);x.searchParams.delete('dl');x.searchParams.set('raw','1');return x.toString();}catch{return u;}};
 const iframeEmbed=u=>{try{const x=new URL(u),host=x.hostname.replace(/^www\./,'');if(host==='youtube.com'||host==='m.youtube.com'||host==='youtu.be'){let id=x.searchParams.get('v')||x.pathname.split('/').filter(Boolean).pop();const parts=x.pathname.split('/').filter(Boolean);if(['embed','shorts','live'].includes(parts[0]))id=parts[1];return id?'https://www.youtube.com/embed/'+id+'?'+new URLSearchParams({autoplay:'1',controls:'1',enablejsapi:'1',playsinline:'1',rel:'0',iv_load_policy:'3',cc_load_policy:'0',fs:'1',modestbranding:'1',origin:location.origin}).toString():u;}if(host==='vimeo.com'||host==='player.vimeo.com'){const id=x.pathname.split('/').filter(Boolean).pop();return id?'https://player.vimeo.com/video/'+id:u;}if(host==='dai.ly'||host==='dailymotion.com'){const m=x.pathname.match(/(?:video\/|\/)([a-zA-Z0-9]+)/);return m?'https://www.dailymotion.com/embed/video/'+m[1]:u;}if(isDrive(u))return driveEmbed(u);if(isMega(u))return megaEmbed(u);return u;}catch{return u;}};
 const isDirectMedia=u=>/\.(?:mp4|m4v|webm|ogv|mov|m3u8|mpd)(?:$|[?#])/i.test(u||'')||muxVideo(u)||cloudVideo(u)||isDropbox(u)||isPcloudStream(u);
@@ -445,7 +457,7 @@ async function startPlayer(ep,queue,resumeAt=0){
  diagnostics.record('player.start',{source:source.kind,mode:source.mode});
  const directControls=source.mode==='video'||source.mode==='pcloud';$('skipBack').classList.toggle('hidden',!directControls);$('skipForward').classList.toggle('hidden',!directControls);$('playbackRate').closest('label').classList.toggle('hidden',!directControls);$('qualitySelect').closest('label').classList.toggle('hidden',!directControls);
  $('playerNotice').textContent='';
- if(source.mode==='pcloud'){try{const share=new URL(originalUrl),code=share.searchParams.get('code')||share.hash.match(/(?:^|[&?])code=([^&]+)/)?.[1]||'',fileid=share.searchParams.get('fileid')||'';if(!code)throw new Error('El enlace no contiene el código público de pCloud.');url=new URL('/api/pcloud-stream',location.origin).toString()+'?code='+encodeURIComponent(code)+(fileid?'&fileid='+encodeURIComponent(fileid):'');source={url,mode:'video'};}catch(error){$('playerNotice').textContent='No se pudo preparar el vídeo de pCloud: '+error.message;modal('playerModal');return;}}
+ if(source.mode==='pcloud'){try{const share=parsePcloudShare(originalUrl);if(!share.code)throw new Error('Formato no reconocido. Usa un enlace público pCloud con ?code=… o #code=….');const streamUrl=new URL('/api/pcloud-stream',location.origin);streamUrl.searchParams.set('code',share.code);if(share.fileid)streamUrl.searchParams.set('fileid',share.fileid);url=streamUrl.toString();source={url,mode:'video',kind:'pcloud-stream'};}catch(error){$('playerNotice').textContent='No se pudo preparar el vídeo de pCloud: '+error.message;modal('playerModal');return;}}
  if(source.mode==='iframe'){if(state.videojs)state.videojs.el().classList.add('hidden');else $('player').classList.add('hidden');$('drivePlayer').classList.remove('hidden');$('drivePlayer').src=url;$('playerNotice').textContent=/youtube\.com\/embed\//i.test(url)?'Reproductor oficial de YouTube.':'Contenido abierto mediante el reproductor externo del proveedor.';}
  else{
   $('drivePlayer').classList.add('hidden');if(!window.videojs){$('playerNotice').textContent='No se pudo cargar Video.js. Comprueba tu conexión y vuelve a intentarlo.';modal('playerModal');return;}
