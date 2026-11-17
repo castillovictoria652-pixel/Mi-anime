@@ -131,6 +131,51 @@ pub fn analyze_hls_manifest(source: &str) -> String {
     )
 }
 
+fn xml_attr<'a>(tag: &'a str, key: &str) -> Option<&'a str> {
+    let double = format!("{}=\"", key);
+    let single = format!("{}='", key);
+    let (needle, quote) = if tag.contains(&double) { (double, '"') } else { (single, '\'') };
+    let start = tag.find(&needle)? + needle.len();
+    let end = tag[start..].find(quote)? + start;
+    Some(&tag[start..end])
+}
+
+fn parse_iso_duration(value: &str) -> Option<f64> {
+    let time = value.strip_prefix('P')?.strip_prefix('T')?;
+    let mut number = String::new();
+    let mut seconds = 0.0;
+    for ch in time.chars() {
+        if ch.is_ascii_digit() || ch == '.' { number.push(ch); continue; }
+        let amount = number.parse::<f64>().ok()?;
+        seconds += match ch { 'H' => amount * 3600.0, 'M' => amount * 60.0, 'S' => amount, _ => return None };
+        number.clear();
+    }
+    if !number.is_empty() { return None; }
+    if seconds.is_finite() { Some(seconds) } else { None }
+}
+
+#[wasm_bindgen]
+pub fn analyze_dash_manifest(source: &str) -> String {
+    let is_dynamic = source.contains("type=\"dynamic\"") || source.contains("type='dynamic'");
+    let duration = source.find("<MPD").and_then(|i| {
+        let end = source[i..].find('>')? + i;
+        xml_attr(&source[i..=end], "mediaPresentationDuration").and_then(parse_iso_duration)
+    });
+    let representation_count = source.matches("<Representation").count();
+    let segment_template_count = source.matches("<SegmentTemplate").count();
+    let segment_url_count = source.matches("<SegmentURL").count();
+    let max_bandwidth = source.match_indices("<Representation").filter_map(|(i, _)| {
+        let end = source[i..].find('>')? + i;
+        xml_attr(&source[i..=end], "bandwidth")?.parse::<u64>().ok()
+    }).max();
+    let duration_json = duration.map(|n| format!("{:.3}", n)).unwrap_or_else(|| "null".into());
+    let bandwidth_json = max_bandwidth.map(|n| n.to_string()).unwrap_or_else(|| "null".into());
+    format!(
+        "{{\"type\":\"dash\",\"is_dynamic\":{},\"representation_count\":{},\"segment_template_count\":{},\"segment_url_count\":{},\"duration_seconds\":{},\"max_bandwidth\":{}}}",
+        is_dynamic, representation_count, segment_template_count, segment_url_count, duration_json, bandwidth_json
+    )
+}
+
 #[wasm_bindgen]
 pub fn inspect_media_url(input: &str) -> String {
     let kind = classify_media_url(input);
@@ -145,6 +190,18 @@ pub fn inspect_media_url(input: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn parses_dash_manifest_metadata() {
+        let manifest = "<MPD type=\"static\" mediaPresentationDuration=\"PT1H2M3.5S\"><Period><AdaptationSet><Representation id=\"1\" bandwidth=\"1800000\"/><Representation id=\"2\" bandwidth=\"4200000\"/><SegmentTemplate media=\"chunk-$Number$.m4s\"/></AdaptationSet></Period></MPD>";
+        let result = analyze_dash_manifest(manifest);
+        assert!(result.contains("\"type\":\"dash\""));
+        assert!(result.contains("\"is_dynamic\":false"));
+        assert!(result.contains("\"representation_count\":2"));
+        assert!(result.contains("\"segment_template_count\":1"));
+        assert!(result.contains("\"duration_seconds\":3723.500"));
+        assert!(result.contains("\"max_bandwidth\":4200000"));
+    }
 
     #[test]
     fn classifies_media_urls_with_query_strings() {

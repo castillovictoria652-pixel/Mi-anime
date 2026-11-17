@@ -39,7 +39,8 @@ const initialFallback = Object.freeze({
         requires_manifest: ['mux-hls', 'hls', 'dash'].includes(kind)
       };
     },
-  analyzeHlsManifest: () => null
+  analyzeHlsManifest: () => null,
+  analyzeDashManifest: () => null
 });
 if (typeof window !== 'undefined') {
   window.miAnimeRust = window.miAnimeRust || initialFallback;
@@ -68,6 +69,10 @@ export function initRustEngine() {
         analyzeHlsManifest: source => {
           try { return JSON.parse(module.analyze_hls_manifest(String(source ?? ''))); }
           catch (error) { console.warn('Rust HLS analysis unavailable.', error); return null; }
+        },
+        analyzeDashManifest: source => {
+          try { return JSON.parse(module.analyze_dash_manifest(String(source ?? ''))); }
+          catch (error) { console.warn('Rust DASH analysis unavailable.', error); return null; }
         }
       });
       window.miAnimeRust = engine;
@@ -92,7 +97,8 @@ export function initRustEngine() {
               requires_manifest: ['mux-hls', 'hls', 'dash'].includes(kind)
             };
           },
-        analyzeHlsManifest: () => null
+        analyzeHlsManifest: () => null,
+        analyzeDashManifest: () => null
       });
       window.miAnimeRust = fallback;
       window.MiAnimeRuntime = Object.freeze({ version: fallback.version, backend: fallback.backend, ready: true, fallback: true, reason: String(error?.message || error) });

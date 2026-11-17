@@ -113,6 +113,21 @@ async function inspectHlsWithRust(url){
   return null;
  }
 }
+async function inspectDashWithRust(url){
+ const engine=await rustEngineReady;
+ if(engine?.backend!=='rust-wasm'||!url||!/(?:\\.mpd)(?:$|[?#])/i.test(url))return null;
+ try{
+  const response=await fetch(url,{cache:'default'});
+  if(!response.ok)throw new Error('HTTP '+response.status);
+  const result=engine.analyzeDashManifest(await response.text());
+  if(result)diagnostics.record('dash.analysis',{representations:result.representation_count||0,segmentTemplates:result.segment_template_count||0,durationSeconds:result.duration_seconds||0,dynamic:!!result.is_dynamic});
+  return result;
+ }catch(error){
+  diagnostics.record('dash.analysis-unavailable',{message:error.message},'warning');
+  console.info('Análisis DASH Rust no disponible para esta fuente (CORS o acceso):',error);
+  return null;
+ }
+}
 let activeMuxUploadId=null;
 async function setupMuxUploader(){
  const uploader=$('muxUploader');if(!uploader)return;
@@ -389,7 +404,7 @@ async function startPlayer(ep,queue,resumeAt=0){
    }
    if(err)$('playerNotice').textContent='No se pudo reproducir este vídeo: '+(err.message||'fuente no compatible o acceso denegado')+'.';
   });state.videojs.on('loadedmetadata',updateQualityOptions);['waiting','stalled','playing','loadedmetadata','ended'].forEach(name=>state.videojs.on(name,()=>diagnostics.record('player.'+name,{source:state.activeEpisode?.id?'episode':'movie'})));if(typeof state.videojs.hlsQualitySelector==='function')state.videojs.hlsQualitySelector({displayCurrentQuality:true});}
-  const p=state.videojs;p.el().classList.remove('hidden');p.reset();if(source.mode==='video'&&/(?:\.m3u8)(?:$|[?#])/i.test(url))void inspectHlsWithRust(url);const type=/\.m3u8($|\?)/i.test(url)?'application/x-mpegURL':/\.webm($|\?)/i.test(url)?'video/webm':/\.mpd($|\?)/i.test(url)?'application/dash+xml':'video/mp4';state.currentSourceUrl=url;state.currentSourceType=type;if(state.resumeAt>0){const resumeAt=state.resumeAt;p.one('loadedmetadata',()=>{const duration=Number(p.duration())||resumeAt;const target=Math.min(resumeAt,Math.max(0,duration-3));if(target>0)p.currentTime(target);state.resumeAt=0;diagnostics.record('player.resume',{seconds:Math.floor(target)});});}p.src({src:url,type});p.playbackRate(Number($('playbackRate').value)||1);
+  const p=state.videojs;p.el().classList.remove('hidden');p.reset();if(source.mode==='video'&&/(?:\.m3u8)(?:$|[?#])/i.test(url))void inspectHlsWithRust(url);if(source.mode==='video'&&url.toLowerCase().split(/[?#]/,1)[0].endsWith('.mpd'))void inspectDashWithRust(url);const type=/\.m3u8($|\?)/i.test(url)?'application/x-mpegURL':/\.webm($|\?)/i.test(url)?'video/webm':/\.mpd($|\?)/i.test(url)?'application/dash+xml':'video/mp4';state.currentSourceUrl=url;state.currentSourceType=type;if(state.resumeAt>0){const resumeAt=state.resumeAt;p.one('loadedmetadata',()=>{const duration=Number(p.duration())||resumeAt;const target=Math.min(resumeAt,Math.max(0,duration-3));if(target>0)p.currentTime(target);state.resumeAt=0;diagnostics.record('player.resume',{seconds:Math.floor(target)});});}p.src({src:url,type});p.playbackRate(Number($('playbackRate').value)||1);
   
   $('playerNotice').textContent='Video.js + HTML5 activo.';
  }
