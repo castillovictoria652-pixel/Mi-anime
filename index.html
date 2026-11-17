@@ -35,7 +35,7 @@ html,body,#appView,#loginView{touch-action:pan-x pan-y!important;-ms-touch-actio
 <div id="appView" class="hidden">
 <header class="topbar"><a href="#home" class="brand">MI<span>ANIME</span></a>
 <nav class="main-nav"><button data-view="home" class="nav-item active">Inicio</button><button data-view="series" class="nav-item">Series</button><button data-view="movies" class="nav-item">Películas</button><button data-view="watchlist" class="nav-item">Mi lista</button><button data-view="history" class="nav-item">Seguir viendo</button></nav>
-<div class="top-right"><label class="searchbox"><span>⌕</span><input id="search" placeholder="Buscar anime..."></label><button id="profileButton" class="avatar" title="Mi perfil">U</button><button id="adminOpen" class="admin-button hidden">Administrar</button><button id="logout" class="ghost">Salir</button></div>
+<div class="top-right"><label class="searchbox"><span>⌕</span><input id="search" placeholder="Buscar anime..."></label><div class="profile-menu-wrap"><button id="profileButton" class="avatar" title="Abrir menú de perfil" aria-haspopup="true" aria-expanded="false">U</button><div id="profileMenu" class="profile-menu hidden" role="menu"><button id="profileMenuProfile" type="button" role="menuitem">Mi perfil</button><button id="profileMenuAdmin" type="button" role="menuitem" class="hidden">Panel de administración</button><button id="profileMenuLogout" type="button" role="menuitem" class="hidden">Cerrar sesión</button><button id="profileMenuExit" type="button" role="menuitem">Salir de invitado</button></div></div><button id="adminOpen" class="admin-button hidden">Administrar</button><button id="logout" class="ghost hidden">Salir</button></div>
 </header>
 <div id="offlineStatus" role="status"></div>
 <main>
