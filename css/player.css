@@ -400,3 +400,16 @@ body.fake-player-open{overflow:hidden!important;overscroll-behavior:none!importa
 #skipBack,#skipForward{min-width:68px;font-variant-numeric:tabular-nums}
 #skipBack:active,#skipForward:active{transform:scale(.96)}
 @media(max-width:650px){#skipBack,#skipForward{min-width:54px;padding:7px 6px!important}}
+
+
+/* Mi Anime: reproductor como página/ruta independiente, no como modal superpuesto. */
+.player-page{display:none;position:fixed;inset:0;z-index:10000;width:100%;height:100dvh;min-height:100vh;background:#000;color:#fff;overflow:hidden;flex-direction:column}
+.player-page.open{display:flex}
+.player-page .player-shell{width:100%;height:100%;max-height:none;min-height:0;flex:1;display:flex;flex-direction:column;background:#000}
+body.player-route{overflow:hidden!important;background:#000}
+body.player-route #appView,body.player-route #loginView{display:none!important}
+body.player-route .player-page{display:flex}
+.player-page .player-stage{flex:1;min-height:0}
+.player-page .player-top{flex:0 0 auto}
+.player-page #playerNotice{flex:0 0 auto}
+@supports not (height:100dvh){.player-page{height:100vh}}
