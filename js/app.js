@@ -98,7 +98,7 @@ async function inspectHlsWithRust(url){
    document.documentElement.dataset.hlsSegments=String(result.segment_count||0);
    document.documentElement.dataset.hlsVariants=String(result.variant_count||0);
    diagnostics.record('hls.analysis',{segments:result.segment_count||0,variants:result.variant_count||0,durationSeconds:result.duration_seconds||0,live:!result.has_endlist});
-   if(result.has_endlist){
+   if(result.has_endlist||result.is_master){
     hlsAnalysisCache.set(cacheKey,result);
     if(hlsAnalysisCache.size>25)hlsAnalysisCache.delete(hlsAnalysisCache.keys().next().value);
    }
