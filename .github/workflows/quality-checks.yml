@@ -7,6 +7,7 @@ on:
       - "js/**"
       - "rust/**"
       - "cloudflare/**"
+      - "database/**"
       - "sw.js"
       - "index.html"
       - "wrangler.jsonc"
@@ -43,6 +44,8 @@ jobs:
           node -e "JSON.parse(require('fs').readFileSync('wrangler.jsonc', 'utf8'))"
           grep -qx '/android/' .assetsignore
           grep -qx '/rust/' .assetsignore
+          grep -q "muxVideo(url)?'hls'" js/app.js
+          grep -q "source_type in ('direct','cloudinary','google_drive','hls')" database/migration-v2.sql
 
   rust:
     name: Rust regression tests
