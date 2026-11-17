@@ -26,7 +26,7 @@ class MainActivity : Activity() {
     companion object {
         private const val HOME = "https://netflix.castillovictoria652.workers.dev"
         private const val APP_HOST = "netflix.castillovictoria652.workers.dev"
-        private const val BRIDGE_VERSION = "1.4.0"
+        private const val BRIDGE_VERSION = "1.5.0"
     }
 
     private lateinit var root: FrameLayout
