@@ -409,9 +409,7 @@ async function saveProgress(ep,seconds){
  const {error}=await supabase.from('anime_watch_history').upsert(row,{onConflict:'user_id,episode_id'});
  if(error){diagnostics.record('history.remote-write-error',{message:error.message},'warning');console.warn('No se pudo guardar progreso',error.message);}
  else{
-  const i=state.history.findIndex(item=>String(item.episode_id)===String(ep.id));
-  if(i>=0)state.history[i]={...state.history[i],...row};else state.history.unshift(row);
-  state.history=state.history.slice(0,30);
+  state.history=[row,...state.history.filter(item=>String(item.episode_id)!==String(ep.id))].slice(0,30);
   renderContinue();
  }
 }
@@ -424,7 +422,7 @@ async function markEpisodeWatched(ep){
   const row={user_id:state.user.id,episode_id:ep.id,series_id:String(ep.series_id),progress_seconds:duration||Math.floor($('player').currentTime||0),duration_seconds:duration,updated_at:new Date().toISOString()};
   const {error}=await supabase.from('anime_watch_history').upsert(row,{onConflict:'user_id,episode_id'});
   if(error){diagnostics.record('history.complete-write-error',{message:error.message},'warning');console.warn('No se pudo marcar como visto',error.message);}
-  else{const i=state.history.findIndex(h=>String(h.episode_id)===String(ep.id));if(i>=0)state.history[i]={...state.history[i],...row};else state.history.unshift(row);state.history=state.history.slice(0,30);renderContinue();}
+  else{state.history=[row,...state.history.filter(h=>String(h.episode_id)!==String(ep.id))].slice(0,30);renderContinue();}
  }
  if(state.selected)renderEpisodes();
 }
