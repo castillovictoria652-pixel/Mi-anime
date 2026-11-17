@@ -242,29 +242,26 @@ function openPlayerModal(){
  modal('playerModal',true);
 }
 function dismissPlayerModal({fromPopState=false}={}){
- const wasOpen=$('playerModal')?.classList.contains('open');
- if(!wasOpen)return;
- closeAllPlayer();
+ const playerModal=$('playerModal');
+ if(!playerModal||!playerModal.classList.contains('open'))return;
+ // Ocultar primero: errores al guardar progreso o detener el vídeo no deben bloquear el cierre.
  modal('playerModal',false);
  const removeHistoryEntry=playerHistoryEntry&&!fromPopState;
  playerHistoryEntry=false;
+ try{closeAllPlayer();}catch(error){console.error('Error al detener el reproductor:',error);}
  if(removeHistoryEntry)history.back();
 }
 window.addEventListener('popstate',()=>{
- if($('playerModal')?.classList.contains('open')){
-  dismissPlayerModal({fromPopState:true});
- }
+ if($('playerModal')?.classList.contains('open'))dismissPlayerModal({fromPopState:true});
 });
-document.addEventListener('click',event=>{
- const closeButton=event.target.closest?.('[data-close="playerModal"]');
- if(!closeButton)return;
- event.preventDefault();
- event.stopPropagation();
- event.stopImmediatePropagation();
- dismissPlayerModal();
-},true);
+document.querySelectorAll('[data-close="playerModal"]').forEach(button=>{
+ button.addEventListener('click',event=>{
+  event.preventDefault();
+  dismissPlayerModal();
+ });
+});
 function closeAllPlayer(){flushActiveProgress();if(state.playerRetryTimer){clearTimeout(state.playerRetryTimer);state.playerRetryTimer=null;}state.currentSourceUrl='';state.playerRetryCount=0;syncNativePlayback(false);syncNativeOrientation('auto');try{if(screen.orientation?.unlock)screen.orientation.unlock();}catch(e){}if(document.fullscreenElement&&$('playerShell')?.contains(document.fullscreenElement))document.exitFullscreen?.().catch(()=>{});if(state.plyrSettingsObserver){state.plyrSettingsObserver.disconnect();state.plyrSettingsObserver=null;}if(state.videojs){try{state.videojs.pause();state.videojs.reset();}catch(e){console.warn('No se pudo reiniciar Video.js',e);}}$('playerStage')?.classList.remove('pcloud-native-player');$('playerModal')?.classList.remove('fake-player-fullscreen');document.body.classList.remove('fake-player-open');if(state.hls){state.hls.destroy();state.hls=null;}const video=$('player');if(video){video.pause();video.querySelectorAll('track').forEach(track=>track.remove());video.removeAttribute('src');video.load();}const oldFrame=$('drivePlayer');if(oldFrame){const freshFrame=oldFrame.cloneNode(false);freshFrame.removeAttribute('src');freshFrame.classList.add('hidden');oldFrame.replaceWith(freshFrame);}if(state.videojs)state.videojs.el()?.classList.add('hidden');else video?.classList.add('hidden');}
-document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.close==='playerModal'){if(document.fullscreenElement===$('playerShell')){document.exitFullscreen().catch(()=>{});try{screen.orientation?.unlock?.();}catch(e){}}closeAllPlayer();}modal(b.dataset.close,false);}));
+document.querySelectorAll('[data-close]:not([data-close="playerModal"])').forEach(b=>b.addEventListener('click',()=>modal(b.dataset.close,false)));
 document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',e=>{if(e.target===m){if(m.id==='playerModal'){dismissPlayerModal();return;}modal(m.id,false);}}));
 function applyUser(user){state.user=user;state.guest=!user;state.admin=!!user&&String(user.email||'').toLowerCase()===ADMIN_EMAIL;$('adminOpen').classList.add('hidden');$('logout').classList.add('hidden');$('profileButton').textContent=(user?.email||'U').slice(0,1).toUpperCase();$('profileMenuProfile').textContent=user?'Mi perfil':'Iniciar sesión';$('profileMenuProfile').classList.remove('hidden');$('profileMenuAdmin').classList.toggle('hidden',!state.admin);$('profileMenuLogout').classList.toggle('hidden',!user);$('profileMenuExit').classList.toggle('hidden',!state.guest);}
 function authMode(mode){const reg=mode==='register';$('authHeading').textContent=reg?'Crear cuenta':'Iniciar sesión';$('authSubtitle').textContent=reg?'Regístrate para sincronizar tu biblioteca.':'Entra para continuar viendo tus animes favoritos.';$('authSubmit').textContent=reg?'Crear cuenta':'Iniciar sesión';$('authSwitchText').textContent=reg?'¿Ya tienes cuenta?':'¿No tienes cuenta?';$('authSwitch').textContent=reg?'Iniciar sesión':'Crear cuenta';$('forgotPassword').classList.toggle('hidden',reg);$('authForm').dataset.mode=mode;msg('loginError','');}
