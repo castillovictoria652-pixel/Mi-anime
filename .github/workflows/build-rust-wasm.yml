@@ -2,7 +2,7 @@ name: Build Rust WebAssembly
 
 on:
   push:
-    branches: [main]
+    branches: [main, "upgrade/**"]
     paths:
       - "rust/**"
       - "js/rust-engine.js"
@@ -13,8 +13,8 @@ permissions:
   contents: write
 
 concurrency:
-  group: rust-wasm-build
-  cancel-in-progress: true
+  group: rust-wasm-build-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -22,6 +22,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
         with:
@@ -30,18 +32,32 @@ jobs:
         uses: jetli/wasm-pack-action@v0.4.0
         with:
           version: 'latest'
+      - name: Run Rust regression tests
+        run: cargo test --manifest-path rust/Cargo.toml
       - name: Compile Rust to WebAssembly
         run: wasm-pack build rust --target web --release --out-dir ../wasm --out-name mi_anime_rust
       - name: Commit generated WebAssembly assets
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git fetch origin main
-          git rebase origin/main
+
+          # Preserve every generated/modified file while synchronizing with the branch.
+          git stash push --include-untracked -m "generated-wasm-${GITHUB_RUN_ID}" || true
+          git fetch origin "${GITHUB_REF_NAME}"
+          git rebase "origin/${GITHUB_REF_NAME}"
+          git stash pop || {
+            echo "::error::Could not restore generated WASM files after rebase."
+            exit 1
+          }
+
           git add -f wasm/
+          if [ -f rust/Cargo.lock ]; then git add -f rust/Cargo.lock; fi
           if git diff --cached --quiet; then
-            echo "No generated WASM changes."
-          else
-            git commit -m "Build Mi Anime Rust WebAssembly assets"
-            git push origin HEAD:main
+            echo "No generated WASM or lockfile changes."
+            exit 0
           fi
+
+          git commit -m "Build Mi Anime Rust WebAssembly assets"
+          git push origin "HEAD:${GITHUB_REF_NAME}"

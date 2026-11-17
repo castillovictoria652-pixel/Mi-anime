@@ -1,0 +1,79 @@
+name: Mi Anime Quality Checks
+
+on:
+  push:
+    branches: [main, "upgrade/**"]
+    paths:
+      - "js/**"
+      - "css/**"
+      - "rust/**"
+      - "cloudflare/**"
+      - "database/**"
+      - "sw.js"
+      - "index.html"
+      - "android/**"
+      - "wrangler.jsonc"
+      - ".assetsignore"
+      - ".github/workflows/quality-checks.yml"
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quality-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  javascript:
+    name: JavaScript syntax validation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Validate application modules
+        run: |
+          node --input-type=module --check < js/app.js
+          node --input-type=module --check < js/rust-engine.js
+          node --input-type=module --check < js/diagnostics.js
+          node --input-type=module --check < sw.js
+          node --input-type=module --check < cloudflare/worker.js
+          node --input-type=module --check < cloudflare/mux-api-worker.js
+          node -e "JSON.parse(require('fs').readFileSync('wrangler.jsonc', 'utf8'))"
+          grep -Fxq '/android/' .assetsignore
+          grep -Fxq '/rust/' .assetsignore
+          grep -Fxq '/cloudflare/' .assetsignore
+          grep -Fxq '/database/' .assetsignore
+          grep -Fxq '/wrangler.jsonc' .assetsignore
+          grep -Fxq '/*.sql' .assetsignore
+          grep -Fq "muxVideo(url)?'hls'" js/app.js
+          grep -Fq "source_type in ('direct','cloudinary','google_drive','hls')" database/migration-v2.sql
+          grep -Fq 'id="profileMenu"' index.html
+          grep -Fq "versionName '1.2.0'" android/app/build.gradle
+          grep -Fq 'BRIDGE_VERSION = "1.2.0"' android/app/src/main/java/com/mianime/app/MainActivity.kt
+          grep -Fq 'mi-anime-shell-v33' sw.js
+          grep -Fq 'const progressWriteAt=new Map()' js/app.js
+          grep -Fq 'analyzeDashManifest' js/rust-engine.js
+          grep -Fq 'pub fn analyze_dash_manifest' rust/src/lib.rs
+          ! grep -Fq 'subtitle_url' database/migration-v2.sql
+          ! grep -Eiq 'ensureSubtitleDirective|SUBTITLE_DIRECTIVE_NAME|generate_subtitles|captions_' cloudflare/mux-api-worker.js
+          grep -Fq "addEventListener('pause',flushActiveProgress)" js/app.js
+          grep -Fq 'playEpisode(ep,Number(h.progress_seconds)||0)' js/app.js
+          grep -Fq "player.retry-resume" js/app.js
+          grep -Fq 'const USER_HISTORY_KEY=' js/app.js
+          grep -Fq 'saveCachedUserHistory()' js/app.js
+          grep -Fq "p.one('loadedmetadata'" js/app.js
+          ! grep -Eiq 'subtitle-quick-toggle|mi-plyr-subtitles-setting|#subtitleOverlay|plyr' css/player.css
+
+  rust:
+    name: Rust regression tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Run Rust tests
+        run: cargo test --manifest-path rust/Cargo.toml

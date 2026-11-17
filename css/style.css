@@ -54,3 +54,7 @@ footer{background:#080808;border:0;color:#777;padding:38px 5%}
 #loginView{position:relative;z-index:1000;isolation:isolate;pointer-events:auto}
 #loginView .auth-card,#loginView .brand{position:relative;z-index:1;pointer-events:auto}
 #loginView .auth-card button,#loginView .auth-card input,#loginView .auth-card form{pointer-events:auto;position:relative}
+
+
+/* Panel técnico de diagnóstico */
+.diagnostics-summary{white-space:pre-wrap;overflow-wrap:anywhere;max-height:260px;overflow:auto;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.09);border-radius:12px;padding:12px;color:var(--muted);font-size:12px;line-height:1.55}

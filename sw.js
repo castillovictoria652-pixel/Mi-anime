@@ -1,6 +1,95 @@
-const CACHE='mi-anime-shell-v30';
-const SHELL=['/','/index.html','/css/style.css','/css/netflix.css','/css/responsive.css','/css/player.css','/js/app.js','/js/rust-engine.js','/manifest.webmanifest'];
-const CDN=['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm','https://cdn.jsdelivr.net/npm/@mux/mux-uploader','https://vjs.zencdn.net/8.23.4/video.min.js','https://vjs.zencdn.net/8.23.4/video-js.min.css','https://cdn.jsdelivr.net/npm/videojs-contrib-quality-levels@4.1.0/dist/videojs-contrib-quality-levels.min.js','https://cdn.jsdelivr.net/npm/videojs-hls-quality-selector@1.1.4/dist/videojs-hls-quality-selector.min.js'];
-self.addEventListener('install',event=>{event.waitUntil((async()=>{const c=await caches.open(CACHE);await c.addAll(SHELL);await Promise.all(CDN.map(async u=>{try{const r=await fetch(u,{mode:'cors'});if(r.ok)await c.put(u,r);}catch{}}));await self.skipWaiting();})());});
-self.addEventListener('activate',event=>{event.waitUntil((async()=>{for(const k of await caches.keys())if(k.startsWith('mi-anime-')&&k!==CACHE)await caches.delete(k);await self.clients.claim();})());});
-self.addEventListener('fetch',event=>{const req=event.request;if(req.method!=='GET')return;const url=new URL(req.url);if(url.origin===self.location.origin){if(req.mode==='navigate'){event.respondWith((async()=>{try{const r=await fetch(req);const c=await caches.open(CACHE);c.put('/index.html',r.clone());return r;}catch{return (await caches.match('/index.html'))||Response.error();}})());return;}if(SHELL.includes(url.pathname)||url.pathname.endsWith('.css')||url.pathname.endsWith('.js')||url.pathname.endsWith('.webmanifest')||url.pathname.endsWith('.wasm')){event.respondWith((async()=>{const c=await caches.open(CACHE);if(url.pathname.endsWith('.js')){try{const fresh=await fetch(req,{cache:'no-store'});if(fresh.ok)await c.put(req,fresh.clone());return fresh;}catch{return (await c.match(req))||Response.error();}}const cached=await c.match(req);if(cached)return cached;try{const fresh=await fetch(req);if(fresh.ok)await c.put(req,fresh.clone());return fresh;}catch{return Response.error();}})());return;}}if(CDN.some(x=>req.url.startsWith(x.split('/+esm')[0]))||url.hostname.includes('googleapis.com')||url.hostname.includes('gstatic.com')){event.respondWith((async()=>{const c=await caches.open(CACHE);const hit=await c.match(req);if(hit)return hit;try{const r=await fetch(req);if(r.ok)c.put(req,r.clone());return r;}catch{return Response.error();}})());}});
+const CACHE_VERSION = 'mi-anime-shell-v33';
+const SHELL = [
+  '/', '/index.html', '/css/style.css', '/css/netflix.css',
+  '/css/responsive.css', '/css/player.css', '/js/app.js',
+  '/js/rust-engine.js', '/js/diagnostics.js', '/manifest.webmanifest'
+];
+const CDN = [
+  'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm',
+  'https://cdn.jsdelivr.net/npm/@mux/mux-uploader',
+  'https://vjs.zencdn.net/8.23.4/video.min.js',
+  'https://vjs.zencdn.net/8.23.4/video-js.min.css',
+  'https://cdn.jsdelivr.net/npm/videojs-contrib-quality-levels@4.1.0/dist/videojs-contrib-quality-levels.min.js',
+  'https://cdn.jsdelivr.net/npm/videojs-hls-quality-selector@1.1.4/dist/videojs-hls-quality-selector.min.js'
+];
+
+self.addEventListener('install', event => {
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE_VERSION);
+    await Promise.all(SHELL.map(async path => {
+      try {
+        const response = await fetch(path, { cache: 'reload' });
+        if (response.ok) await cache.put(path, response);
+      } catch (error) { /* Keep installation resilient when one optional asset is offline. */ }
+    }));
+    await Promise.all(CDN.map(async url => {
+      try {
+        const response = await fetch(url, { mode: 'cors' });
+        if (response.ok) await cache.put(url, response);
+      } catch (error) { /* CDN assets can be fetched on demand later. */ }
+    }));
+    await self.skipWaiting();
+  })());
+});
+
+self.addEventListener('activate', event => {
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys.filter(key => key.startsWith('mi-anime-') && key !== CACHE_VERSION).map(key => caches.delete(key)));
+    await self.clients.claim();
+    const clients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    clients.forEach(client => client.postMessage({ type: 'MI_ANIME_UPDATE_READY', version: CACHE_VERSION }));
+  })());
+});
+
+async function networkFirst(request, cacheKey) {
+  const cache = await caches.open(CACHE_VERSION);
+  try {
+    const response = await fetch(request, { cache: 'no-store' });
+    if (response.ok) await cache.put(cacheKey || request, response.clone());
+    return response;
+  } catch (error) {
+    return (await cache.match(cacheKey || request)) || Response.error();
+  }
+}
+
+async function staleWhileRevalidate(request) {
+  const cache = await caches.open(CACHE_VERSION);
+  const cached = await cache.match(request);
+  const refresh = fetch(request).then(response => {
+    if (response.ok) cache.put(request, response.clone());
+    return response;
+  }).catch(() => null);
+  return cached || await refresh || Response.error();
+}
+
+self.addEventListener('fetch', event => {
+  const request = event.request;
+  if (request.method !== 'GET') return;
+  const url = new URL(request.url);
+
+  if (url.origin === self.location.origin) {
+    if (request.mode === 'navigate') {
+      event.respondWith(networkFirst(request, '/index.html'));
+      return;
+    }
+    if (url.pathname.endsWith('.css') || url.pathname.endsWith('.js') ||
+        url.pathname.endsWith('.wasm') || url.pathname.endsWith('.webmanifest')) {
+      event.respondWith(staleWhileRevalidate(request));
+      return;
+    }
+    if (SHELL.includes(url.pathname)) {
+      event.respondWith(staleWhileRevalidate(request));
+      return;
+    }
+  }
+
+  if (CDN.some(asset => request.url.startsWith(asset.split('/+esm')[0])) ||
+      url.hostname.includes('googleapis.com') || url.hostname.includes('gstatic.com')) {
+    event.respondWith(staleWhileRevalidate(request));
+  }
+});
+
+self.addEventListener('message', event => {
+  if (event.data?.type === 'MI_ANIME_SKIP_WAITING') self.skipWaiting();
+});

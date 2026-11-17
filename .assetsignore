@@ -7,3 +7,9 @@
 /*.sql
 /wrangler.jsonc
 /.assetsignore
+
+/android/
+/rust/
+/ARCHITECTURE.md
+/wasm/*.d.ts
+/wasm/package.json

@@ -1,27 +1,27 @@
 /* tslint:disable */
 /* eslint-disable */
 
+export function analyze_dash_manifest(source: string): string;
+
 export function analyze_hls_manifest(source: string): string;
 
-/**
- * Return a stable media-source category for diagnostics and platform adapters.
- */
 export function classify_media_url(input: string): string;
 
 export function engine_version(): string;
 
-/**
- * Normalize a user search query consistently across Web and Android.
- */
+export function inspect_media_url(input: string): string;
+
 export function normalize_search_query(input: string): string;
 
 export type InitInput = RequestInfo | URL | Response | BufferSource | WebAssembly.Module;
 
 export interface InitOutput {
     readonly memory: WebAssembly.Memory;
+    readonly analyze_dash_manifest: (a: number, b: number) => [number, number];
     readonly analyze_hls_manifest: (a: number, b: number) => [number, number];
     readonly classify_media_url: (a: number, b: number) => [number, number];
     readonly engine_version: () => [number, number];
+    readonly inspect_media_url: (a: number, b: number) => [number, number];
     readonly normalize_search_query: (a: number, b: number) => [number, number];
     readonly __wbindgen_externrefs: WebAssembly.Table;
     readonly __wbindgen_malloc: (a: number, b: number) => number;

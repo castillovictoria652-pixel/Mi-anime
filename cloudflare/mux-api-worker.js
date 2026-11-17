@@ -36,75 +36,6 @@ function muxAuth(env) {
   return { Authorization: "Basic " + btoa(env.MUX_TOKEN_ID + ":" + env.MUX_TOKEN_SECRET), "Content-Type": "application/json" };
 }
 
-const SUBTITLE_DIRECTIVE_NAME = "Mi Anime - Español, English y 日本語";
-
-async function ensureSubtitleDirective(env) {
-  const headers = muxAuth(env);
-  const listRes = await fetch("https://api.mux.com/robots/v1/directives?limit=100", { headers });
-  const listPayload = await listRes.json().catch(() => ({}));
-  if (!listRes.ok) {
-    throw new Error("El token de Mux necesita permisos Robots Read y Robots Write. Crea un token nuevo con Video Read/Write y Robots Read/Write. " + (listPayload?.error?.messages?.join(", ") || listPayload?.error?.message || ""));
-  }
-  const existing = (listPayload.data || []).find(item => item.name === SUBTITLE_DIRECTIVE_NAME);
-  if (existing?.id) return existing.id;
-
-  const directive = {
-    name: SUBTITLE_DIRECTIVE_NAME,
-    subject: { type: "video.asset" },
-    resources: [
-      {
-        reference_id: "captions_es",
-        type: "video.asset.track",
-        kind: "subtitles",
-        language_code: "es",
-        source: {
-          via: "mux_api",
-          action: "generate_subtitles",
-          parameters: { language_code: "es", name: "Español" }
-        }
-      },
-      {
-        reference_id: "captions_en",
-        type: "video.asset.track",
-        kind: "subtitles",
-        language_code: "en",
-        source: { via: "workflow", binding: "translate_en" }
-      },
-      {
-        reference_id: "captions_ja",
-        type: "video.asset.track",
-        kind: "subtitles",
-        language_code: "ja",
-        source: { via: "workflow", binding: "translate_ja" }
-      }
-    ],
-    bindings: [
-      {
-        reference_id: "translate_en",
-        workflow: "translate-captions",
-        inputs: ["captions_es"],
-        parameters: { output_language_code: "en", track_name: "English" }
-      },
-      {
-        reference_id: "translate_ja",
-        workflow: "translate-captions",
-        inputs: ["captions_es"],
-        parameters: { output_language_code: "ja", track_name: "日本語" }
-      }
-    ]
-  };
-  const createRes = await fetch("https://api.mux.com/robots/v1/directives", {
-    method: "POST",
-    headers,
-    body: JSON.stringify(directive)
-  });
-  const created = await createRes.json().catch(() => ({}));
-  if (!createRes.ok || !created?.data?.id) {
-    throw new Error("Mux no pudo crear la automatización de subtítulos: " + (created?.error?.messages?.join(", ") || created?.error?.message || createRes.status));
-  }
-  return created.data.id;
-}
-
 export default {
   async fetch(request, env) {
     const origin = request.headers.get("Origin") || "";
@@ -126,7 +57,6 @@ export default {
 
     if (url.pathname === "/create-upload" && request.method === "POST") {
       try {
-        const directiveId = await ensureSubtitleDirective(env);
         const mux = await fetch("https://api.mux.com/video/v1/uploads", {
           method: "POST",
           headers: muxAuth(env),
@@ -134,8 +64,7 @@ export default {
             cors_origin: env.APP_ORIGIN,
             new_asset_settings: {
               playback_policies: ["public"],
-              video_quality: "basic",
-              directives: [{ id: directiveId }]
+              video_quality: "basic"
             }
           })
         });

@@ -1,12 +1,4 @@
 .player-stage iframe{background:#000}.player-stage video{max-height:75vh}.player-tools select{font-size:12px}.player-top b{font-size:14px}.player-shell .notice{padding:0 15px 10px}
-/* Reproductor HTML5 externo Plyr: controles propios sin oscurecer el fotograma */
-.player-stage .plyr{width:100%;height:100%;--plyr-color-main:#e50914;--plyr-video-control-color:#fff;--plyr-video-control-color-hover:#fff;--plyr-video-controls-background:linear-gradient(transparent,rgba(0,0,0,.78));--plyr-menu-background:#181818;--plyr-menu-color:#fff;--plyr-tooltip-background:#e50914;--plyr-tooltip-color:#fff}
-.player-stage .plyr__video-wrapper{background:#000}
-.player-stage .plyr__video-wrapper video{width:100%;max-height:75vh;object-fit:contain}
-.player-stage .plyr--video .plyr__controls{background:linear-gradient(transparent,rgba(0,0,0,.78));padding:28px 12px 10px}
-.player-stage .plyr--video.plyr--hide-controls .plyr__controls{opacity:0;pointer-events:none}
-.player-stage .plyr__control--overlaid{background:#e50914}
-.player-stage .plyr__control:hover{background:#e50914}
 
 /* Controles adicionales dentro del área de vídeo */
 .player-stage{position:relative!important;overflow:hidden}.player-stage>.player-tools{position:absolute!important;inset:auto 0 0 0!important;z-index:50!important;width:100%!important;display:flex!important;justify-content:center!important;align-items:center!important;flex-wrap:wrap!important;gap:8px!important;padding:34px 12px 12px!important;background:linear-gradient(0deg,rgba(0,0,0,.96),rgba(0,0,0,.7) 68%,transparent)!important}.player-stage>.player-tools button{font-size:12px!important;padding:8px 10px!important}.player-stage>.player-tools label{font-size:11px!important;color:#fff!important}.player-stage>.player-tools select{max-width:100px!important;font-size:12px!important;padding:7px!important}@media(max-width:650px){.player-stage>.player-tools{gap:5px!important;padding:30px 6px 8px!important}.player-stage>.player-tools button{font-size:10px!important;padding:7px 8px!important}.player-stage>.player-tools select{max-width:78px!important;font-size:10px!important}}
@@ -119,7 +111,6 @@ body.fake-player-open{overflow:hidden!important;overscroll-behavior:none!importa
 
 
 /* Subtítulos personalizados: tipografía Netflix Sans (si está instalada), sin caja de fondo. */
-#subtitleOverlay{
  font-family:"Netflix Sans","Helvetica Neue",Helvetica,Arial,sans-serif!important;
  font-weight:600!important;
  color:#fff!important;
@@ -181,18 +172,10 @@ body.fake-player-open{overflow:hidden!important;overscroll-behavior:none!importa
 .player-stage.pcloud-native-player>.player-tools{display:none!important}
 @media(max-width:650px){.player-stage.pcloud-native-player{height:68vh!important;min-height:360px!important}}
 
-/* Plyr: reproductor avanzado integrado, minimalista y adaptable. */
-.player-stage .plyr{width:100%;height:100%;--plyr-color-main:#e50914;--plyr-video-control-color:#fff;--plyr-video-control-color-hover:#fff;--plyr-menu-background:#181818;--plyr-menu-color:#fff;--plyr-tooltip-background:#e50914;--plyr-tooltip-color:#fff}
-.player-stage .plyr__video-wrapper{height:100%;background:#000}
-.player-stage .plyr video{width:100%;height:100%;max-height:80vh;object-fit:contain}
 .player-stage>.player-tools{display:none!important}
-.player-modal.fake-player-fullscreen .player-stage .plyr,.player-shell:fullscreen .player-stage .plyr{width:100%;height:100%}
-.player-modal.fake-player-fullscreen .player-stage .plyr video,.player-shell:fullscreen .player-stage .plyr video{max-height:none}
-.plyr__menu__container [role=menu]{background:#181818}
 
 
 /* Botón flotante CC: acceso directo a los subtítulos desde el reproductor */
-.player-stage>.subtitle-quick-toggle{
  position:absolute!important;top:14px!important;right:14px!important;z-index:150!important;
  display:inline-flex!important;align-items:center!important;gap:8px!important;
  padding:9px 13px!important;border:1px solid rgba(255,255,255,.48)!important;
@@ -200,62 +183,36 @@ body.fake-player-open{overflow:hidden!important;overscroll-behavior:none!importa
  font-size:13px!important;font-weight:700!important;box-shadow:0 2px 12px #0008!important;
  cursor:pointer!important;backdrop-filter:blur(8px)
 }
-.player-stage>.subtitle-quick-toggle.hidden{display:none!important}
-.subtitle-quick-toggle .cc-icon{display:grid;place-items:center;min-width:25px;height:19px;
  border-radius:3px;background:#fff;color:#111;font-size:11px;font-weight:900}
-.subtitle-quick-toggle[aria-pressed="false"]{opacity:.72}
-.subtitle-quick-toggle[aria-pressed="false"] .cc-icon{background:#555;color:#fff}
 @media(max-width:650px){
- .player-stage>.subtitle-quick-toggle{top:9px!important;right:9px!important;padding:7px 9px!important;font-size:11px!important;gap:6px!important}
- .subtitle-quick-toggle .cc-icon{min-width:23px;height:18px;font-size:10px}
 }
 
 
 /* Botón CC siempre visible y pulsable también en pantalla completa */
-.player-modal.fake-player-fullscreen .player-stage>.subtitle-quick-toggle,
-.player-shell:fullscreen .player-stage>.subtitle-quick-toggle,
-.player-shell:-webkit-full-screen .player-stage>.subtitle-quick-toggle{
  position:absolute!important;top:14px!important;right:14px!important;left:auto!important;bottom:auto!important;
  z-index:2147483647!important;display:inline-flex!important;visibility:visible!important;
  opacity:1!important;pointer-events:auto!important;transform:none!important;
 }
-.player-modal.fake-player-fullscreen .player-stage>.subtitle-quick-toggle.hidden,
-.player-shell:fullscreen .player-stage>.subtitle-quick-toggle.hidden,
-.player-shell:-webkit-full-screen .player-stage>.subtitle-quick-toggle.hidden{display:none!important}
 @media(max-width:650px){
- .player-modal.fake-player-fullscreen .player-stage>.subtitle-quick-toggle,
- .player-shell:fullscreen .player-stage>.subtitle-quick-toggle,
- .player-shell:-webkit-full-screen .player-stage>.subtitle-quick-toggle{top:10px!important;right:10px!important}
 }
 
-/* Botón CC integrado en la barra de Plyr: permanece dentro del fullscreen real y simulado. */
-.player-stage .plyr__controls .mi-plyr-cc{
  min-width:38px!important;width:auto!important;padding:0 9px!important;
  font-size:12px!important;font-weight:900!important;letter-spacing:.3px!important;
  border-radius:4px!important;color:#fff!important;
 }
-.player-stage .plyr__controls .mi-plyr-cc.mi-cc-active{
  color:#fff!important;background:#e50914!important;
 }
-.player-stage .plyr__controls .mi-plyr-cc:disabled{
  opacity:.38!important;cursor:not-allowed!important;
 }
 @media(max-width:650px){
- .player-stage .plyr__controls .mi-plyr-cc{min-width:34px!important;padding:0 7px!important;font-size:11px!important}
 }
 
-/* Opción de subtítulos dentro del menú del engranaje Plyr */
-.player-stage .mi-plyr-settings-item{list-style:none!important}
-.player-stage .mi-plyr-subtitles-setting{
  display:flex!important;align-items:center!important;justify-content:space-between!important;
  gap:22px!important;width:100%!important;min-width:190px!important;padding:9px 12px!important;
  color:#fff!important;text-align:left!important;font-size:13px!important;
 }
-.player-stage .mi-plyr-subtitles-setting .mi-plyr-setting-value{
  margin-left:auto!important;color:#bdbdbd!important;font-size:11px!important;white-space:nowrap!important
 }
-.player-stage .mi-plyr-subtitles-setting.mi-setting-active .mi-plyr-setting-value{color:#fff!important}
-.player-stage .mi-plyr-subtitles-setting:disabled{opacity:.45!important;cursor:not-allowed!important}
 
 /* Video.js avanzado sobre HTML5 */
 .player-stage .video-js{display:block!important;width:100%!important;height:100%!important;min-height:240px;background:#000!important;font-family:Arial,sans-serif}
@@ -263,7 +220,7 @@ body.fake-player-open{overflow:hidden!important;overscroll-behavior:none!importa
 .player-stage .video-js .vjs-control-bar{background:linear-gradient(0deg,rgba(0,0,0,.96),rgba(0,0,0,.65))!important;z-index:30}
 .player-stage .video-js .vjs-big-play-button{border:0;border-radius:50%;width:2.6em;height:2.6em;line-height:2.6em;background:rgba(229,9,20,.9);margin:0;left:50%;top:50%;transform:translate(-50%,-50%)}
 .player-stage .video-js .vjs-play-progress,.player-stage .video-js .vjs-volume-level{background:#e50914!important}.player-stage .video-js .vjs-slider{background:rgba(255,255,255,.3)}
-.player-stage .video-js .vjs-menu-button-popup .vjs-menu .vjs-menu-content{background:#181818}.player-stage .video-js .vjs-menu li{font-size:13px}.player-stage .video-js .vjs-text-track-display{z-index:25}
+.player-stage .video-js .vjs-menu-button-popup .vjs-menu .vjs-menu-content{background:#181818}.player-stage .video-js .vjs-menu li{font-size:13px} .player-stage .video-js .vjs-text-track-display{display:none!important}
 .player-modal.fake-player-fullscreen .player-stage .video-js{width:100%!important;height:100%!important;min-height:0!important}.player-modal.fake-player-fullscreen .player-stage .video-js .vjs-tech{object-fit:contain}
 @media(max-width:650px){.player-stage .video-js{min-height:200px}.player-stage .video-js .vjs-control-bar{font-size:11px}.player-stage .video-js .vjs-big-play-button{font-size:2.2em}}
 
@@ -275,7 +232,6 @@ body.fake-player-open{overflow:hidden!important;overscroll-behavior:none!importa
 .player-stage .video-js .vjs-tech{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;object-fit:contain!important;object-position:center center!important;background:#000!important}
 .player-stage>#drivePlayer{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;border:0!important;background:#000!important}
 .player-stage>.player-tools{z-index:2147483000!important}
-#subtitleOverlay{position:absolute!important;left:5%!important;right:auto!important;bottom:10%!important;top:auto!important;width:90%!important;max-width:90%!important;z-index:2147483647!important;pointer-events:none!important;text-align:center!important}
 .player-modal.fake-player-fullscreen .player-stage{width:100vw!important;height:calc(100dvh - 46px)!important;aspect-ratio:auto!important;min-height:0!important;max-height:none!important;overflow:hidden!important}
 .player-shell:fullscreen .player-stage,.player-shell:-webkit-full-screen .player-stage{width:100%!important;height:calc(100dvh - 46px)!important;aspect-ratio:auto!important;min-height:0!important;max-height:none!important;overflow:hidden!important}
 .player-modal.fake-player-fullscreen .player-stage .video-js,.player-shell:fullscreen .player-stage .video-js,.player-shell:-webkit-full-screen .player-stage .video-js{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;min-height:0!important}
@@ -318,8 +274,6 @@ body.fake-player-open{overflow:hidden!important;overscroll-behavior:none!importa
 .player-shell:-webkit-full-screen .player-stage .video-js .vjs-control-bar{z-index:2147483646!important}
 .player-shell:fullscreen .player-stage>.player-tools,
 .player-shell:-webkit-full-screen .player-stage>.player-tools{z-index:2147483645!important}
-.player-shell:fullscreen #subtitleOverlay,
-.player-shell:-webkit-full-screen #subtitleOverlay{z-index:2147483646!important}
 @media(max-width:900px){
  .player-shell:fullscreen .player-top,
  .player-shell:-webkit-full-screen .player-top{flex-basis:44px!important;min-height:44px!important}
@@ -329,7 +283,6 @@ body.fake-player-open{overflow:hidden!important;overscroll-behavior:none!importa
 
 
 /* Subtítulos desactivados: ocultar pistas y controles de subtítulos del reproductor. */
-.subtitle-quick-toggle,#subtitleOverlay,.mi-plyr-cc,.mi-plyr-subtitles-setting,.mi-plyr-settings-item{display:none!important}
 .player-stage .video-js .vjs-text-track-display,.player-stage .video-js .vjs-subs-caps-button{display:none!important}
 
 

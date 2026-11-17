@@ -4,6 +4,25 @@
  * @param {string} source
  * @returns {string}
  */
+export function analyze_dash_manifest(source) {
+    let deferred2_0;
+    let deferred2_1;
+    try {
+        const ptr0 = passStringToWasm0(source, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.analyze_dash_manifest(ptr0, len0);
+        deferred2_0 = ret[0];
+        deferred2_1 = ret[1];
+        return getStringFromWasm0(ret[0], ret[1]);
+    } finally {
+        wasm.__wbindgen_free(deferred2_0, deferred2_1, 1);
+    }
+}
+
+/**
+ * @param {string} source
+ * @returns {string}
+ */
 export function analyze_hls_manifest(source) {
     let deferred2_0;
     let deferred2_1;
@@ -20,7 +39,6 @@ export function analyze_hls_manifest(source) {
 }
 
 /**
- * Return a stable media-source category for diagnostics and platform adapters.
  * @param {string} input
  * @returns {string}
  */
@@ -56,7 +74,25 @@ export function engine_version() {
 }
 
 /**
- * Normalize a user search query consistently across Web and Android.
+ * @param {string} input
+ * @returns {string}
+ */
+export function inspect_media_url(input) {
+    let deferred2_0;
+    let deferred2_1;
+    try {
+        const ptr0 = passStringToWasm0(input, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.inspect_media_url(ptr0, len0);
+        deferred2_0 = ret[0];
+        deferred2_1 = ret[1];
+        return getStringFromWasm0(ret[0], ret[1]);
+    } finally {
+        wasm.__wbindgen_free(deferred2_0, deferred2_1, 1);
+    }
+}
+
+/**
  * @param {string} input
  * @returns {string}
  */
