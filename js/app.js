@@ -477,6 +477,7 @@ function renderDiagnosticsPanel(){
  $('diagnosticsEvents').replaceChildren(...rows);
 }
 $('refreshDiagnostics').onclick=renderDiagnosticsPanel;
+$('exportDiagnostics').onclick=()=>{const report=window.MiAnimeDiagnostics();const blob=new Blob([JSON.stringify(report,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download='mi-anime-diagnostico-'+new Date().toISOString().replace(/[:.]/g,'-')+'.json';document.body.append(link);link.click();link.remove();URL.revokeObjectURL(url);diagnostics.record('diagnostics.exported');};
 $('clearDiagnostics').onclick=()=>{if(!confirm('¿Limpiar el registro técnico de este dispositivo?'))return;diagnostics.clear();renderDiagnosticsPanel();};
 
 function editTitle(t){$('contentId').value=t.id;$('contentType').value=t.type;$('contentName').value=t.name;$('contentDescription').value=t.description;$('contentPoster').value=t.posterStoragePath?'':t.poster;$('contentPosterPath').value=t.posterStoragePath||'';$('contentPosterFile').value='';$('contentGenres').value=t.genres||'';$('contentRating').value=t.rating||'';$('contentVideo').value=t.url||'';$('contentFormTitle').textContent='Editar contenido';modal('adminModal',false);modal('detailModal',false);modal('contentFormModal');}
