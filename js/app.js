@@ -2,6 +2,7 @@ import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 import { initRustEngine } from './rust-engine.js';
 import { createDiagnostics } from './diagnostics.js';
 
+// Rust se reserva para análisis costosos de manifiestos; las operaciones ligeras permanecen en JavaScript.
 const rustEngineReady = initRustEngine();
 
 const SUPABASE_URL='https://decgateulvuuxofksmii.supabase.co';
@@ -17,8 +18,9 @@ function registerMiAnimeServiceWorker(){if(!('serviceWorker'in navigator)||locat
 if(document.readyState==='complete')registerMiAnimeServiceWorker();else window.addEventListener('load',registerMiAnimeServiceWorker,{once:true});
 function syncNativePlayback(active){try{androidNative?.setKeepScreenOn?.(!!active);}catch(error){console.info('Puente Android no disponible:',error);}}
 function syncNativeOrientation(mode){try{if(window.MiAnimePlatform.native)androidNative?.setOrientation?.(mode);}catch(error){console.info('Orientación nativa no disponible:',error);}}
+function syncNativeImmersive(enabled){try{if(window.MiAnimePlatform.native)androidNative?.setImmersiveMode?.(!!enabled);}catch(error){console.info('Modo inmersivo nativo no disponible:',error);}}
 if($('player')){ $('player').addEventListener('playing',()=>syncNativePlayback(true)); $('player').addEventListener('pause',()=>syncNativePlayback(false)); $('player').addEventListener('ended',()=>syncNativePlayback(false)); $('player').addEventListener('emptied',()=>syncNativePlayback(false)); }
-window.addEventListener('pagehide',()=>{syncNativePlayback(false);syncNativeOrientation('auto');});
+window.addEventListener('pagehide',()=>{syncNativePlayback(false);syncNativeOrientation('auto');syncNativeImmersive(false);});
 document.addEventListener('visibilitychange',()=>{syncNativePlayback(!document.hidden&&!$('player')?.paused);});
 const OFFLINE_KEY='miAnimeOfflineCatalogV1';
 const GUEST_HISTORY_KEY='miAnimeGuestHistoryV1';
@@ -61,6 +63,25 @@ function saveOfflineCatalog(titles,seasons,episodes){try{localStorage.setItem(OF
 
 const state={user:null,admin:false,guest:false,titles:[],seasons:[],episodes:[],genres:[],watchlist:new Set(),history:[],watched:new Set(),selected:null,selectedSeason:null,activeEpisode:null,episodeQueue:[],hls:null,plyr:null,videojs:null,view:'home',cloud:{name:'',preset:''},profile:null,searchIndex:new Map(),playerRetryCount:0,playerRetryTimer:null,currentSourceUrl:'',currentSourceType:'video/mp4',resumeAt:0};
 const normalizeSearchText=value=>String(value??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
+function classifyMediaUrlJS(value){
+ const raw=String(value??'').trim();if(!raw)return 'empty';
+ if(/^blob:/i.test(raw))return 'blob';if(/^data:/i.test(raw))return 'data';
+ const url=raw.toLowerCase();
+ if(/stream\.mux\.com\//.test(url))return 'mux-hls';
+ if(/youtube\.com\/|youtu\.be\//.test(url))return 'youtube';
+ if(/vimeo\.com\//.test(url))return 'vimeo';
+ if(/dailymotion\.com\/|dai\.ly\//.test(url))return 'dailymotion';
+ if(/drive\.google\.com\//.test(url))return 'google-drive';
+ if(/mega\.(?:nz|co\.nz)\//.test(url))return 'mega';
+ if(/dropbox(?:usercontent)?\.com\//.test(url))return 'dropbox';
+ if(/pcloud\.(?:com|link)\//.test(url))return 'pcloud';
+ if(/res\.cloudinary\.com\//.test(url))return 'cloudinary';
+ const path=url.split(/[?#]/,1)[0];
+ if(/\.m3u8$/.test(path))return 'hls';if(/\.mpd$/.test(path))return 'dash';
+ if(/\.(?:mp4|m4v|mov)$/.test(path))return 'mp4';if(/\.webm$/.test(path))return 'webm';
+ if(/\.(?:ogv|ogg)$/.test(path))return 'ogg';
+ return /^https?:\/\//.test(url)?'web-url':'unknown';
+}
 function rebuildSearchIndex(){state.searchIndex=new Map(state.titles.map(title=>[String(title.id),normalizeSearchText([title.name,title.description,title.genres].join(' '))]));}
 
 const diagnostics=createDiagnostics();
@@ -98,7 +119,7 @@ const pcloudCode=u=>{try{return new URL(u).searchParams.get('code')||new URL(u).
 const dropboxRaw=u=>{try{const x=new URL(u);x.searchParams.delete('dl');x.searchParams.set('raw','1');return x.toString();}catch{return u;}};
 const iframeEmbed=u=>{try{const x=new URL(u),host=x.hostname.replace(/^www\./,'');if(host==='youtube.com'||host==='m.youtube.com'||host==='youtu.be'){let id=x.searchParams.get('v')||x.pathname.split('/').filter(Boolean).pop();const parts=x.pathname.split('/').filter(Boolean);if(['embed','shorts','live'].includes(parts[0]))id=parts[1];return id?'https://www.youtube.com/embed/'+id+'?'+new URLSearchParams({autoplay:'1',controls:'1',enablejsapi:'1',playsinline:'1',rel:'0',iv_load_policy:'3',cc_load_policy:'0',fs:'1',modestbranding:'1',origin:location.origin}).toString():u;}if(host==='vimeo.com'||host==='player.vimeo.com'){const id=x.pathname.split('/').filter(Boolean).pop();return id?'https://player.vimeo.com/video/'+id:u;}if(host==='dai.ly'||host==='dailymotion.com'){const m=x.pathname.match(/(?:video\/|\/)([a-zA-Z0-9]+)/);return m?'https://www.dailymotion.com/embed/video/'+m[1]:u;}if(isDrive(u))return driveEmbed(u);if(isMega(u))return megaEmbed(u);return u;}catch{return u;}};
 const isDirectMedia=u=>/\.(?:mp4|m4v|webm|ogv|mov|m3u8|mpd)(?:$|[?#])/i.test(u||'')||muxVideo(u)||cloudVideo(u)||isDropbox(u)||isPcloudStream(u);
-const resolveSource=u=>{if(!u)return {url:'',mode:'video',kind:'empty'};const rustKind=window.miAnimeRust?.classifyMediaUrl(u)||'unknown';if(rustKind==='pcloud')return {url:u,mode:'pcloud',kind:rustKind};if(rustKind==='dropbox')return {url:dropboxRaw(u),mode:'video',kind:rustKind};if(rustKind==='google-drive'||rustKind==='mega'||rustKind==='youtube'||/vimeo|dailymotion/.test(rustKind)||isDrive(u)||isMega(u)||/youtube\.com|youtu\.be|vimeo\.com|dailymotion\.com|dai\.ly/i.test(u))return {url:iframeEmbed(u),mode:'iframe',kind:rustKind};if(['mux-hls','hls','dash','mp4','cloudinary'].includes(rustKind)||isDirectMedia(u))return {url:u,mode:'video',kind:rustKind};return {url:iframeEmbed(u),mode:'iframe',kind:rustKind};};
+const resolveSource=u=>{if(!u)return {url:'',mode:'video',kind:'empty'};const rustKind=classifyMediaUrlJS(u);if(rustKind==='pcloud')return {url:u,mode:'pcloud',kind:rustKind};if(rustKind==='dropbox')return {url:dropboxRaw(u),mode:'video',kind:rustKind};if(rustKind==='google-drive'||rustKind==='mega'||rustKind==='youtube'||/vimeo|dailymotion/.test(rustKind)||isDrive(u)||isMega(u)||/youtube\.com|youtu\.be|vimeo\.com|dailymotion\.com|dai\.ly/i.test(u))return {url:iframeEmbed(u),mode:'iframe',kind:rustKind};if(['mux-hls','hls','dash','mp4','cloudinary'].includes(rustKind)||isDirectMedia(u))return {url:u,mode:'video',kind:rustKind};return {url:iframeEmbed(u),mode:'iframe',kind:rustKind};};
 const videoUrl=u=>resolveSource(u).url;
 const hlsAnalysisCache=new Map();
 async function inspectHlsWithRust(url){
@@ -248,7 +269,7 @@ function renderHomeShelves(all){
 }
 function render(){
  $('profileButton').classList.remove('hidden');
- const rawQuery=$('search').value;const q=normalizeSearchText(window.miAnimeRust?.normalizeSearchQuery(rawQuery)||rawQuery),queryTokens=q.split(' ').filter(Boolean),genre=$('genreFilter').value,sort=$('sortFilter').value;
+ const rawQuery=$('search').value;const q=normalizeSearchText(rawQuery),queryTokens=q.split(' ').filter(Boolean),genre=$('genreFilter').value,sort=$('sortFilter').value;
  $('genreFilter').innerHTML='<option value="">Todos los géneros</option>'+state.genres.map(g=>'<option>'+esc(g)+'</option>').join('');$('genreFilter').value=genre;
  const all=state.titles.filter(t=>(!queryTokens.length||queryTokens.every(token=>(state.searchIndex.get(String(t.id))||normalizeSearchText([t.name,t.description,t.genres].join(' '))).includes(token)))&&(!genre||String(t.genres||'').split(',').map(x=>x.trim()).includes(genre)));
  let items=all;
@@ -357,7 +378,7 @@ function refreshPlayerGeometry(){
  });
  update();setTimeout(update,120);setTimeout(update,350);
 }
-document.addEventListener('fullscreenchange',()=>{const shell=$('playerShell');if(document.fullscreenElement!==shell){try{screen.orientation?.unlock?.();}catch(e){}}refreshPlayerGeometry();});
+document.addEventListener('fullscreenchange',()=>{const shell=$('playerShell'),active=document.fullscreenElement===shell;syncNativeImmersive(active);if(!active){try{screen.orientation?.unlock?.();}catch(e){}}refreshPlayerGeometry();});
 document.addEventListener('webkitfullscreenchange',refreshPlayerGeometry);
 window.addEventListener('resize',refreshPlayerGeometry);
 window.addEventListener('orientationchange',refreshPlayerGeometry);
@@ -440,6 +461,7 @@ function setFakeFullscreen(enabled){
  document.body.classList.toggle('fake-player-open',enabled);
  $('fullscreenButton').textContent=enabled?'⛶ Salir de pantalla completa':'⛶ Pantalla completa';
  syncNativeOrientation(enabled?'landscape':'auto');
+  syncNativeImmersive(enabled);
  msg('playerNotice',enabled?'Modo de pantalla completa adaptado para esta APK.':'');
 }
 function fullscreenError(error){

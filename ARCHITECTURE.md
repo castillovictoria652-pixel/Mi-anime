@@ -1,33 +1,34 @@
 # Arquitectura integrada de Mi Anime
 
-## Responsabilidades
+## Prioridad de ejecución
 
-- **JavaScript (aplicación):** coordina autenticación, catálogo, perfiles, búsqueda, datos, selección de fuentes, reproducción, estado sin conexión y comunicación entre capas. Mantiene una ruta alternativa para que la aplicación no dependa de que WASM o el puente Android estén disponibles.
-- **Rust + WebAssembly (procesamiento):** clasifica fuentes y formatos multimedia, normaliza consultas y analiza metadatos de listas HLS. El analizador reconoce variantes, ancho de banda, resolución, códecs, FPS, segmentos, duración, tipo de lista y metadatos de secuencia. No descarga, descifra, transcodifica ni reproduce videos.
-- **Kotlin (Android nativo):** hospeda la web en WebView, informa capacidades/versiones del dispositivo, gestiona orientación, pantalla activa, pantalla completa nativa y ciclo de vida. La capa nativa mantiene bloqueado el contenido mixto y cancela conexiones TLS inválidas.
-- **HTML5 + Video.js:** HTML5/WebView realizan la reproducción y decodificación que soporta el dispositivo; Video.js ofrece la interfaz y los controles. Los proveedores externos conservan sus reproductores incrustados cuando la fuente lo requiere.
+La aplicación utiliza JavaScript y Kotlin como capas principales. Rust/WebAssembly es un acelerador especializado, no un requisito para que la app funcione.
 
-## Coordinación
+- **JavaScript (web y lógica compartida):** interfaz, navegación, catálogo, búsqueda, filtros, perfiles, autenticación Supabase, historial, selección de fuentes, coordinación de Video.js/HTML5, reintentos y diagnóstico. Las tareas ligeras y frecuentes se mantienen aquí para evitar llamadas WASM innecesarias.
+- **Kotlin (Android nativo):** ciclo de vida de la Activity y WebView, orientación, barras del sistema/pantalla inmersiva, pantalla activa durante reproducción, pantalla completa nativa, capacidades del dispositivo y navegación atrás. La capa nativa ejecuta las tareas que dependen del sistema operativo Android.
+- **Rust + WebAssembly (solo trabajo pesado):** análisis intensivo de manifiestos HLS/DASH y procesamiento de metadatos multimedia voluminosos cuando la descarga/CORS lo permiten. No interviene en búsquedas normales, clasificación simple de URL, navegación, autenticación ni decodificación de vídeo.
+- **HTML5 + Video.js:** reproducción y controles. Rust no decodifica ni reproduce; Kotlin no duplica el motor web.
 
-1. JavaScript arranca inmediatamente con un motor de respaldo y carga Rust/WASM en paralelo.
-2. Cuando WASM está listo, sustituye el motor de respaldo sin interrumpir el catálogo ni la navegación.
-3. JavaScript consulta Rust para clasificar fuentes y analizar manifiestos cuando el navegador permite acceder al contenido.
-4. JavaScript entrega la fuente apropiada a HTML5/Video.js o al reproductor incrustado del proveedor.
-5. En Android, el puente Kotlin aporta las capacidades nativas. En web, esas llamadas se omiten de forma segura.
-6. El Service Worker actualiza el shell de la aplicación, conserva recursos esenciales y ofrece una ruta de red primero para navegación y una estrategia de caché con actualización en segundo plano para recursos estáticos.
+## Flujo
+
+1. JavaScript inicia la app inmediatamente y mantiene la experiencia completa disponible sin esperar a WASM.
+2. JavaScript resuelve URLs, normaliza búsquedas y gestiona el catálogo localmente.
+3. Kotlin recibe únicamente operaciones nativas explícitas desde JavaScript: mantener pantalla activa, orientación y modo inmersivo; gestiona además el ciclo de vida de WebView.
+4. Rust se invoca únicamente para analizar manifiestos multimedia grandes o complejos. Si WASM no está disponible o CORS impide leer el manifiesto, la reproducción normal continúa.
+5. HTML5/Video.js reciben la fuente y gestionan la reproducción.
+6. El Service Worker versiona el shell para evitar que la web conserve recursos antiguos tras una actualización.
 
 ## Diagnóstico y resiliencia
 
-- window.MiAnimeRuntime indica si el motor Rust está activo o si se está usando el respaldo JavaScript.
-- window.MiAnimeDiagnostics() devuelve un resumen técnico de plataforma, motor, conectividad y viewport.
-- Los eventos mianime:rust-ready, mianime:rust-fallback y mianime:update-ready permiten observar cambios de estado.
-- La clasificación y normalización esenciales siguen disponibles aunque el módulo WASM no cargue.
-- Los tests de Rust validan clasificación de URLs, normalización de consultas y análisis de manifiestos HLS.
+- `window.MiAnimePlatform` describe la versión y capacidades de Kotlin/Android.
+- `window.MiAnimeRuntime` informa si Rust/WASM está disponible; no determina si la app puede funcionar.
+- `window.MiAnimeDiagnostics()` devuelve el estado técnico de plataforma, motor, conectividad y viewport.
+- La app debe seguir operativa con JavaScript + HTML5 aunque Kotlin no exista (web) o Rust/WASM no cargue.
 
-## Límites respetados
+## Límites
 
-- No se añaden subtítulos ni controles de subtítulos.
-- Rust no sustituye al decodificador HTML5 ni a Video.js.
-- Kotlin no duplica la lógica del catálogo ni la autenticación.
-- La web y Android comparten la aplicación; Kotlin solo añade funciones nativas.
-- La disponibilidad de reproducción depende del formato, del navegador, de CORS y de las restricciones del proveedor de la fuente.
+- No añadir subtítulos ni controles de subtítulos.
+- No utilizar Rust para tareas ligeras que JavaScript resuelve con menor sobrecarga.
+- No mover autenticación ni reglas del catálogo a Kotlin.
+- No permitir que llamadas del puente Android concedan privilegios o expongan secretos.
+- La disponibilidad de reproducción depende del formato, WebView/navegador, CORS y restricciones del proveedor.
