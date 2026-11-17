@@ -134,8 +134,8 @@ function parsePcloudShare(value){
   const fragment=new URLSearchParams(String(parsed.hash||'').replace(/^#/,'').replace(/^\?/,''));
   const code=(query.get('code')||fragment.get('code')||'').trim();
   const fileid=(query.get('fileid')||fragment.get('fileid')||'').trim();
-  if(!/(?:^|\\.)pcloud\\.(?:com|link)$/i.test(parsed.hostname))return {code:'',fileid:''};
-  return {code,fileid:/^\\d{5,20}$/.test(fileid)?fileid:''};
+  if(!/(?:^|\.)pcloud\.(?:com|link)$/i.test(parsed.hostname))return {code:'',fileid:''};
+  return {code,fileid:/^\d{5,20}$/.test(fileid)?fileid:''};
  }catch{return {code:'',fileid:''};}
 }
 const pcloudCode=u=>parsePcloudShare(u).code;
