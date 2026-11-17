@@ -26,7 +26,7 @@ class MainActivity : Activity() {
     companion object {
         private const val HOME = "https://netflix.castillovictoria652.workers.dev"
         private const val APP_HOST = "netflix.castillovictoria652.workers.dev"
-        private const val BRIDGE_VERSION = "1.2.0"
+        private const val BRIDGE_VERSION = "1.3.0"
     }
 
     private lateinit var root: FrameLayout
@@ -48,7 +48,7 @@ class MainActivity : Activity() {
                 .put("capabilities", JSONObject()
                     .put("orientation", true)
                     .put("keepScreenOn", true)
-                    .put("fullscreen", true))
+                    .put("fullscreen", true)\n                    .put("immersiveSystemBars", true)\n                    .put("nativeOrientation", true)\n                    .put("lifecycle", true))
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 try {
                     val packageInfo = WebView.getCurrentWebViewPackage()
@@ -80,6 +80,14 @@ class MainActivity : Activity() {
             }
         }
     }
+
+        @JavascriptInterface
+        fun setImmersiveMode(enabled: Boolean) {
+            runOnUiThread {
+                if (enabled && customView == null) applyImmersiveMode()
+                else if (customView == null) restoreSystemBars()
+            }
+        }
 
     private fun createWebView(): WebView {
         val created = WebView(this)
@@ -134,7 +142,7 @@ class MainActivity : Activity() {
                     customViewCallback?.onCustomViewHidden()
                     customViewCallback = null
                     this@apply.visibility = View.VISIBLE
-                    window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_VISIBLE
+                    restoreSystemBars()
                 }
             }
 
@@ -160,7 +168,7 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun applyImmersiveMode() {
+    private fun restoreSystemBars() {\n        window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_VISIBLE\n    }\n\n    private fun applyImmersiveMode() {
         window.decorView.systemUiVisibility = (
             View.SYSTEM_UI_FLAG_FULLSCREEN or
             View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
