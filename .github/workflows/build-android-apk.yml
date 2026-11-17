@@ -2,7 +2,7 @@ name: Build Mi Anime Android APK
 
 on:
   push:
-    branches: [main, "upgrade/**"]
+    branches: [main, "upgrade/**", "feature/**"]
     paths:
       - "android/**"
       - "js/app.js"
