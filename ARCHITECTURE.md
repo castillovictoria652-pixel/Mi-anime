@@ -32,3 +32,10 @@ La aplicación utiliza JavaScript y Kotlin como capas principales. Rust/WebAssem
 - No mover autenticación ni reglas del catálogo a Kotlin.
 - No permitir que llamadas del puente Android concedan privilegios o expongan secretos.
 - La disponibilidad de reproducción depende del formato, WebView/navegador, CORS y restricciones del proveedor.
+
+## Integración tipada y automatización
+- **TypeScript:** define y valida los contratos compartidos entre la app JavaScript, el puente Kotlin y el estado del motor Rust. Se compila a `js/platform-contracts.js`, que es consumido en tiempo de ejecución por web y APK; no se ejecuta un segundo runtime ni se duplica la lógica de reproducción.
+- **Python:** se usa en CI como herramienta de verificación estática de los límites entre lenguajes, versiones del puente, artefactos WASM, migraciones y exclusión de secretos/subtítulos. No se envía al navegador ni se ejecuta dentro del APK.
+- **SQL / Supabase:** mantiene el modelo relacional y las políticas de acceso ya definidas en `database/`; JavaScript usa el cliente Supabase existente. Las migraciones se revisan y versionan, pero no se aplican automáticamente desde CI.
+- **HTML5/CSS:** constituyen la capa de presentación compartida por web y Android WebView.
+- **Estado integrado:** `window.MiAnimeIntegrationStatus()` y `window.MiAnimeDiagnostics()` exponen estado técnico sin credenciales ni tokens.
