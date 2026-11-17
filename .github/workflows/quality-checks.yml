@@ -42,12 +42,12 @@ jobs:
           node --input-type=module --check < cloudflare/worker.js
           node --input-type=module --check < cloudflare/mux-api-worker.js
           node -e "JSON.parse(require('fs').readFileSync('wrangler.jsonc', 'utf8'))"
-          grep -qx '/android/' .assetsignore
-          grep -qx '/rust/' .assetsignore
-          grep -qx '/cloudflare/' .assetsignore
-          grep -qx '/database/' .assetsignore
-          grep -qx '/wrangler.jsonc' .assetsignore
-          grep -qx '/*.sql' .assetsignore
+          grep -Fxq '/android/' .assetsignore
+          grep -Fxq '/rust/' .assetsignore
+          grep -Fxq '/cloudflare/' .assetsignore
+          grep -Fxq '/database/' .assetsignore
+          grep -Fxq '/wrangler.jsonc' .assetsignore
+          grep -Fxq '/*.sql' .assetsignore
           grep -Fq "muxVideo(url)?'hls'" js/app.js
           grep -Fq "source_type in ('direct','cloudinary','google_drive','hls')" database/migration-v2.sql
 
