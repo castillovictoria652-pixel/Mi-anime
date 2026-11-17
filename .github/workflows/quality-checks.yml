@@ -62,6 +62,7 @@ jobs:
           ! grep -Eiq 'ensureSubtitleDirective|SUBTITLE_DIRECTIVE_NAME|generate_subtitles|captions_' cloudflare/mux-api-worker.js
           grep -Fq "addEventListener('pause',flushActiveProgress)" js/app.js
           grep -Fq 'playEpisode(ep,Number(h.progress_seconds)||0)' js/app.js
+          grep -Fq "player.retry-resume" js/app.js
           grep -Fq "p.one('loadedmetadata'" js/app.js
           ! grep -Eiq 'subtitle-quick-toggle|mi-plyr-subtitles-setting|#subtitleOverlay|plyr' css/player.css
 

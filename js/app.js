@@ -397,6 +397,13 @@ async function startPlayer(ep,queue,resumeAt=0){
      state.playerRetryTimer=null;
      const player=state.videojs;
      if(!player||!state.activeEpisode)return;
+     const resumeAt=Math.max(0,Number(player.currentTime())||0);
+     if(resumeAt>0)player.one('loadedmetadata',()=>{
+      const duration=Number(player.duration())||resumeAt;
+      const target=Math.min(resumeAt,Math.max(0,duration-3));
+      if(target>0)player.currentTime(target);
+      diagnostics.record('player.retry-resume',{seconds:Math.floor(target)});
+     });
      player.src({src:state.currentSourceUrl,type:state.currentSourceType});
      player.play().catch(()=>msg('playerNotice','No se pudo reanudar automáticamente. Pulsa reproducir para intentarlo.'));
     },900);
