@@ -56,6 +56,9 @@ window.MiAnimeDiagnostics=()=>diagnostics.snapshot({
  online:navigator.onLine,
  serviceWorker:'serviceWorker'in navigator,
  viewport:{width:window.innerWidth,height:window.innerHeight,devicePixelRatio:window.devicePixelRatio||1},
+ device:{cores:navigator.hardwareConcurrency||null,memoryGb:navigator.deviceMemory||null},
+ network:{effectiveType:navigator.connection?.effectiveType||null,downlink:navigator.connection?.downlink||null},
+ memory:performance.memory?{usedHeapMb:Math.round(performance.memory.usedJSHeapSize/1048576),totalHeapMb:Math.round(performance.memory.totalJSHeapSize/1048576),limitHeapMb:Math.round(performance.memory.jsHeapSizeLimit/1048576)}:null,
  player:{active:!!state.activeEpisode,paused:$('player')?.paused??true,readyState:$('player')?.readyState??0,videoJs:!!state.videojs}
 });
 diagnostics.record('app.initialized',{platform:window.MiAnimePlatform?.platform||'web'});
