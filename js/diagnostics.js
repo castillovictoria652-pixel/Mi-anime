@@ -55,6 +55,31 @@ export function createDiagnostics() {
     window.addEventListener('online', () => record('network.online'));
     window.addEventListener('offline', () => record('network.offline', {}, 'warning'));
     document.addEventListener('visibilitychange', () => record('app.visibility', { state: document.visibilityState }));
+    const connection = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+    connection?.addEventListener?.('change', () => record('network.connection-change', {
+      effectiveType: connection.effectiveType || null,
+      downlink: Number.isFinite(connection.downlink) ? connection.downlink : null
+    }));
+    window.addEventListener('load', () => {
+      const navigation = performance.getEntriesByType?.('navigation')?.[0];
+      if (navigation) record('performance.navigation', {
+        domContentLoadedMs: Math.round(navigation.domContentLoadedEventEnd),
+        loadMs: Math.round(navigation.loadEventEnd),
+        transferBytes: navigation.transferSize || 0
+      });
+    }, { once: true });
+    if (typeof PerformanceObserver !== 'undefined') {
+      try {
+        const observer = new PerformanceObserver(list => {
+          for (const entry of list.getEntries()) {
+            if (entry.duration >= 80) record('performance.long-task', {
+              durationMs: Math.round(entry.duration)
+            }, 'warning');
+          }
+        });
+        observer.observe({ entryTypes: ['longtask'] });
+      } catch { /* Long-task metrics are not available in every WebView. */ }
+    }
   }
 
   return Object.freeze({
