@@ -48,7 +48,10 @@ class MainActivity : Activity() {
                 .put("capabilities", JSONObject()
                     .put("orientation", true)
                     .put("keepScreenOn", true)
-                    .put("fullscreen", true)\n                    .put("immersiveSystemBars", true)\n                    .put("nativeOrientation", true)\n                    .put("lifecycle", true))
+                    .put("fullscreen", true)
+                    .put("immersiveSystemBars", true)
+                    .put("nativeOrientation", true)
+                    .put("lifecycle", true))
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 try {
                     val packageInfo = WebView.getCurrentWebViewPackage()
@@ -79,8 +82,6 @@ class MainActivity : Activity() {
                 }
             }
         }
-    }
-
         @JavascriptInterface
         fun setImmersiveMode(enabled: Boolean) {
             runOnUiThread {
@@ -88,6 +89,7 @@ class MainActivity : Activity() {
                 else if (customView == null) restoreSystemBars()
             }
         }
+    }
 
     private fun createWebView(): WebView {
         val created = WebView(this)
@@ -168,7 +170,11 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun restoreSystemBars() {\n        window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_VISIBLE\n    }\n\n    private fun applyImmersiveMode() {
+    private fun restoreSystemBars() {
+        window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_VISIBLE
+    }
+
+    private fun applyImmersiveMode() {
         window.decorView.systemUiVisibility = (
             View.SYSTEM_UI_FLAG_FULLSCREEN or
             View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
