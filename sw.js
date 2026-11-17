@@ -2,7 +2,7 @@ const CACHE_VERSION = 'mi-anime-shell-v31';
 const SHELL = [
   '/', '/index.html', '/css/style.css', '/css/netflix.css',
   '/css/responsive.css', '/css/player.css', '/js/app.js',
-  '/js/rust-engine.js', '/manifest.webmanifest'
+  '/js/rust-engine.js', '/js/diagnostics.js', '/manifest.webmanifest'
 ];
 const CDN = [
   'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm',
