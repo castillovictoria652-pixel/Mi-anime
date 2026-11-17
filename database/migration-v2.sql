@@ -61,7 +61,6 @@ create table if not exists public.anime_episodes(
  storage_path text,
  source_type text not null default 'direct' check(source_type in ('direct','cloudinary','google_drive','hls')),
  cloudinary_public_id text,
- subtitle_url text,
  duration_seconds integer not null default 0,
  created_at timestamptz not null default now(),
  unique(season_id,episode_number)

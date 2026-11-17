@@ -59,6 +59,7 @@ jobs:
           grep -Fq 'const progressWriteAt=new Map()' js/app.js
           grep -Fq 'analyzeDashManifest' js/rust-engine.js
           grep -Fq 'pub fn analyze_dash_manifest' rust/src/lib.rs
+          ! grep -Fq 'subtitle_url' database/migration-v2.sql
           ! grep -Eiq 'ensureSubtitleDirective|SUBTITLE_DIRECTIVE_NAME|generate_subtitles|captions_' cloudflare/mux-api-worker.js
           grep -Fq "addEventListener('pause',flushActiveProgress)" js/app.js
           grep -Fq 'playEpisode(ep,Number(h.progress_seconds)||0)' js/app.js
