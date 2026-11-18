@@ -413,3 +413,8 @@ body.player-route .player-page{display:flex}
 .player-page .player-top{flex:0 0 auto}
 .player-page #playerNotice{flex:0 0 auto}
 @supports not (height:100dvh){.player-page{height:100vh}}
+
+
+/* Cierre duro del reproductor: la página cerrada nunca puede interceptar el catálogo. */
+.player-page:not(.open){display:none!important;visibility:hidden!important;pointer-events:none!important}
+.player-page.open{display:flex!important;visibility:visible!important;pointer-events:auto!important}
