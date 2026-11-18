@@ -76,40 +76,30 @@ export default {
           }
 
           for (const candidate of candidates) {
-            if (!candidate.path || !Array.isArray(candidate.hosts) || !candidate.hosts.length) continue;
-            const controllers = [];
-            const attempts = candidate.hosts.map(async host => {
-              const hostname = String(host || "").trim().replace(/^https?:\/\//i, "").replace(/\/+$/, "");
-              const path = String(candidate.path || "");
-              if (!hostname || !path.startsWith("/")) throw new Error("Host o ruta pCloud no válidos.");
-              const controller = new AbortController();
-              controllers.push(controller);
-              const response = await fetch("https://" + hostname + path, {
-                method: request.method,
-                headers: upstreamHeaders,
-                redirect: "follow",
-                signal: controller.signal
-              });
-              const contentType = (response.headers.get("Content-Type") || "").toLowerCase();
-              const looksLikeErrorPage = contentType.startsWith("text/") || contentType.includes("application/json") || contentType.includes("application/xml") || contentType.includes("text/xml");
-              if ((response.status === 200 || response.status === 206) && !looksLikeErrorPage) {
-                return { response, controller };
+            if (!candidate.path || !Array.isArray(candidate.hosts)) continue;
+            for (const host of candidate.hosts) {
+              try {
+                const hostname = String(host || "").trim().replace(/^https?:\/\//i, "").replace(/\/+$/, "");
+                const path = String(candidate.path || "");
+                if (!hostname || !path.startsWith("/")) continue;
+                const response = await fetch("https://" + hostname + path, {
+                  method: request.method,
+                  headers: upstreamHeaders,
+                  redirect: "follow"
+                });
+                const contentType = (response.headers.get("Content-Type") || "").toLowerCase();
+                const looksLikeErrorPage = contentType.startsWith("text/") || contentType.includes("application/json") || contentType.includes("application/xml") || contentType.includes("text/xml");
+                if ((response.status === 200 || response.status === 206) && !looksLikeErrorPage) {
+                  upstream = response;
+                  break;
+                }
+                lastStatus = response.status;
+                lastError = "pCloud host " + host + " devolvió HTTP " + response.status + ".";
+              } catch (error) {
+                lastError = error?.message || "No se pudo contactar el servidor de pCloud.";
               }
-              lastStatus = response.status;
-              lastError = "pCloud host " + host + " devolvió HTTP " + response.status + ".";
-              try { await response.body?.cancel(); } catch (_) {}
-              throw new Error(lastError);
-            });
-            try {
-              const winner = await Promise.any(attempts);
-              upstream = winner.response;
-              controllers.forEach(controller => {
-                if (controller !== winner.controller) controller.abort();
-              });
-              break;
-            } catch (error) {
-              if (error?.errors?.length) lastError = error.errors[error.errors.length - 1]?.message || lastError;
             }
+            if (upstream) break;
           }
           if (upstream) break;
         }
