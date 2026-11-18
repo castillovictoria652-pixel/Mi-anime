@@ -106,7 +106,22 @@ export default {
               })());
             }
             try {
-              const winner = await Promise.any(attempts);
+              // Resolver con el primer host válido sin depender de Promise.any.
+              const winner = await new Promise((resolve, reject) => {
+                let remaining = attempts.length;
+                let settled = false;
+                for (const attempt of attempts) {
+                  attempt.then(value => {
+                    if (settled) return;
+                    settled = true;
+                    resolve(value);
+                  }, error => {
+                    lastError = error?.message || "No se pudo contactar el servidor de pCloud.";
+                    remaining -= 1;
+                    if (remaining === 0 && !settled) reject(error);
+                  });
+                }
+              });
               upstream = winner.response;
               for (const controller of controllers) {
                 if (controller !== winner.controller) controller.abort();
