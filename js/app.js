@@ -320,7 +320,14 @@ window.addEventListener('popstate',()=>{
 document.querySelectorAll('[data-close="playerModal"]').forEach(button=>{
  button.addEventListener('click',event=>{
   event.preventDefault();
-  dismissPlayerModal();
+  // La X detiene el medio y fuerza una carga limpia del catálogo.
+  // Esto evita dejar overlays, listeners o estado de historial bloqueando la interfaz.
+  try{
+   closeAllPlayer();
+   syncNativeImmersive(false);
+   syncNativeOrientation('auto');
+  }catch(error){console.warn('Error al cerrar el reproductor antes de recargar:',error);}
+  window.location.replace('/');
  });
 });
 function closeAllPlayer(){document.body.classList.remove('player-route');modal('playerModal',false);flushActiveProgress();if(state.playerRetryTimer){clearTimeout(state.playerRetryTimer);state.playerRetryTimer=null;}state.currentSourceUrl='';state.playerRetryCount=0;syncNativePlayback(false);syncNativeOrientation('auto');try{if(screen.orientation?.unlock)screen.orientation.unlock();}catch(e){}if(document.fullscreenElement&&$('playerShell')?.contains(document.fullscreenElement))document.exitFullscreen?.().catch(()=>{});if(state.plyrSettingsObserver){state.plyrSettingsObserver.disconnect();state.plyrSettingsObserver=null;}if(state.videojs){try{state.videojs.pause();state.videojs.reset();}catch(e){console.warn('No se pudo reiniciar Video.js',e);}}$('playerStage')?.classList.remove('pcloud-native-player');$('playerModal')?.classList.remove('fake-player-fullscreen');document.body.classList.remove('fake-player-open');if(state.hls){state.hls.destroy();state.hls=null;}const video=$('player');if(video){video.pause();video.querySelectorAll('track').forEach(track=>track.remove());video.removeAttribute('src');video.load();}const oldFrame=$('drivePlayer');if(oldFrame){const freshFrame=oldFrame.cloneNode(false);freshFrame.removeAttribute('src');freshFrame.classList.add('hidden');oldFrame.replaceWith(freshFrame);}if(state.videojs)state.videojs.el()?.classList.add('hidden');else video?.classList.add('hidden');}
