@@ -653,7 +653,7 @@ function shiftSubtitleTiming(source,offsetMs=500){
   const safe=Math.max(0,ms),h=Math.floor(safe/3600000),m=Math.floor(safe%3600000/60000),s=Math.floor(safe%60000/1000),v=Math.floor(safe%1000);
   return String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+':'+String(s).padStart(2,'0')+'.'+String(v).padStart(3,'0');
  };
- return source.replace(/(^|\\n)((?:\\d{2,}:)?\\d{2}:\\d{2}[.,]\\d{3})([ \\t]+-->[ \\t]+)((?:\\d{2,}:)?\\d{2}:\\d{2}[.,]\\d{3})/g,(match,prefix,start,arrow,end)=>{
+ return source.replace(/(^|\n)((?:\d{2,}:)?\d{2}:\d{2}[.,]\d{3})([ \t]+-->[ \t]+)((?:\d{2,}:)?\d{2}:\d{2}[.,]\d{3})/g,(match,prefix,start,arrow,end)=>{
   const parse=value=>{const parts=value.replace(',','.').split(/[:.]/);return parts.length===4?toMs(parts[0],parts[1],parts[2],parts[3]):toMs(0,parts[0],parts[1],parts[2]);};
   return prefix+stamp(parse(start)-offsetMs)+arrow+stamp(parse(end)-offsetMs);
  });
