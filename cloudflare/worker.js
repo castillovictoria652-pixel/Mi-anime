@@ -197,7 +197,7 @@ export default {
           const direct = await fetch(payload.downloadlink, { headers: { "Referer": "https://my.pcloud.com/" } });
           if (!direct.ok) return json({ error: "pCloud devolvió HTTP " + direct.status + " al descargar el subtítulo." }, 502);
           const body = await direct.text();
-          if (body.length > 5 * 1024 * 1024) return json({ error: "El subtítulo supera el límite de 5 MB." }, 413);
+          if (body.length > 8 * 1024 * 1024) return json({ error: "El subtítulo supera el límite de 8 MB." }, 413);
           return new Response(body, { headers: { "Content-Type": "text/plain; charset=utf-8", "Access-Control-Allow-Origin": APP_ORIGIN, "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "Vary": "Origin" } });
         }
         if (payload.path && Array.isArray(payload.hosts)) {
@@ -207,7 +207,7 @@ export default {
             const upstream = await fetch("https://" + hostname + payload.path, { headers: { "Referer": "https://my.pcloud.com/", "Accept": "text/vtt,text/plain,*/*" }, redirect: "follow" });
             if (!upstream.ok) continue;
             const body = await upstream.text(), type = (upstream.headers.get("Content-Type") || "").toLowerCase();
-            if (body.length > 5 * 1024 * 1024) return json({ error: "El subtítulo supera el límite de 5 MB." }, 413);
+            if (body.length > 8 * 1024 * 1024) return json({ error: "El subtítulo supera el límite de 8 MB." }, 413);
             if (type.includes("text/html") || type.includes("application/json") || !body.trim()) continue;
             return new Response(body, { headers: { "Content-Type": "text/plain; charset=utf-8", "Access-Control-Allow-Origin": APP_ORIGIN, "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "Vary": "Origin" } });
           }
