@@ -14,6 +14,8 @@ const $=id=>document.getElementById(id);
 const androidNative=window.MiAnimeAndroid||null;
 const androidPlatform=readNativePlatform(androidNative);
 window.MiAnimePlatform=Object.freeze({platform:androidPlatform.platform||'web',native:!!androidPlatform.native,bridgeVersion:androidPlatform.bridgeVersion||null,sdkInt:androidPlatform.sdkInt||null,webViewVersion:androidPlatform.webViewVersion||null,capabilities:Object.freeze(androidPlatform.capabilities||{})});
+// La presentación inmersiva solicitada se aplica solo al navegador web; la APK conserva su interfaz actual.
+document.documentElement.classList.toggle('mianime-web',!window.MiAnimePlatform.native);
 // La consola diagnóstica completa se inicializa después del estado principal.
 function registerMiAnimeServiceWorker(){if(!('serviceWorker'in navigator)||location.protocol!=='https:')return;navigator.serviceWorker.register('/sw.js',{scope:'/'}).then(reg=>{if(reg.waiting)window.dispatchEvent(new CustomEvent('mianime:update-ready'));reg.addEventListener('updatefound',()=>{const worker=reg.installing;if(!worker)return;worker.addEventListener('statechange',()=>{if(worker.state==='installed'&&navigator.serviceWorker.controller)window.dispatchEvent(new CustomEvent('mianime:update-ready'));});});}).catch(error=>console.info('Service worker no disponible:',error));}
 if(document.readyState==='complete')registerMiAnimeServiceWorker();else window.addEventListener('load',registerMiAnimeServiceWorker,{once:true});
