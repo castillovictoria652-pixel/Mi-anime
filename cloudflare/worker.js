@@ -193,24 +193,36 @@ export default {
         const apiResponse = await fetch(apiUrl.toString(), { headers: { "Referer": "https://my.pcloud.com/" } });
         const payload = await apiResponse.json();
         if (!apiResponse.ok || payload.result !== 0) return json({ error: payload.error || "pCloud no pudo abrir el subtítulo." }, 502);
+        const subtitleHeaders = {
+          "Referer": "https://my.pcloud.com/",
+          "Accept": "text/plain,text/*,application/octet-stream,*/*",
+          // pCloud requires the short-lived dwltag cookie returned by getpublinkdownload.
+          ...(payload.dwltag ? { "Cookie": "dwltag=" + payload.dwltag } : {})
+        };
         if (payload.downloadlink) {
-          const direct = await fetch(payload.downloadlink, { headers: { "Referer": "https://my.pcloud.com/" } });
+          const direct = await fetch(payload.downloadlink, { headers: subtitleHeaders, redirect: "follow" });
           if (!direct.ok) return json({ error: "pCloud devolvió HTTP " + direct.status + " al descargar el subtítulo." }, 502);
           const body = await direct.text();
-          if (body.length > 8 * 1024 * 1024) return json({ error: "El subtítulo supera el límite de 8 MB." }, 413);
+          if (new TextEncoder().encode(body).byteLength > 8 * 1024 * 1024) return json({ error: "El subtítulo supera el límite de 8 MB." }, 413);
+          if (!body.trim() || /^\\s*(?:<!doctype html|<html|\\{\\s*"result")/i.test(body)) return json({ error: "pCloud no entregó el contenido del archivo." }, 502);
           return new Response(body, { headers: { "Content-Type": "text/plain; charset=utf-8", "Access-Control-Allow-Origin": APP_ORIGIN, "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "Vary": "Origin" } });
         }
         if (payload.path && Array.isArray(payload.hosts)) {
+          let lastHostStatus = 0;
           for (const host of payload.hosts) {
-            const hostname = String(host || "").trim().replace(/^https?:\/\//i, "").replace(/\/+$/, "");
+            const hostname = String(host || "").trim().replace(/^https?:\\/\\//i, "").replace(/\\/+$/, "");
             if (!hostname || !String(payload.path).startsWith("/")) continue;
-            const upstream = await fetch("https://" + hostname + payload.path, { headers: { "Referer": "https://my.pcloud.com/", "Accept": "text/vtt,text/plain,*/*" }, redirect: "follow" });
-            if (!upstream.ok) continue;
-            const body = await upstream.text(), type = (upstream.headers.get("Content-Type") || "").toLowerCase();
-            if (body.length > 8 * 1024 * 1024) return json({ error: "El subtítulo supera el límite de 8 MB." }, 413);
-            if (type.includes("text/html") || type.includes("application/json") || !body.trim()) continue;
-            return new Response(body, { headers: { "Content-Type": "text/plain; charset=utf-8", "Access-Control-Allow-Origin": APP_ORIGIN, "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "Vary": "Origin" } });
+            try {
+              const upstream = await fetch("https://" + hostname + payload.path, { headers: subtitleHeaders, redirect: "follow" });
+              lastHostStatus = upstream.status;
+              if (!upstream.ok) { try { await upstream.body?.cancel(); } catch (_) {} continue; }
+              const body = await upstream.text(), type = (upstream.headers.get("Content-Type") || "").toLowerCase();
+              if (new TextEncoder().encode(body).byteLength > 8 * 1024 * 1024) return json({ error: "El subtítulo supera el límite de 8 MB." }, 413);
+              if (type.includes("text/html") || type.includes("application/json") || !body.trim()) continue;
+              return new Response(body, { headers: { "Content-Type": "text/plain; charset=utf-8", "Access-Control-Allow-Origin": APP_ORIGIN, "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "Vary": "Origin" } });
+            } catch (_) { continue; }
           }
+          return json({ error: "Los servidores de descarga de pCloud rechazaron el archivo.", upstream_status: lastHostStatus || null }, 502);
         }
         return json({ error: "pCloud no entregó el archivo .srt o .vtt. Comprueba que sea público." }, 502);
       } catch (error) {
