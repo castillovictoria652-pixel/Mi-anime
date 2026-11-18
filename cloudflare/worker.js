@@ -204,13 +204,13 @@ export default {
           if (!direct.ok) return json({ error: "pCloud devolvió HTTP " + direct.status + " al descargar el subtítulo." }, 502);
           const body = await direct.text();
           if (new TextEncoder().encode(body).byteLength > 8 * 1024 * 1024) return json({ error: "El subtítulo supera el límite de 8 MB." }, 413);
-          if (!body.trim() || /^\\s*(?:<!doctype html|<html|\\{\\s*"result")/i.test(body)) return json({ error: "pCloud no entregó el contenido del archivo." }, 502);
+          if (!body.trim() || /^\s*(?:<!doctype html|<html|\{\s*"result")/i.test(body)) return json({ error: "pCloud no entregó el contenido del archivo." }, 502);
           return new Response(body, { headers: { "Content-Type": "text/plain; charset=utf-8", "Access-Control-Allow-Origin": APP_ORIGIN, "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "Vary": "Origin" } });
         }
         if (payload.path && Array.isArray(payload.hosts)) {
           let lastHostStatus = 0;
           for (const host of payload.hosts) {
-            const hostname = String(host || "").trim().replace(/^https?:\\/\\//i, "").replace(/\\/+$/, "");
+            const hostname = String(host || "").trim().replace(/^https?:\/\//i, "").replace(/\/+$/, "");
             if (!hostname || !String(payload.path).startsWith("/")) continue;
             try {
               const upstream = await fetch("https://" + hostname + payload.path, { headers: subtitleHeaders, redirect: "follow" });
