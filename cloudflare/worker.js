@@ -76,30 +76,60 @@ export default {
           }
 
           for (const candidate of candidates) {
-            if (!candidate.path || !Array.isArray(candidate.hosts)) continue;
+            if (!candidate.path || !Array.isArray(candidate.hosts) || !candidate.hosts.length) continue;
+            // Mantener el contrato de hosts y lanzar las peticiones en paralelo:
+            // así no se suma la latencia de cada host lento o caído.
+            const controllers = [];
+            const attempts = [];
             for (const host of candidate.hosts) {
-              try {
+              attempts.push((async () => {
                 const hostname = String(host || "").trim().replace(/^https?:\/\//i, "").replace(/\/+$/, "");
                 const path = String(candidate.path || "");
-                if (!hostname || !path.startsWith("/")) continue;
+                if (!hostname || !path.startsWith("/")) throw new Error("Host o ruta pCloud no válidos.");
+                const controller = new AbortController();
+                controllers.push(controller);
                 const response = await fetch("https://" + hostname + path, {
                   method: request.method,
                   headers: upstreamHeaders,
-                  redirect: "follow"
+                  redirect: "follow",
+                  signal: controller.signal
                 });
                 const contentType = (response.headers.get("Content-Type") || "").toLowerCase();
                 const looksLikeErrorPage = contentType.startsWith("text/") || contentType.includes("application/json") || contentType.includes("application/xml") || contentType.includes("text/xml");
                 if ((response.status === 200 || response.status === 206) && !looksLikeErrorPage) {
-                  upstream = response;
-                  break;
+                  return { response, controller };
                 }
                 lastStatus = response.status;
                 lastError = "pCloud host " + host + " devolvió HTTP " + response.status + ".";
-              } catch (error) {
-                lastError = error?.message || "No se pudo contactar el servidor de pCloud.";
-              }
+                try { await response.body?.cancel(); } catch (_) {}
+                throw new Error(lastError);
+              })());
             }
-            if (upstream) break;
+            try {
+              // Resolver con el primer host válido sin depender de Promise.any.
+              const winner = await new Promise((resolve, reject) => {
+                let remaining = attempts.length;
+                let settled = false;
+                for (const attempt of attempts) {
+                  attempt.then(value => {
+                    if (settled) return;
+                    settled = true;
+                    resolve(value);
+                  }, error => {
+                    lastError = error?.message || "No se pudo contactar el servidor de pCloud.";
+                    remaining -= 1;
+                    if (remaining === 0 && !settled) reject(error);
+                  });
+                }
+              });
+              upstream = winner.response;
+              for (const controller of controllers) {
+                if (controller !== winner.controller) controller.abort();
+              }
+              break;
+            } catch (_) {
+              // Si todos los hosts de esta variante fallan, probar la siguiente variante.
+            }
           }
           if (upstream) break;
         }
