@@ -241,14 +241,21 @@ function openPlayerModal(){
 function dismissPlayerModal({fromPopState=false}={}){
  const playerPage=$('playerModal');
  if(!playerPage||!playerPage.classList.contains('open'))return;
- if(!fromPopState){
-  if(history.state?.miAnimePlayer&&!history.state?.miAnimeDirectEntry){history.back();return;}
-  location.assign('/');
-  return;
- }
- modal('playerModal',false);
- document.body.classList.remove('player-route');
+ // En Android WebView no navegar con history.back()/location.assign() al cerrar:
+ // puede dejar una capa de la ruta del reproductor interceptando los toques del catálogo.
  try{closeAllPlayer();}catch(error){console.error('Error al detener el reproductor:',error);}
+ modal('playerModal',false);
+ document.body.classList.remove('player-route','fake-player-open');
+ playerPage.classList.remove('fake-player-fullscreen');
+ syncNativeImmersive(false);
+ syncNativeOrientation('auto');
+ if(isWatchRoute()){
+  try{history.replaceState({...history.state,miAnimePlayer:false,miAnimeDirectEntry:false},'', '/');}
+  catch(error){console.warn('No se pudo limpiar la ruta del reproductor:',error);}
+ }
+ diagnostics.record('player.closed',{platform:window.MiAnimePlatform?.platform||'web',fromPopState:!!fromPopState});
+ // Asegurar que la vista del catálogo vuelve a recibir los eventos táctiles.
+ $('appView')?.style.removeProperty('pointer-events');
 }
 window.addEventListener('popstate',()=>{
  if(isWatchRoute()){
