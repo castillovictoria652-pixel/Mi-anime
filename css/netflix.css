@@ -436,3 +436,70 @@ footer{background:#141414;color:#777}
     object-fit: contain;
   }
 }
+
+
+/* Landscape: the actual Video.js player and video surface must fill the whole viewport. */
+@media (max-width: 1024px) and (orientation: landscape) {
+  html.mianime-web #playerModal,
+  html.mianime-web #playerModal.open {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100vw !important;
+    height: 100vh !important;
+    height: 100dvh !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+  }
+  html.mianime-web #playerModal .player-shell,
+  html.mianime-web #playerModal .player-stage {
+    position: absolute !important;
+    inset: 0 !important;
+    width: 100vw !important;
+    height: 100vh !important;
+    height: 100dvh !important;
+    min-width: 100vw !important;
+    min-height: 100vh !important;
+    min-height: 100dvh !important;
+    max-width: none !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    aspect-ratio: auto !important;
+    overflow: hidden !important;
+    background: #000 !important;
+  }
+  html.mianime-web #playerModal .player-stage .video-js {
+    position: absolute !important;
+    inset: 0 !important;
+    width: 100vw !important;
+    height: 100vh !important;
+    height: 100dvh !important;
+    max-width: none !important;
+    max-height: none !important;
+    padding-top: 0 !important;
+    aspect-ratio: auto !important;
+    overflow: hidden !important;
+  }
+  html.mianime-web #playerModal .player-stage video.vjs-tech {
+    position: absolute !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    max-width: none !important;
+    max-height: none !important;
+    object-fit: cover !important;
+    object-position: center center !important;
+  }
+  html.mianime-web #playerModal .player-stage iframe {
+    position: absolute !important;
+    inset: 0 !important;
+    width: 100vw !important;
+    height: 100vh !important;
+    height: 100dvh !important;
+    max-width: none !important;
+    max-height: none !important;
+    border: 0 !important;
+  }
+}
