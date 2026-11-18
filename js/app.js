@@ -623,9 +623,33 @@ function clearExternalSubtitle(){
  if(button._subtitleBlobUrl)URL.revokeObjectURL(button._subtitleBlobUrl);
  button._subtitleTextTrack=null;button._subtitleBlobUrl='';button.dataset.subtitleUrl='';button.dataset.subtitleEnabled='false';button.textContent='CC';button.title='Activar subtítulos';
 }
+function convertAssSubtitleToVtt(source){
+ const lines=source.replace(/^\uFEFF/,'').split(/\r?\n/);
+ let format=[],cues=[];
+ const timeToVtt=value=>{
+  const m=String(value||'').trim().match(/^(\d+):(\d{2}):(\d{2})[.](\d{2,3})$/);
+  if(!m)return '';
+  const ms=m[4].length===2?Number(m[4])*10:Number(m[4]);
+  return String(m[1]).padStart(2,'0')+':'+m[2]+':'+m[3]+'.'+String(ms).padStart(3,'0');
+ };
+ for(const line of lines){
+  if(/^\s*Format\s*:/i.test(line)){format=line.slice(line.indexOf(':')+1).split(',').map(x=>x.trim().toLowerCase());continue;}
+  if(!/^\s*Dialogue\s*:/i.test(line)||!format.length)continue;
+  let rest=line.slice(line.indexOf(':')+1);const fields=[];
+  for(let i=0;i<format.length-1;i++){const comma=rest.indexOf(',');if(comma<0)break;fields.push(rest.slice(0,comma));rest=rest.slice(comma+1);}
+  fields.push(rest);if(fields.length!==format.length)continue;
+  const row=Object.fromEntries(format.map((key,i)=>[key,fields[i]]));
+  const start=timeToVtt(row.start),end=timeToVtt(row.end);if(!start||!end)continue;
+  let text=String(row.text||'').replace(/\{[^}]*\}/g,'').replace(/\\[Nn]/g,'\n').replace(/\\h/g,' ');
+  text=text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').trim();
+  if(text)cues.push(start+' --> '+end+'\n'+text);
+ }
+ if(!cues.length)throw new Error('El archivo ASS no contiene diálogos compatibles.');
+ return 'WEBVTT\n\n'+cues.join('\n\n')+'\n';
+}
 async function addSubtitleFromLink(linkValue,language='es'){
  const p=state.videojs;if(!p||$('drivePlayer')?.classList.contains('hidden')===false){alert('Los subtítulos están disponibles para vídeos directos y pCloud.');return;}
- const link=linkValue||prompt('Pega el enlace público de pCloud del subtítulo (.srt o .vtt):');if(!link)return;
+ const link=linkValue||prompt('Pega el enlace público de pCloud del subtítulo (.srt, .vtt o .ass):');if(!link)return;
  let url;try{url=new URL(String(link).trim());if(!['http:','https:'].includes(url.protocol))throw new Error('Protocolo no permitido');}catch(error){alert('El enlace no es válido. Usa un enlace público de pCloud.');return;}
  const button=$('subtitleLinkButton');button.disabled=true;button.textContent='…';
  try{
@@ -634,13 +658,14 @@ async function addSubtitleFromLink(linkValue,language='es'){
   const response=await fetch(requestUrl.href,{mode:'cors',credentials:'omit'});if(!response.ok){const detail=await response.text().catch(()=> '');throw new Error(detail||'El servidor respondió '+response.status);}
   let text=await response.text();if(!text.trim()||text.length>8*1024*1024)throw new Error('El archivo está vacío o supera 8 MB.');
   text=text.replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n');
-  if(!/^WEBVTT(?:\s|$)/i.test(text.trimStart())){if(!/-->/.test(text))throw new Error('El archivo no parece ser VTT ni SRT.');text='WEBVTT\n\n'+text.replace(/(\d{2}:\d{2}:\d{2}),(\d{3})/g,'$1.$2');}
+  if(/^\s*\[Script Info\]/i.test(text)||/^\s*\[Events\]/im.test(text)){text=convertAssSubtitleToVtt(text);}
+  else if(!/^WEBVTT(?:\s|$)/i.test(text.trimStart())){if(!/-->/.test(text))throw new Error('El archivo no parece ser VTT, SRT o ASS.');text='WEBVTT\n\n'+text.replace(/(\d{2}:\d{2}:\d{2}),(\d{3})/g,'$1.$2');}
   clearExternalSubtitle();const blobUrl=URL.createObjectURL(new Blob([text],{type:'text/vtt;charset=utf-8'}));
   const remote=p.addRemoteTextTrack({kind:'subtitles',src:blobUrl,srclang:language||'es',label:'Subtítulos',default:true},false);
   const track=remote?.track||remote;button._subtitleTextTrack=track;button._subtitleBlobUrl=blobUrl;button.dataset.subtitleUrl=url.href;button.dataset.subtitleEnabled='true';
   if(track)track.mode='showing';if(remote?.addEventListener)remote.addEventListener('load',()=>{if(track)track.mode='showing';},{once:true});
-  button.textContent='CC ✓';button.title='Desactivar subtítulos';diagnostics.record('player.subtitle-link-added',{provider:share.code?'pcloud':'external',format:/^WEBVTT/i.test(text.trimStart())?'vtt':'srt'});
- }catch(error){button.textContent='CC';alert('No se pudo cargar el subtítulo. Verifica que el archivo de pCloud sea público y que corresponda a .srt o .vtt. Detalle: '+error.message);}
+  button.textContent='CC ✓';button.title='Desactivar subtítulos';diagnostics.record('player.subtitle-link-added',{provider:share.code?'pcloud':'external',format:/^WEBVTT/i.test(text.trimStart())?'vtt':'srt-or-ass'});
+ }catch(error){button.textContent='CC';alert('No se pudo cargar el subtítulo. Verifica que el archivo de pCloud sea público y que corresponda a .srt, .vtt o .ass. Detalle: '+error.message);}
  finally{button.disabled=false;updateSubtitleLinkButton();}
 }
 async function loadEpisodeSubtitle(ep){if(ep?.subtitle_url)await addSubtitleFromLink(ep.subtitle_url,ep.subtitle_language||'es');}
