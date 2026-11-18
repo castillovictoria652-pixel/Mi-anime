@@ -332,3 +332,107 @@ footer{background:#141414;color:#777}
 .anime-card .card-poster img{background:#202020}
 .home-shelf .shelf-head h2{letter-spacing:-.25px}
 @media(max-width:650px){.genre-chips{gap:6px;padding-bottom:12px}.genre-chip{padding:7px 11px;font-size:10px}.catalog-count{margin-bottom:12px}.catalog-head .filters{width:100%}}
+
+
+/* Reproductor inmersivo para navegador móvil/tablet; no altera la APK. */
+@media (max-width: 1024px) {
+  html.mianime-web body.player-route #playerModal,
+  html.mianime-web #playerModal.player-modal {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
+    padding: 0;
+    margin: 0;
+    overflow: hidden;
+    background: #000;
+    z-index: 9999;
+  }
+  html.mianime-web #playerModal .player-shell {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border-radius: 0;
+    display: flex;
+    flex-direction: column;
+    background: #000;
+  }
+  html.mianime-web #playerModal .player-top {
+    position: absolute;
+    top: max(6px, env(safe-area-inset-top));
+    right: max(8px, env(safe-area-inset-right));
+    z-index: 30;
+    min-height: 0;
+    padding: 0;
+    background: transparent;
+    pointer-events: none;
+  }
+  html.mianime-web #playerModal .player-top b { display: none; }
+  html.mianime-web #playerModal .player-top .modal-x {
+    pointer-events: auto;
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(0,0,0,.55);
+    color: #fff;
+    font-size: 28px;
+    line-height: 1;
+  }
+  html.mianime-web #playerModal .player-stage {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    max-height: none;
+    flex: none;
+    aspect-ratio: auto;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    background: #000;
+  }
+  html.mianime-web #playerModal .player-stage video,
+  html.mianime-web #playerModal .player-stage iframe,
+  html.mianime-web #playerModal .player-stage .video-js,
+  html.mianime-web #playerModal .player-stage .vjs-tech {
+    width: 100% !important;
+    height: 100% !important;
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+  }
+  html.mianime-web #playerModal .player-tools,
+  html.mianime-web #playerModal #playerNotice {
+    display: none !important;
+  }
+}
+@media (max-width: 1024px) and (orientation: landscape) {
+  html.mianime-web #playerModal .player-shell,
+  html.mianime-web #playerModal .player-stage {
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+  }
+  html.mianime-web #playerModal .player-stage video,
+  html.mianime-web #playerModal .player-stage iframe,
+  html.mianime-web #playerModal .player-stage .video-js,
+  html.mianime-web #playerModal .player-stage .vjs-tech {
+    width: 100vw !important;
+    height: 100vh !important;
+    height: 100dvh !important;
+    object-fit: contain;
+  }
+}
