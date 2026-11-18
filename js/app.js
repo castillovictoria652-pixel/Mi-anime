@@ -671,7 +671,10 @@ async function addSubtitleFromLink(linkValue,language='es'){
   text=text.replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n');
   if(/^\s*\[Script Info\]/i.test(text)||/^\s*\[Events\]/im.test(text)){text=convertAssSubtitleToVtt(text);}
   else if(!/^WEBVTT(?:\s|$)/i.test(text.trimStart())){if(!/-->/.test(text))throw new Error('El archivo no parece ser VTT, SRT o ASS.');text='WEBVTT\n\n'+text.replace(/(\d{2}:\d{2}:\d{2}),(\d{3})/g,'$1.$2');}
-  // Adelantar todos los subtítulos 500 ms para sincronizarlos con el audio.\n  text=shiftSubtitleTiming(text,500);\n  clearExternalSubtitle();const blobUrl=URL.createObjectURL(new Blob([text],{type:'text/vtt;charset=utf-8'}));
+  // Adelantar todos los subtítulos 500 ms para sincronizarlos con el audio.
+  text=shiftSubtitleTiming(text,500);
+  clearExternalSubtitle();
+  const blobUrl=URL.createObjectURL(new Blob([text],{type:'text/vtt;charset=utf-8'}));
   const remote=p.addRemoteTextTrack({kind:'subtitles',src:blobUrl,srclang:language||'es',label:'Subtítulos',default:true},false);
   const track=remote?.track||remote;button._subtitleTextTrack=track;button._subtitleBlobUrl=blobUrl;button.dataset.subtitleUrl=url.href;button.dataset.subtitleEnabled='true';
   if(track)track.mode='showing';if(remote?.addEventListener)remote.addEventListener('load',()=>{if(track)track.mode='showing';},{once:true});
