@@ -663,6 +663,7 @@ async function addSubtitleFromLink(linkValue,language='es'){
  const link=linkValue||prompt('Pega el enlace público de pCloud del subtítulo (.srt, .vtt o .ass):');if(!link)return;
  let url;try{url=new URL(String(link).trim());if(!['http:','https:'].includes(url.protocol))throw new Error('Protocolo no permitido');}catch(error){alert('El enlace no es válido. Usa un enlace público de pCloud.');return;}
  const button=$('subtitleLinkButton');button.disabled=true;button.textContent='…';
+ let blobUrl=null;
  try{
   const share=parsePcloudShare(url.href);let requestUrl;
   if(share.code){requestUrl=new URL('/api/pcloud-subtitle',location.origin);requestUrl.searchParams.set('code',share.code);if(share.fileid)requestUrl.searchParams.set('fileid',share.fileid);}else requestUrl=url;
@@ -674,7 +675,7 @@ async function addSubtitleFromLink(linkValue,language='es'){
   // Adelantar todos los subtítulos 500 ms para sincronizarlos con el audio.
   text=shiftSubtitleTiming(text,500);
   clearExternalSubtitle();
-  const blobUrl=URL.createObjectURL(new Blob([text],{type:'text/vtt;charset=utf-8'}));
+  blobUrl=URL.createObjectURL(new Blob([text],{type:'text/vtt;charset=utf-8'}));
   const remote=p.addRemoteTextTrack({kind:'subtitles',src:blobUrl,srclang:language||'es',label:'Subtítulos',default:true},false);
   const track=remote?.track||remote;button._subtitleTextTrack=track;button._subtitleBlobUrl=blobUrl;button.dataset.subtitleUrl=url.href;button.dataset.subtitleEnabled='true';
   if(track)track.mode='showing';if(remote?.addEventListener)remote.addEventListener('load',()=>{if(track)track.mode='showing';},{once:true});
