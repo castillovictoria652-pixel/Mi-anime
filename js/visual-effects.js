@@ -1,4 +1,4 @@
-/* Mi Anime Cinematic Effects Engine 2.0
+/* Mi Anime Cinematic Effects Engine 3.0
  * Vanilla JavaScript: no framework, no remote dependency, WebView-safe.
  */
 (() => {
@@ -17,7 +17,7 @@
     /^(slow-2g|2g)$/i.test(connection?.effectiveType || '') ||
     connection?.saveData === true;
   if (lowPower) body.classList.add('ma-low-power');
-  root.dataset.visualEngine = 'cinematic-2.0';
+  root.dataset.visualEngine = 'cinematic-3.0';
 
   const hashHue = value => {
     let hash = 2166136261;
@@ -108,8 +108,24 @@
   else refresh();
 
   window.MiAnimeVisualEffects = Object.freeze({
-    version: '2.0.0',
+    version: '3.0.0',
     lowPower,
     refresh
   });
+})();
+
+/* Grand Update 3.0 — ambient pointer glow and adaptive page-depth signals. */
+(() => {
+  const root=document.documentElement;
+  const fine=window.matchMedia?.('(hover:hover) and (pointer:fine)').matches;
+  if(!fine || document.body.classList.contains('ma-low-power')) return;
+  let raf=0;
+  document.addEventListener('pointermove',e=>{
+    if(raf)return;
+    raf=requestAnimationFrame(()=>{
+      raf=0;
+      root.style.setProperty('--ma-pointer-global-x',(e.clientX/window.innerWidth*100)+'%');
+      root.style.setProperty('--ma-pointer-global-y',(e.clientY/window.innerHeight*100)+'%');
+    });
+  },{passive:true});
 })();

@@ -45,3 +45,58 @@ img{backface-visibility:hidden}
  #hero>.ma-hero-ambient{transition:none}
  .anime-card.ma-reveal{animation:none}
 }
+
+/* ═════════ MI ANIME GRAND UPDATE 3.0 ═════════
+   Cinematic UI, adaptive glass, depth, micro-interactions and mobile polish.
+*/
+:root{
+ --ma-v3-glow:rgba(139,112,255,.34);
+ --ma-v3-cyan:rgba(82,216,231,.22);
+ --ma-v3-radius:18px;
+}
+body{overflow-x:hidden}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-5;background:
+ radial-gradient(700px 420px at 8% 8%,rgba(139,112,255,.07),transparent 70%),
+ radial-gradient(600px 420px at 92% 35%,rgba(82,216,231,.05),transparent 70%);}
+.topbar{box-shadow:0 12px 45px rgba(0,0,0,.16)}
+.topbar:after{content:"";position:absolute;left:4%;right:4%;bottom:-1px;height:1px;background:linear-gradient(90deg,transparent,var(--ma-v3-glow),var(--ma-v3-cyan),transparent);opacity:.65}
+.hero{isolation:isolate}
+.hero-inner{animation:ma-v3-enter .7s cubic-bezier(.2,.75,.2,1) both}
+.hero .eyebrow{display:inline-flex;align-items:center;gap:9px}
+.hero .eyebrow:before{content:"";width:22px;height:2px;border-radius:2px;background:linear-gradient(90deg,var(--ma-accent),var(--ma-accent-2));box-shadow:0 0 14px var(--ma-v3-glow)}
+.hero-actions .primary{box-shadow:0 10px 36px rgba(139,112,255,.28),inset 0 1px rgba(255,255,255,.18)}
+.anime-card{will-change:transform}
+.anime-card .card-poster{box-shadow:0 12px 32px rgba(0,0,0,.28);transition:box-shadow .28s ease,transform .28s ease}
+.anime-card:hover .card-poster{box-shadow:0 18px 44px rgba(0,0,0,.42),0 0 0 1px rgba(180,170,255,.14)}
+.anime-card .card-poster:after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 25%,rgba(255,255,255,.12) 47%,transparent 63%);transform:translateX(-130%);transition:transform .6s ease;pointer-events:none;z-index:2}
+.anime-card:hover .card-poster:after{transform:translateX(130%)}
+.card-meta{position:relative}
+.card-meta b{transition:color .2s ease}
+.anime-card:hover .card-meta b{color:#fff}
+.poster-row,.netflix-row{scrollbar-width:thin;scrollbar-color:rgba(139,112,255,.45) transparent}
+.poster-row::-webkit-scrollbar,.netflix-row::-webkit-scrollbar{height:5px}
+.poster-row::-webkit-scrollbar-thumb,.netflix-row::-webkit-scrollbar-thumb{background:rgba(139,112,255,.42);border-radius:99px}
+.catalog-head h2,.shelf h2{position:relative}
+.catalog-head h2:after,.shelf h2:after{content:"";display:inline-block;width:5px;height:5px;margin:0 0 4px 8px;border-radius:50%;background:var(--ma-accent-2);box-shadow:0 0 12px var(--ma-v3-cyan)}
+.modal-panel{box-shadow:0 28px 100px rgba(0,0,0,.52)}
+.detail-hero{box-shadow:inset 0 -1px rgba(255,255,255,.06)}
+.episode-row{transition:transform .2s ease,background .2s ease,border-color .2s ease,box-shadow .2s ease}
+.episode-row:hover{transform:translateX(4px);box-shadow:0 12px 28px rgba(0,0,0,.18)}
+.player-shell{box-shadow:0 30px 120px rgba(0,0,0,.72)}
+.player-top{backdrop-filter:blur(18px)}
+.player-tools{backdrop-filter:blur(18px)}
+.player-tools button:hover{box-shadow:0 6px 20px rgba(0,0,0,.2)}
+@keyframes ma-v3-enter{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@media(max-width:700px){
+ body:before{opacity:.7}
+ .topbar:after{left:13px;right:13px}
+ .anime-card:hover{transform:none}
+ .anime-card .card-poster:after{display:none}
+ .anime-card:active{transform:scale(.985)}
+ .episode-row:hover{transform:none}
+ .hero-inner{animation-duration:.45s}
+}
+@media(prefers-reduced-motion:reduce){
+ .hero-inner{animation:none}
+ .anime-card .card-poster:after{display:none}
+}
