@@ -647,6 +647,17 @@ function convertAssSubtitleToVtt(source){
  if(!cues.length)throw new Error('El archivo ASS no contiene diálogos compatibles.');
  return 'WEBVTT\n\n'+cues.join('\n\n')+'\n';
 }
+function shiftSubtitleTiming(source,offsetMs=500){
+ const toMs=(hours,minutes,seconds,millis)=>((Number(hours)||0)*3600+(Number(minutes)||0)*60+(Number(seconds)||0))*1000+(Number(millis)||0);
+ const stamp=ms=>{
+  const safe=Math.max(0,ms),h=Math.floor(safe/3600000),m=Math.floor(safe%3600000/60000),s=Math.floor(safe%60000/1000),v=Math.floor(safe%1000);
+  return String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+':'+String(s).padStart(2,'0')+'.'+String(v).padStart(3,'0');
+ };
+ return source.replace(/(^|\\n)((?:\\d{2,}:)?\\d{2}:\\d{2}[.,]\\d{3})([ \\t]+-->[ \\t]+)((?:\\d{2,}:)?\\d{2}:\\d{2}[.,]\\d{3})/g,(match,prefix,start,arrow,end)=>{
+  const parse=value=>{const parts=value.replace(',','.').split(/[:.]/);return parts.length===4?toMs(parts[0],parts[1],parts[2],parts[3]):toMs(0,parts[0],parts[1],parts[2]);};
+  return prefix+stamp(parse(start)-offsetMs)+arrow+stamp(parse(end)-offsetMs);
+ });
+}
 async function addSubtitleFromLink(linkValue,language='es'){
  const p=state.videojs;if(!p||$('drivePlayer')?.classList.contains('hidden')===false){alert('Los subtítulos están disponibles para vídeos directos y pCloud.');return;}
  const link=linkValue||prompt('Pega el enlace público de pCloud del subtítulo (.srt, .vtt o .ass):');if(!link)return;
@@ -660,7 +671,7 @@ async function addSubtitleFromLink(linkValue,language='es'){
   text=text.replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n');
   if(/^\s*\[Script Info\]/i.test(text)||/^\s*\[Events\]/im.test(text)){text=convertAssSubtitleToVtt(text);}
   else if(!/^WEBVTT(?:\s|$)/i.test(text.trimStart())){if(!/-->/.test(text))throw new Error('El archivo no parece ser VTT, SRT o ASS.');text='WEBVTT\n\n'+text.replace(/(\d{2}:\d{2}:\d{2}),(\d{3})/g,'$1.$2');}
-  clearExternalSubtitle();const blobUrl=URL.createObjectURL(new Blob([text],{type:'text/vtt;charset=utf-8'}));
+  // Adelantar todos los subtítulos 500 ms para sincronizarlos con el audio.\n  text=shiftSubtitleTiming(text,500);\n  clearExternalSubtitle();const blobUrl=URL.createObjectURL(new Blob([text],{type:'text/vtt;charset=utf-8'}));
   const remote=p.addRemoteTextTrack({kind:'subtitles',src:blobUrl,srclang:language||'es',label:'Subtítulos',default:true},false);
   const track=remote?.track||remote;button._subtitleTextTrack=track;button._subtitleBlobUrl=blobUrl;button.dataset.subtitleUrl=url.href;button.dataset.subtitleEnabled='true';
   if(track)track.mode='showing';if(remote?.addEventListener)remote.addEventListener('load',()=>{if(track)track.mode='showing';},{once:true});
