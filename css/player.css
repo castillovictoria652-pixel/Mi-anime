@@ -453,3 +453,22 @@ body.player-route .player-page{display:flex}
 .player-stage .video-js .vjs-text-track-cue{
  pointer-events:none!important;
 }
+
+
+/* Botón flotante CC+: solo aparece con el reproductor a pantalla completa y controles activos. */
+.player-stage>.subtitle-link-button{
+ position:absolute!important;right:16px!important;bottom:64px!important;z-index:2147483647!important;
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;
+ min-width:48px!important;height:38px!important;padding:0 12px!important;
+ border:1px solid rgba(255,255,255,.72)!important;border-radius:8px!important;
+ background:rgba(12,12,12,.82)!important;color:#fff!important;font-size:13px!important;font-weight:800!important;
+ opacity:0!important;visibility:hidden!important;pointer-events:none!important;
+ transition:opacity .18s ease,visibility .18s ease!important;
+}
+.player-stage>.subtitle-link-button.visible{
+ opacity:1!important;visibility:visible!important;pointer-events:auto!important;
+}
+.player-stage>.subtitle-link-button:disabled{opacity:.7!important}
+@media(max-width:650px){
+ .player-stage>.subtitle-link-button{right:12px!important;bottom:58px!important;min-width:44px!important;height:36px!important}
+}
