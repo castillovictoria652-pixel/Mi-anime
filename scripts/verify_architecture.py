@@ -60,7 +60,7 @@ require("mi_anime_is_safe_media_url" in read("native/c/media_guard.c"), "C media
 require("choose_rendition" in read("native/cpp/quality_planner.cpp"), "C++ rendition planner is missing.")
 require("Go deployment contract check" in read("tools/go/contractcheck/main.go"), "Go deployment checker is missing.")
 require("C# release contract check" in read("tools/dotnet/MiAnime.ReleaseCheck/Program.cs"), "C# release checker is missing.")
-require("css/experience.css" in read("index.html") and "js/visual-effects.js" in read("index.html") and "mi-anime-shell-v41" in read("sw.js"), "Visual system, effects engine or cache version is not wired into the app.")
+require("css/experience.css" in read("index.html") and "js/visual-effects.js" in read("index.html") and "mi-anime-shell-v42" in read("sw.js"), "Visual system, effects engine or cache version is not wired into the app.")
 
 print("Mi Anime cross-language integration contracts: OK")
 print("JavaScript + TypeScript + Kotlin + Rust/WASM + SQL/Supabase + Python CI + HTML/CSS + Cloudflare")
