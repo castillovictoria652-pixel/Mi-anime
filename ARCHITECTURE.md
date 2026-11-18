@@ -31,6 +31,6 @@ La misma interfaz HTML/CSS/JavaScript se entrega en la web y dentro del APK Andr
 - Si Rust/WASM no carga, el catálogo y la reproducción normal continúan con JavaScript/HTML5.
 - C/C++/Go/C# se ejecutan en las comprobaciones automatizadas; no se afirma que sean runtimes desplegados en el navegador.
 - Se conserva el panel administrativo y el acceso de usuarios existentes.
-- No se reintroducen subtítulos ni controles de subtítulos.
+- Los episodios pueden guardar un enlace público de subtítulos externos (.srt o .vtt) alojados en pCloud; el reproductor los carga mediante el Worker y permite activarlos o desactivarlos. No se generan subtítulos automáticamente.
 - No se ejecutan SQL, borrados, cambios de esquema ni operaciones destructivas en Supabase.
 - Ningún secreto de Supabase, Cloudinary, Mux o Cloudflare debe quedar en código frontend.
