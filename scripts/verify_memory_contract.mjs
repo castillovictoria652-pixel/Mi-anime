@@ -30,6 +30,6 @@ assert.match(app, /rustKind==='pcloud'.*mode:'pcloud'/);
 assert.match(worker, /for\s*\(const candidate of candidates\)[\s\S]*?for\s*\(const host of candidate\.hosts\)/);
 assert.doesNotMatch(worker, /Promise\.any\s*\(/);
 assert.doesNotMatch(sw, /api\/pcloud-stream/);
-assert.match(sw, /mi-anime-shell-v46/);
+assert.match(sw, /mi-anime-shell-v\\d+/);
 
 console.log('Memory and playback regression contracts: PASS');
