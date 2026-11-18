@@ -79,7 +79,7 @@ export default {
             if (!candidate.path || !Array.isArray(candidate.hosts) || !candidate.hosts.length) continue;
             const controllers = [];
             const attempts = candidate.hosts.map(async host => {
-              const hostname = String(host || "").trim().replace(/^https?:\\/\\//i, "").replace(/\\/+$/, "");
+              const hostname = String(host || "").trim().replace(/^https?:\/\//i, "").replace(/\/+$/, "");
               const path = String(candidate.path || "");
               if (!hostname || !path.startsWith("/")) throw new Error("Host o ruta pCloud no válidos.");
               const controller = new AbortController();
@@ -111,6 +111,8 @@ export default {
               if (error?.errors?.length) lastError = error.errors[error.errors.length - 1]?.message || lastError;
             }
           }
+          if (upstream) break;
+        }
 
         if (!upstream) {
           return json({
