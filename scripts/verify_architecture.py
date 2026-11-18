@@ -51,8 +51,10 @@ require("ASSETS" in worker and '"name": "netflix"' in read("wrangler.jsonc"),
         "Cloudflare Worker and static asset binding must remain configured.")
 require("MiAnimeIntegrationStatus" in app and "MiAnimeDiagnostics" in app,
         "Integrated runtime diagnostics must be exposed.")
-require(not re.search(r"subtitle_url|generate_subtitles|captions_", migration + app, re.I),
-        "Subtitle generation or subtitle fields must not be reintroduced.")
+require(not re.search(r"generate_subtitles|captions_", migration + app, re.I),
+        "Automatic subtitle generation must not be reintroduced.")
+require("subtitle_url" in app and "/api/pcloud-subtitle" in worker,
+        "External pCloud subtitle tracks must be stored on episodes and served through the Worker.")
 require("/android/" in ignore and "/rust/" in ignore and "/database/" in ignore and "/src/" in ignore and "/scripts/" in ignore and "/tsconfig.json" in ignore and "/native/" in ignore and "/tools/" in ignore,
         "Native, Rust and database sources must stay excluded from public static assets.")
 
