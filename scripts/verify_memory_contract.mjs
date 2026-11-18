@@ -24,7 +24,7 @@ assert.match(html, /<video[^>]*preload="auto"/i);
 assert.doesNotMatch(html, /<video[^>]*\bcrossorigin\s*=/i);
 assert.match(app, /overrideNative:\s*false/);
 assert.match(app, /isPcloudStream\s*=\s*u=>/);
-assert.match(app, /kind:'pcloud'/);
+assert.match(app, /rustKind==='pcloud'.*mode:'pcloud'/);
 
 // Preserve sequential pCloud host fallback; parallel races previously caused regressions.
 assert.match(worker, /for\s*\(const candidate of candidates\)[\s\S]*?for\s*\(const host of candidate\.hosts\)/);
