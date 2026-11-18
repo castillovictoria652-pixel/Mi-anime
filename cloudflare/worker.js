@@ -177,6 +177,47 @@ export default {
       }
     }
 
+    if (url.pathname === "/api/pcloud-subtitle") {
+      const origin = request.headers.get("Origin") || "";
+      if (origin && origin !== APP_ORIGIN) return json({ error: "Origen no autorizado." }, 403);
+      if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: {
+        "Access-Control-Allow-Origin": APP_ORIGIN, "Access-Control-Allow-Methods": "GET, OPTIONS",
+        "Access-Control-Allow-Headers": "Content-Type", "Access-Control-Max-Age": "86400", "Vary": "Origin"
+      }});
+      if (request.method !== "GET") return json({ error: "Método no permitido." }, 405);
+      const code = url.searchParams.get("code") || "", fileid = url.searchParams.get("fileid") || "";
+      if (!/^[a-zA-Z0-9_-]{8,120}$/.test(code) || (fileid && !/^\d{5,20}$/.test(fileid))) return json({ error: "El enlace público del subtítulo no es válido." }, 400);
+      try {
+        const apiUrl = new URL("https://api.pcloud.com/getpublinkdownload");
+        apiUrl.searchParams.set("code", code); if (fileid) apiUrl.searchParams.set("fileid", fileid);
+        const apiResponse = await fetch(apiUrl.toString(), { headers: { "Referer": "https://my.pcloud.com/" } });
+        const payload = await apiResponse.json();
+        if (!apiResponse.ok || payload.result !== 0) return json({ error: payload.error || "pCloud no pudo abrir el subtítulo." }, 502);
+        if (payload.downloadlink) {
+          const direct = await fetch(payload.downloadlink, { headers: { "Referer": "https://my.pcloud.com/" } });
+          if (!direct.ok) return json({ error: "pCloud devolvió HTTP " + direct.status + " al descargar el subtítulo." }, 502);
+          const body = await direct.text();
+          if (body.length > 5 * 1024 * 1024) return json({ error: "El subtítulo supera el límite de 5 MB." }, 413);
+          return new Response(body, { headers: { "Content-Type": "text/plain; charset=utf-8", "Access-Control-Allow-Origin": APP_ORIGIN, "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "Vary": "Origin" } });
+        }
+        if (payload.path && Array.isArray(payload.hosts)) {
+          for (const host of payload.hosts) {
+            const hostname = String(host || "").trim().replace(/^https?:\/\//i, "").replace(/\/+$/, "");
+            if (!hostname || !String(payload.path).startsWith("/")) continue;
+            const upstream = await fetch("https://" + hostname + payload.path, { headers: { "Referer": "https://my.pcloud.com/", "Accept": "text/vtt,text/plain,*/*" }, redirect: "follow" });
+            if (!upstream.ok) continue;
+            const body = await upstream.text(), type = (upstream.headers.get("Content-Type") || "").toLowerCase();
+            if (body.length > 5 * 1024 * 1024) return json({ error: "El subtítulo supera el límite de 5 MB." }, 413);
+            if (type.includes("text/html") || type.includes("application/json") || !body.trim()) continue;
+            return new Response(body, { headers: { "Content-Type": "text/plain; charset=utf-8", "Access-Control-Allow-Origin": APP_ORIGIN, "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "Vary": "Origin" } });
+          }
+        }
+        return json({ error: "pCloud no entregó el archivo .srt o .vtt. Comprueba que sea público." }, 502);
+      } catch (error) {
+        return json({ error: "No se pudo descargar el subtítulo desde pCloud: " + (error?.message || "error desconocido") }, 502);
+      }
+    }
+
     if (url.pathname === "/api/pcloud-video") {
       const origin = request.headers.get("Origin") || "";
       if (origin && origin !== APP_ORIGIN) return json({ error: "Origen no autorizado." }, 403);
