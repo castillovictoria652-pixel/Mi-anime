@@ -11,13 +11,51 @@
   const hero = document.getElementById('hero');
   const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   const connection = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
-  const lowPower = reducedMotion ||
+  const MAX_DEVICE_MEMORY_GIB = 4;
+  const PAGE_MEMORY_BUDGET_MIB = 200;
+  const HEAP_SOFT_LIMIT_MIB = 128;
+  const HEAP_HARD_LIMIT_MIB = 160;
+  let lowPower = reducedMotion ||
     (Number(navigator.hardwareConcurrency || 8) <= 4) ||
-    (Number(navigator.deviceMemory || 8) <= 3) ||
+    (Number(navigator.deviceMemory || 8) <= MAX_DEVICE_MEMORY_GIB) ||
     /^(slow-2g|2g)$/i.test(connection?.effectiveType || '') ||
     connection?.saveData === true;
   if (lowPower) body.classList.add('ma-low-power');
   root.dataset.visualEngine = 'cinematic-3.0';
+
+  // La web no puede reservar RAM del sistema. En Chromium medimos solo el heap JS
+  // cuando performance.memory existe y degradamos efectos antes de acercarnos al
+  // presupuesto de 200 MiB; nunca tocamos URLs, fuentes ni la lógica del player.
+  const sampleMemory = () => {
+    const memory = performance?.memory;
+    if (!memory || !Number.isFinite(memory.usedJSHeapSize)) {
+      return { supported: false, pageBudgetMiB: PAGE_MEMORY_BUDGET_MIB, deviceMemoryGiB: Number(navigator.deviceMemory) || null };
+    }
+    const usedMiB = memory.usedJSHeapSize / (1024 * 1024);
+    const pressure = usedMiB >= HEAP_HARD_LIMIT_MIB ? 'high' : usedMiB >= HEAP_SOFT_LIMIT_MIB ? 'elevated' : 'normal';
+    body.classList.toggle('ma-memory-pressure', pressure === 'high');
+    root.dataset.memoryPressure = pressure;
+    if (pressure === 'high') body.classList.add('ma-low-power');
+    return {
+      supported: true,
+      usedHeapMiB: Math.round(usedMiB * 10) / 10,
+      pageBudgetMiB: PAGE_MEMORY_BUDGET_MIB,
+      softLimitMiB: HEAP_SOFT_LIMIT_MIB,
+      hardLimitMiB: HEAP_HARD_LIMIT_MIB,
+      deviceMemoryGiB: Number(navigator.deviceMemory) || null,
+      pressure
+    };
+  };
+  window.MiAnimeMemoryPolicy = Object.freeze({
+    pageBudgetMiB: PAGE_MEMORY_BUDGET_MIB,
+    maxDeviceMemoryGiB: MAX_DEVICE_MEMORY_GIB,
+    softHeapLimitMiB: HEAP_SOFT_LIMIT_MIB,
+    hardHeapLimitMiB: HEAP_HARD_LIMIT_MIB,
+    sample: sampleMemory
+  });
+  sampleMemory();
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) sampleMemory(); }, { passive: true });
+  window.addEventListener('pageshow', sampleMemory, { passive: true });
 
   const hashHue = value => {
     let hash = 2166136261;
