@@ -175,43 +175,21 @@ body.fake-player-open{overflow:hidden!important;overscroll-behavior:none!importa
 .player-stage>.player-tools{display:none!important}
 
 
-/* Botón flotante CC: acceso directo a los subtítulos desde el reproductor */
- position:absolute!important;top:14px!important;right:14px!important;z-index:150!important;
- display:inline-flex!important;align-items:center!important;gap:8px!important;
- padding:9px 13px!important;border:1px solid rgba(255,255,255,.48)!important;
- border-radius:7px!important;background:rgba(20,20,20,.88)!important;color:#fff!important;
- font-size:13px!important;font-weight:700!important;box-shadow:0 2px 12px #0008!important;
- cursor:pointer!important;backdrop-filter:blur(8px)
+/* Botón CC+: visible solo cuando el reproductor directo está a pantalla completa y activo. */
+.player-stage>.subtitle-link-button{
+ position:absolute!important;right:16px!important;bottom:64px!important;z-index:2147483647!important;
+ display:none!important;align-items:center!important;justify-content:center!important;
+ min-width:48px!important;height:38px!important;padding:0 12px!important;
+ border:1px solid rgba(255,255,255,.72)!important;border-radius:8px!important;
+ background:rgba(12,12,12,.88)!important;color:#fff!important;font-size:13px!important;font-weight:800!important;
+ opacity:0!important;visibility:hidden!important;pointer-events:none!important;
 }
- border-radius:3px;background:#fff;color:#111;font-size:11px;font-weight:900}
+.player-stage>.subtitle-link-button.visible{
+ display:inline-flex!important;opacity:1!important;visibility:visible!important;pointer-events:auto!important;
+}
+.player-stage>.subtitle-link-button:disabled{opacity:.7!important}
 @media(max-width:650px){
-}
-
-
-/* Botón CC siempre visible y pulsable también en pantalla completa */
- position:absolute!important;top:14px!important;right:14px!important;left:auto!important;bottom:auto!important;
- z-index:2147483647!important;display:inline-flex!important;visibility:visible!important;
- opacity:1!important;pointer-events:auto!important;transform:none!important;
-}
-@media(max-width:650px){
-}
-
- min-width:38px!important;width:auto!important;padding:0 9px!important;
- font-size:12px!important;font-weight:900!important;letter-spacing:.3px!important;
- border-radius:4px!important;color:#fff!important;
-}
- color:#fff!important;background:#e50914!important;
-}
- opacity:.38!important;cursor:not-allowed!important;
-}
-@media(max-width:650px){
-}
-
- display:flex!important;align-items:center!important;justify-content:space-between!important;
- gap:22px!important;width:100%!important;min-width:190px!important;padding:9px 12px!important;
- color:#fff!important;text-align:left!important;font-size:13px!important;
-}
- margin-left:auto!important;color:#bdbdbd!important;font-size:11px!important;white-space:nowrap!important
+ .player-stage>.subtitle-link-button{right:12px!important;bottom:58px!important;min-width:44px!important;height:36px!important}
 }
 
 /* Video.js avanzado sobre HTML5 */
