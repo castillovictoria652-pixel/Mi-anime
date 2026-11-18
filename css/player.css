@@ -220,7 +220,7 @@ body.fake-player-open{overflow:hidden!important;overscroll-behavior:none!importa
 .player-stage .video-js .vjs-control-bar{background:linear-gradient(0deg,rgba(0,0,0,.96),rgba(0,0,0,.65))!important;z-index:30}
 .player-stage .video-js .vjs-big-play-button{border:0;border-radius:50%;width:2.6em;height:2.6em;line-height:2.6em;background:rgba(229,9,20,.9);margin:0;left:50%;top:50%;transform:translate(-50%,-50%)}
 .player-stage .video-js .vjs-play-progress,.player-stage .video-js .vjs-volume-level{background:#e50914!important}.player-stage .video-js .vjs-slider{background:rgba(255,255,255,.3)}
-.player-stage .video-js .vjs-menu-button-popup .vjs-menu .vjs-menu-content{background:#181818}.player-stage .video-js .vjs-menu li{font-size:13px} .player-stage .video-js .vjs-text-track-display{display:none!important}
+.player-stage .video-js .vjs-menu-button-popup .vjs-menu .vjs-menu-content{background:#181818}.player-stage .video-js .vjs-menu li{font-size:13px} 
 .player-modal.fake-player-fullscreen .player-stage .video-js{width:100%!important;height:100%!important;min-height:0!important}.player-modal.fake-player-fullscreen .player-stage .video-js .vjs-tech{object-fit:contain}
 @media(max-width:650px){.player-stage .video-js{min-height:200px}.player-stage .video-js .vjs-control-bar{font-size:11px}.player-stage .video-js .vjs-big-play-button{font-size:2.2em}}
 
@@ -283,7 +283,7 @@ body.fake-player-open{overflow:hidden!important;overscroll-behavior:none!importa
 
 
 /* Subtítulos desactivados: ocultar pistas y controles de subtítulos del reproductor. */
-.player-stage .video-js .vjs-text-track-display,.player-stage .video-js .vjs-subs-caps-button{display:none!important}
+
 
 
 /* Geometría adaptativa: el escenario sigue la orientación real del episodio. */
@@ -418,3 +418,38 @@ body.player-route .player-page{display:flex}
 /* Cierre duro del reproductor: la página cerrada nunca puede interceptar el catálogo. */
 .player-page:not(.open){display:none!important;visibility:hidden!important;pointer-events:none!important}
 .player-page.open{display:flex!important;visibility:visible!important;pointer-events:auto!important}
+
+
+/* Subtítulos accesibles en el reproductor normal y a pantalla completa. */
+.player-stage .video-js .vjs-text-track-display{
+ display:block!important;
+ visibility:visible!important;
+ opacity:1!important;
+ z-index:29!important;
+ pointer-events:none!important;
+}
+.player-stage .video-js .vjs-subs-caps-button{
+ display:inline-flex!important;
+ visibility:visible!important;
+ opacity:1!important;
+ pointer-events:auto!important;
+}
+.player-shell:fullscreen .player-stage .video-js .vjs-text-track-display,
+.player-shell:-webkit-full-screen .player-stage .video-js .vjs-text-track-display,
+.player-modal.fake-player-fullscreen .player-stage .video-js .vjs-text-track-display{
+ display:block!important;
+ visibility:visible!important;
+ opacity:1!important;
+ z-index:29!important;
+}
+.player-shell:fullscreen .player-stage .video-js .vjs-subs-caps-button,
+.player-shell:-webkit-full-screen .player-stage .video-js .vjs-subs-caps-button,
+.player-modal.fake-player-fullscreen .player-stage .video-js .vjs-subs-caps-button{
+ display:inline-flex!important;
+ visibility:visible!important;
+ opacity:1!important;
+ pointer-events:auto!important;
+}
+.player-stage .video-js .vjs-text-track-cue{
+ pointer-events:none!important;
+}
