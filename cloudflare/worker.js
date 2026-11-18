@@ -68,14 +68,39 @@ export default {
             continue;
           }
 
+          // pCloud's download API returns a short-lived dwltag cookie. Without it,
+          // the download host may return an HTML error page instead of the video.
+          const pcloudHeaders = new Headers(upstreamHeaders);
+          if (payload.dwltag) pcloudHeaders.set("Cookie", "dwltag=" + payload.dwltag);
+
           let candidates = [];
           if (Array.isArray(payload.variants)) {
             candidates = payload.variants.slice().sort((a, b) => Number(!!a.isoriginal) - Number(!!b.isoriginal) || Number(b.height || 0) - Number(a.height || 0));
           } else if (payload.path && Array.isArray(payload.hosts)) {
             candidates = [payload];
+          } else if (payload.downloadlink) {
+            // Some pCloud shares return a direct temporary URL instead of hosts + path.
+            candidates = [{ downloadlink: payload.downloadlink, hosts: [] }];
           }
 
           for (const candidate of candidates) {
+            if (candidate.downloadlink) {
+              const direct = await fetch(candidate.downloadlink, {
+                method: request.method,
+                headers: pcloudHeaders,
+                redirect: "follow"
+              });
+              const directType = (direct.headers.get("Content-Type") || "").toLowerCase();
+              const directErrorPage = directType.startsWith("text/") || directType.includes("application/json") || directType.includes("application/xml");
+              if ((direct.status === 200 || direct.status === 206) && !directErrorPage) {
+                upstream = direct;
+                break;
+              }
+              lastStatus = direct.status;
+              lastError = "pCloud devolvió HTTP " + direct.status + " en el enlace temporal.";
+              try { await direct.body?.cancel(); } catch (_) {}
+              continue;
+            }
             if (!candidate.path || !Array.isArray(candidate.hosts) || !candidate.hosts.length) continue;
             // Mantener el contrato de hosts y lanzar las peticiones en paralelo:
             // así no se suma la latencia de cada host lento o caído.
@@ -90,7 +115,7 @@ export default {
                 controllers.push(controller);
                 const response = await fetch("https://" + hostname + path, {
                   method: request.method,
-                  headers: upstreamHeaders,
+                  headers: pcloudHeaders,
                   redirect: "follow",
                   signal: controller.signal
                 });
