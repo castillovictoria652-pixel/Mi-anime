@@ -81,7 +81,7 @@ export default {
             // evita sumar la latencia de cada host cuando el primero está lento o caído.
             const controllers = [];
             const attempts = candidate.hosts.map(async host => {
-              const hostname = String(host || "").trim().replace(/^https?:\\/\\//i, "").replace(/\\/+$/, "");
+              const hostname = String(host || "").trim().replace(/^https?:\/\//i, "").replace(/\/+$/, "");
               const path = String(candidate.path || "");
               if (!hostname || !path.startsWith("/")) throw new Error("Host o ruta pCloud no válidos.");
               const controller = new AbortController();
