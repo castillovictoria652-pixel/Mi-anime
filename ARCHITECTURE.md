@@ -14,7 +14,7 @@ La misma interfaz HTML/CSS/JavaScript se entrega en la web y dentro del APK Andr
 - Go: verificador de contratos de despliegue que comprueba nombre/entrada del Worker, binding de assets y orden de rutas API.
 - C#: verificador de release que comprueba consistencia de versión APK/puente, carga de la hoja visual y versionado de caché.
 - Python: auditor estático de arquitectura y límites entre componentes en CI.
-- SQL + Supabase: persistencia, autenticación y políticas existentes. No se aplican migraciones automáticamente ni se modifican datos del usuario durante esta actualización.
+- SQL + Supabase: persistencia, autenticación y políticas existentes. Se añade el idioma de subtítulos a los episodios; no se alteran las filas ni las políticas de acceso.
 - Cloudflare Worker: enruta las API existentes y entrega el frontend estático. Go y C# son herramientas de ingeniería/validación, no servicios backend publicados en Cloudflare.
 
 ## Flujo de ejecución
