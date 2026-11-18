@@ -662,6 +662,7 @@ function setFakeFullscreen(enabled){
  $('fullscreenButton').textContent=enabled?'⛶ Salir de pantalla completa':'⛶ Pantalla completa';
  syncNativeOrientation(enabled?'landscape':'auto');
   syncNativeImmersive(enabled);
+ state.videojs?.userActive(true);updateSubtitleLinkButton();
  msg('playerNotice',enabled?'Modo de pantalla completa adaptado para esta APK.':'');
 }
 function fullscreenError(error){
@@ -680,10 +681,10 @@ function syncFullscreenButton(){
  const active=!!(document.fullscreenElement||document.webkitFullscreenElement);
  if(!$('playerModal').classList.contains('fake-player-fullscreen'))$('fullscreenButton').textContent=active?'⛶ Salir de pantalla completa':'⛶ Pantalla completa';
 }
-document.addEventListener('fullscreenchange',()=>{syncFullscreenButton();updateSubtitleLinkButton();});
-document.addEventListener('webkitfullscreenchange',()=>{syncFullscreenButton();updateSubtitleLinkButton();});
-$('player').addEventListener('webkitbeginfullscreen',()=>{$('fullscreenButton').textContent='⛶ Salir de pantalla completa';});
-$('player').addEventListener('webkitendfullscreen',()=>{$('fullscreenButton').textContent='⛶ Pantalla completa';});
+document.addEventListener('fullscreenchange',()=>{syncFullscreenButton();if(document.fullscreenElement)state.videojs?.userActive(true);updateSubtitleLinkButton();});
+document.addEventListener('webkitfullscreenchange',()=>{syncFullscreenButton();if(document.webkitFullscreenElement)state.videojs?.userActive(true);updateSubtitleLinkButton();});
+$('player').addEventListener('webkitbeginfullscreen',()=>{$('fullscreenButton').textContent='⛶ Salir de pantalla completa';state.videojs?.userActive(true);updateSubtitleLinkButton();});
+$('player').addEventListener('webkitendfullscreen',()=>{$('fullscreenButton').textContent='⛶ Pantalla completa';updateSubtitleLinkButton(false);});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('playerModal').classList.contains('fake-player-fullscreen'))setFakeFullscreen(false);});
 $('player').ontimeupdate=()=>{const ep=state.activeEpisode;if(ep?.id&&$('player').duration)saveProgress(ep,$('player').currentTime);};
 const progressWriteAt=new Map();
