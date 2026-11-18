@@ -74,7 +74,7 @@ jobs:
           grep -Fq 'const progressWriteAt=new Map()' js/app.js
           grep -Fq 'analyzeDashManifest' js/rust-engine.js
           grep -Fq 'classifyMediaUrlJS' js/app.js
-          grep -Fq 'window.miAnimeRust?.classifyMediaUrl?.(u)||classifyMediaUrlJS(u)' js/app.js
+          grep -Fq 'const rustKind=classifyMediaUrlJS(u)' js/app.js
           ! grep -Fq 'window.miAnimeRust?.normalizeSearchQuery' js/app.js
           grep -Fq 'fun setImmersiveMode(enabled: Boolean)' android/app/src/main/java/com/mianime/app/MainActivity.kt
           grep -Fq 'pub fn analyze_dash_manifest' rust/src/lib.rs
