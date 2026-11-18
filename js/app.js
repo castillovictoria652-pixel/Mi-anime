@@ -332,7 +332,7 @@ document.querySelectorAll('[data-close="playerModal"]').forEach(button=>{
   window.location.replace('/');
  });
 });
-function closeAllPlayer(){document.body.classList.remove('player-route');modal('playerModal',false);flushActiveProgress();if(state.playerRetryTimer){clearTimeout(state.playerRetryTimer);state.playerRetryTimer=null;}state.currentSourceUrl='';state.playerRetryCount=0;syncNativePlayback(false);syncNativeOrientation('auto');try{if(screen.orientation?.unlock)screen.orientation.unlock();}catch(e){}if(document.fullscreenElement&&$('playerShell')?.contains(document.fullscreenElement))document.exitFullscreen?.().catch(()=>{});if(state.plyrSettingsObserver){state.plyrSettingsObserver.disconnect();state.plyrSettingsObserver=null;}if(state.videojs){try{state.videojs.pause();state.videojs.reset();}catch(e){console.warn('No se pudo reiniciar Video.js',e);}}$('playerStage')?.classList.remove('pcloud-native-player');$('playerModal')?.classList.remove('fake-player-fullscreen');document.body.classList.remove('fake-player-open');if(state.hls){state.hls.destroy();state.hls=null;}const video=$('player');if(video){video.pause();video.querySelectorAll('track').forEach(track=>track.remove());video.removeAttribute('src');video.load();}const oldFrame=$('drivePlayer');if(oldFrame){const freshFrame=oldFrame.cloneNode(false);freshFrame.removeAttribute('src');freshFrame.classList.add('hidden');oldFrame.replaceWith(freshFrame);}if(state.videojs)state.videojs.el()?.classList.add('hidden');else video?.classList.add('hidden');}
+function closeAllPlayer(){clearExternalSubtitle();updateSubtitleLinkButton(false);document.body.classList.remove('player-route');modal('playerModal',false);flushActiveProgress();if(state.playerRetryTimer){clearTimeout(state.playerRetryTimer);state.playerRetryTimer=null;}state.currentSourceUrl='';state.playerRetryCount=0;syncNativePlayback(false);syncNativeOrientation('auto');try{if(screen.orientation?.unlock)screen.orientation.unlock();}catch(e){}if(document.fullscreenElement&&$('playerShell')?.contains(document.fullscreenElement))document.exitFullscreen?.().catch(()=>{});if(state.plyrSettingsObserver){state.plyrSettingsObserver.disconnect();state.plyrSettingsObserver=null;}if(state.videojs){try{state.videojs.pause();state.videojs.reset();}catch(e){console.warn('No se pudo reiniciar Video.js',e);}}$('playerStage')?.classList.remove('pcloud-native-player');$('playerModal')?.classList.remove('fake-player-fullscreen');document.body.classList.remove('fake-player-open');if(state.hls){state.hls.destroy();state.hls=null;}const video=$('player');if(video){video.pause();video.querySelectorAll('track').forEach(track=>track.remove());video.removeAttribute('src');video.load();}const oldFrame=$('drivePlayer');if(oldFrame){const freshFrame=oldFrame.cloneNode(false);freshFrame.removeAttribute('src');freshFrame.classList.add('hidden');oldFrame.replaceWith(freshFrame);}if(state.videojs)state.videojs.el()?.classList.add('hidden');else video?.classList.add('hidden');}
 document.querySelectorAll('[data-close]:not([data-close="playerModal"])').forEach(b=>b.addEventListener('click',()=>modal(b.dataset.close,false)));
 document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',e=>{if(e.target===m){if(m.id==='playerModal'){dismissPlayerModal();return;}modal(m.id,false);}}));
 function applyUser(user){state.user=user;state.guest=!user;state.admin=!!user&&String(user.email||'').toLowerCase()===ADMIN_EMAIL;$('adminOpen').classList.add('hidden');$('logout').classList.add('hidden');$('profileButton').textContent=(user?.email||'U').slice(0,1).toUpperCase();$('profileMenuProfile').textContent=user?'Mi perfil':'Iniciar sesión';$('profileMenuProfile').classList.remove('hidden');$('profileMenuAdmin').classList.toggle('hidden',!state.admin);$('profileMenuLogout').classList.toggle('hidden',!user);$('profileMenuExit').classList.toggle('hidden',!state.guest);}
@@ -606,7 +606,7 @@ async function startPlayer(ep,queue,resumeAt=0){
    }
    if(err)$('playerNotice').textContent='No se pudo reproducir este vídeo: '+(err.message||'fuente no compatible o acceso denegado')+'.';
   });state.videojs.on('loadedmetadata',updateQualityOptions);['waiting','stalled','playing','loadedmetadata','ended'].forEach(name=>state.videojs.on(name,()=>diagnostics.record('player.'+name,{source:state.activeEpisode?.id?'episode':'movie'})));if(typeof state.videojs.hlsQualitySelector==='function')state.videojs.hlsQualitySelector({displayCurrentQuality:true});}
-  const p=state.videojs;p.el().classList.remove('hidden');p.reset();if(source.mode==='video'&&/(?:\.m3u8)(?:$|[?#])/i.test(url))void inspectHlsWithRust(url);if(source.mode==='video'&&url.toLowerCase().split(/[?#]/,1)[0].endsWith('.mpd'))void inspectDashWithRust(url);const type=/\.m3u8($|\?)/i.test(url)?'application/x-mpegURL':/\.webm($|\?)/i.test(url)?'video/webm':/\.mpd($|\?)/i.test(url)?'application/dash+xml':'video/mp4';state.currentSourceUrl=url;state.currentSourceType=type;if(state.resumeAt>0){const resumeAt=state.resumeAt;p.one('loadedmetadata',()=>{const duration=Number(p.duration())||resumeAt;const target=Math.min(resumeAt,Math.max(0,duration-3));if(target>0)p.currentTime(target);state.resumeAt=0;diagnostics.record('player.resume',{seconds:Math.floor(target)});});}p.src({src:url,type});p.playbackRate(Number($('playbackRate').value)||1);
+  const p=state.videojs;p.off('useractive',updateSubtitleLinkButton);p.off('userinactive',updateSubtitleLinkButton);p.on('useractive',updateSubtitleLinkButton);p.on('userinactive',updateSubtitleLinkButton);p.el().classList.remove('hidden');p.reset();updateSubtitleLinkButton();if(source.mode==='video'&&/(?:\.m3u8)(?:$|[?#])/i.test(url))void inspectHlsWithRust(url);if(source.mode==='video'&&url.toLowerCase().split(/[?#]/,1)[0].endsWith('.mpd'))void inspectDashWithRust(url);const type=/\.m3u8($|\?)/i.test(url)?'application/x-mpegURL':/\.webm($|\?)/i.test(url)?'video/webm':/\.mpd($|\?)/i.test(url)?'application/dash+xml':'video/mp4';state.currentSourceUrl=url;state.currentSourceType=type;if(state.resumeAt>0){const resumeAt=state.resumeAt;p.one('loadedmetadata',()=>{const duration=Number(p.duration())||resumeAt;const target=Math.min(resumeAt,Math.max(0,duration-3));if(target>0)p.currentTime(target);state.resumeAt=0;diagnostics.record('player.resume',{seconds:Math.floor(target)});});}p.src({src:url,type});p.playbackRate(Number($('playbackRate').value)||1);
   
   $('playerNotice').textContent='Video.js + HTML5 activo.';
  }
@@ -617,6 +617,44 @@ function updateQualityOptions(){const s=$('qualitySelect');if(!s)return;s.innerH
 $('playbackRate').onchange=()=>{const rate=Number($('playbackRate').value);if(state.videojs)state.videojs.playbackRate(rate);else $('player').playbackRate=rate;};
 function seekPlayer(delta){const video=$('player');if($('drivePlayer').classList.contains('hidden')===false)return;const current=state.videojs?state.videojs.currentTime():video.currentTime;const duration=state.videojs?state.videojs.duration():video.duration;if(!Number.isFinite(current))return;const next=Math.max(0,Math.min(Number.isFinite(duration)?duration:Infinity,current+delta));if(state.videojs)state.videojs.currentTime(next);else video.currentTime=next;diagnostics.record('player.seek',{deltaSeconds:delta,targetSeconds:Math.round(next)});}
 $('skipBack').onclick=()=>seekPlayer(-10);$('skipForward').onclick=()=>seekPlayer(10);
+function clearExternalSubtitle(){
+ const button=$('subtitleLinkButton');if(!button)return;
+ if(button._subtitleTextTrack&&state.videojs){try{state.videojs.removeRemoteTextTrack(button._subtitleTextTrack);}catch(error){console.info('No se pudo retirar la pista externa:',error);}}
+ if(button._subtitleBlobUrl){URL.revokeObjectURL(button._subtitleBlobUrl);}
+ button._subtitleTextTrack=null;button._subtitleBlobUrl='';button.dataset.subtitleUrl='';
+}
+async function addSubtitleFromLink(){
+ const p=state.videojs;if(!p||$('drivePlayer')?.classList.contains('hidden')===false){alert('Los subtítulos por enlace están disponibles para vídeos directos.');return;}
+ const link=prompt('Pega el enlace directo del subtítulo (.vtt o .srt):');if(!link)return;
+ let url;try{url=new URL(link.trim());if(!['http:','https:'].includes(url.protocol))throw new Error('Protocolo no permitido');}catch(error){alert('El enlace no es válido. Usa una URL HTTPS o HTTP.');return;}
+ const button=$('subtitleLinkButton');button.disabled=true;button.textContent='Cargando…';
+ try{
+  const response=await fetch(url.href,{mode:'cors',credentials:'omit'});if(!response.ok)throw new Error('El servidor respondió '+response.status);
+  let text=await response.text();if(!text.trim()||text.length>5*1024*1024)throw new Error('El archivo está vacío o supera 5 MB.');
+  text=text.replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n');
+  if(!/^WEBVTT(?:\s|$)/i.test(text.trimStart())){
+   if(!/-->/.test(text))throw new Error('El archivo no parece ser VTT ni SRT.');
+   text='WEBVTT\n\n'+text.replace(/(\d{2}:\d{2}:\d{2}),(\d{3})/g,'$1.$2');
+  }
+  clearExternalSubtitle();
+  const blobUrl=URL.createObjectURL(new Blob([text],{type:'text/vtt;charset=utf-8'}));
+  const remote=p.addRemoteTextTrack({kind:'subtitles',src:blobUrl,srclang:'es',label:'Subtítulos externos',default:true},false);
+  const textTrack=remote?.track||remote;
+  button._subtitleTextTrack=textTrack;button._subtitleBlobUrl=blobUrl;button.dataset.subtitleUrl=url.href;
+  if(textTrack)textTrack.mode='showing';
+  if(remote?.addEventListener)remote.addEventListener('load',()=>{if(textTrack)textTrack.mode='showing';},{once:true});
+  button.textContent='CC +';button.title='Cambiar subtítulo por enlace';diagnostics.record('player.subtitle-link-added',{format:/^WEBVTT/i.test(text.trimStart())?'vtt':'srt'});
+ }catch(error){button.textContent='CC +';alert('No se pudo cargar el subtítulo. Comprueba que el enlace sea público y que el servidor permita CORS. Detalle: '+error.message);}
+ finally{button.disabled=false;updateSubtitleLinkButton();}
+}
+function updateSubtitleLinkButton(force){
+ const button=$('subtitleLinkButton');if(!button)return;
+ const full=!!($('playerModal')?.classList.contains('fake-player-fullscreen')||document.fullscreenElement===$('playerShell')||document.webkitFullscreenElement===$('playerShell'));
+ const direct=$('drivePlayer')?.classList.contains('hidden')!==false;
+ const active=force===false?false:!!(state.videojs?.userActive?.());
+ const show=full&&direct&&!!state.videojs&&active;
+ button.classList.toggle('visible',show);button.setAttribute('aria-hidden',String(!show));
+}
 function setFakeFullscreen(enabled){
  const modalEl=$('playerModal');
  modalEl.classList.toggle('fake-player-fullscreen',enabled);
@@ -637,12 +675,13 @@ function togglePlayerFullscreen(){
  setFakeFullscreen(!modalEl.classList.contains('fake-player-fullscreen'));
 }
 $('fullscreenButton').onclick=togglePlayerFullscreen;
+$('subtitleLinkButton').onclick=addSubtitleFromLink;$('subtitleLinkButton').addEventListener('pointerenter',()=>state.videojs?.userActive(true));$('subtitleLinkButton').addEventListener('touchstart',()=>state.videojs?.userActive(true),{passive:true});
 function syncFullscreenButton(){
  const active=!!(document.fullscreenElement||document.webkitFullscreenElement);
  if(!$('playerModal').classList.contains('fake-player-fullscreen'))$('fullscreenButton').textContent=active?'⛶ Salir de pantalla completa':'⛶ Pantalla completa';
 }
-document.addEventListener('fullscreenchange',syncFullscreenButton);
-document.addEventListener('webkitfullscreenchange',syncFullscreenButton);
+document.addEventListener('fullscreenchange',()=>{syncFullscreenButton();updateSubtitleLinkButton();});
+document.addEventListener('webkitfullscreenchange',()=>{syncFullscreenButton();updateSubtitleLinkButton();});
 $('player').addEventListener('webkitbeginfullscreen',()=>{$('fullscreenButton').textContent='⛶ Salir de pantalla completa';});
 $('player').addEventListener('webkitendfullscreen',()=>{$('fullscreenButton').textContent='⛶ Pantalla completa';});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('playerModal').classList.contains('fake-player-fullscreen'))setFakeFullscreen(false);});
