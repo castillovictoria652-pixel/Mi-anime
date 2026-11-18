@@ -45,3 +45,82 @@ img{backface-visibility:hidden}
  #hero>.ma-hero-ambient{transition:none}
  .anime-card.ma-reveal{animation:none}
 }
+
+
+/* GRAND CINEMATIC UPDATE — layered atmosphere, tactile cards and motion-safe depth */
+:root{
+ --ma-glass:rgba(13,19,34,.66);
+ --ma-glass-line:rgba(204,218,255,.18);
+ --ma-glow:rgba(135,111,255,.32);
+}
+body:before{
+ content:"";position:fixed;inset:-25%;z-index:-1;pointer-events:none;
+ background:
+  radial-gradient(ellipse at 12% 22%,rgba(80,120,220,.12),transparent 35%),
+  radial-gradient(ellipse at 88% 42%,rgba(142,76,220,.12),transparent 34%),
+  radial-gradient(ellipse at 52% 100%,rgba(44,186,204,.08),transparent 36%);
+ animation:ma-atmosphere-drift 26s ease-in-out infinite alternate;
+}
+@keyframes ma-atmosphere-drift{from{transform:translate3d(-1.5%,0,0) scale(1)}to{transform:translate3d(1.5%,-1%,0) scale(1.04)}}
+#hero{overflow:hidden;isolation:isolate;border-radius:0 0 28px 28px}
+#hero:after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+ background:linear-gradient(105deg,rgba(7,10,20,.94) 0%,rgba(7,10,20,.62) 38%,rgba(7,10,20,.08) 78%),
+ linear-gradient(0deg,var(--ma-bg) 0%,transparent 40%);
+}
+#hero .hero-inner{z-index:3;max-width:720px}
+#hero .hero-inner>*{animation:ma-hero-copy-in .75s cubic-bezier(.2,.75,.25,1) both}
+#hero .hero-inner>:nth-child(2){animation-delay:.08s}
+#hero .hero-inner>:nth-child(3){animation-delay:.15s}
+#hero .hero-inner>:nth-child(4){animation-delay:.22s}
+@keyframes ma-hero-copy-in{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+.ma-hero-video{
+ position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2;
+ opacity:0;filter:saturate(1.12) contrast(1.04);transition:opacity 1s ease;
+ pointer-events:none;background:#080b16;
+}
+#hero.ma-has-preview .ma-hero-video{opacity:.88}
+#hero.ma-has-preview{background-image:none!important}
+#hero.ma-has-preview:before{opacity:.3}
+.ma-hero-video-shade{position:absolute;inset:0;z-index:0;pointer-events:none;
+ background:linear-gradient(90deg,rgba(5,8,17,.9),rgba(5,8,17,.44) 42%,rgba(5,8,17,.04) 85%),
+ linear-gradient(0deg,#080b16 0%,transparent 48%);}
+#hero .ma-hero-ambient{z-index:1;filter:blur(44px) saturate(1.35);opacity:.42}
+.hero-actions{gap:13px}
+.hero-actions button{min-height:48px;padding:0 22px;border-radius:13px}
+.catalog-wrap,.shelf{position:relative}
+.catalog-head{padding-bottom:12px;border-bottom:1px solid rgba(173,190,230,.1)}
+.catalog-head h2,.shelf-head h2{letter-spacing:-.7px}
+.anime-card{transform:translateZ(0);border-radius:16px}
+.anime-card .card-poster{border-radius:14px;overflow:hidden;box-shadow:0 12px 28px rgba(0,0,0,.22);transition:transform .35s cubic-bezier(.2,.75,.25,1),box-shadow .35s}
+.anime-card:hover .card-poster{transform:translateY(-5px) scale(1.015);box-shadow:0 22px 44px rgba(0,0,0,.4),0 0 0 1px rgba(172,157,255,.2)}
+.anime-card .card-poster img{transition:transform .65s cubic-bezier(.2,.75,.25,1),filter .35s}
+.anime-card:hover .card-poster img{transform:scale(1.065);filter:saturate(1.12)}
+.anime-card .card-meta{padding:12px 3px}
+.anime-card .card-meta b{letter-spacing:-.2px}
+.shelf,.catalog-wrap{scroll-margin-top:90px}
+.shelf-head h2{font-size:clamp(20px,2.3vw,27px)}
+.continue-card,.episode-row,.modal-panel,.auth-card,.profile-menu{
+ border:1px solid var(--ma-glass-line);
+ box-shadow:0 16px 42px rgba(0,0,0,.18);
+}
+.searchbox,.filters select,.genre-chip{backdrop-filter:blur(14px)}
+.topbar{box-shadow:0 8px 28px rgba(0,0,0,.12)}
+.modal.open .modal-panel{animation:ma-panel-enter .28s cubic-bezier(.2,.8,.2,1) both}
+@keyframes ma-panel-enter{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(min-width:1100px){
+ .catalog-grid{grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:25px}
+ .hero{padding-left:clamp(56px,8vw,132px)}
+}
+@media(max-width:700px){
+ #hero{border-radius:0 0 18px 18px}
+ #hero .hero-inner{padding-bottom:8px}
+ .ma-hero-video{object-position:center}
+ .anime-card:hover .card-poster{transform:none}
+}
+@media(prefers-reduced-motion:reduce){
+ body:before{animation:none}
+ #hero .hero-inner>*{animation:none}
+ .anime-card,.anime-card .card-poster,.anime-card .card-poster img{transition:none}
+}
+body.ma-low-power:before{animation:none}
+body.ma-low-power .ma-hero-video{display:none}

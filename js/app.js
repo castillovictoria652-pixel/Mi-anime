@@ -351,7 +351,7 @@ function render(){
  $('catalogHeading').textContent=({home:'Resultados',series:'Series',movies:'Películas',watchlist:'Mi lista',history:'Seguir viendo'})[state.view];
  $('catalog').replaceChildren(...items.map(card));$('emptyState').classList.toggle('hidden',items.length>0);
  const count=$('catalogCount');if(count)count.textContent=items.length+' '+(items.length===1?'resultado':'resultados')+(q?' para «'+rawQuery.trim()+'»':'');renderGenreChips();
- const featured=(isHome?[...all].sort((a,b)=>(b.rating||0)-(a.rating||0))[0]:items[0])||state.titles[0];
+ window.MiAnimeHeroCinema?.setItems(state.titles);const featured=(isHome?[...all].sort((a,b)=>(b.rating||0)-(a.rating||0))[0]:items[0])||state.titles[0];
  if(featured){$('featuredTitle').textContent=featured.name;$('featuredDescription').textContent=featured.description||'Una historia que merece ser vista.';$('hero').style.backgroundImage='linear-gradient(90deg,#080808 0%,rgba(8,8,8,.78) 32%,rgba(8,8,8,.12) 76%),linear-gradient(0deg,#080808 0%,transparent 65%),url("'+poster(featured).replace(/["\\]/g,'')+'")';$('featuredPlay').onclick=()=>featured.type==='movie'?playTitle(featured):openDetails(featured.id);$('featuredInfo').onclick=()=>openDetails(featured.id);}else{$('featuredTitle').textContent='Tu próximo anime favorito';$('featuredDescription').textContent='Añade contenido a tu biblioteca para comenzar.';$('hero').style.backgroundImage='';}
  renderContinue();if(isHome)renderHomeShelves(all);if(state.admin)renderAdmin();
 }
