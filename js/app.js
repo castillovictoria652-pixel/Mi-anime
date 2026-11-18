@@ -632,7 +632,7 @@ async function addSubtitleFromLink(linkValue,language='es'){
   const share=parsePcloudShare(url.href);let requestUrl;
   if(share.code){requestUrl=new URL('/api/pcloud-subtitle',location.origin);requestUrl.searchParams.set('code',share.code);if(share.fileid)requestUrl.searchParams.set('fileid',share.fileid);}else requestUrl=url;
   const response=await fetch(requestUrl.href,{mode:'cors',credentials:'omit'});if(!response.ok){const detail=await response.text().catch(()=> '');throw new Error(detail||'El servidor respondió '+response.status);}
-  let text=await response.text();if(!text.trim()||text.length>5*1024*1024)throw new Error('El archivo está vacío o supera 5 MB.');
+  let text=await response.text();if(!text.trim()||text.length>8*1024*1024)throw new Error('El archivo está vacío o supera 8 MB.');
   text=text.replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n');
   if(!/^WEBVTT(?:\s|$)/i.test(text.trimStart())){if(!/-->/.test(text))throw new Error('El archivo no parece ser VTT ni SRT.');text='WEBVTT\n\n'+text.replace(/(\d{2}:\d{2}:\d{2}),(\d{3})/g,'$1.$2');}
   clearExternalSubtitle();const blobUrl=URL.createObjectURL(new Blob([text],{type:'text/vtt;charset=utf-8'}));
