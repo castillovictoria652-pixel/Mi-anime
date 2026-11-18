@@ -650,9 +650,9 @@ async function addSubtitleFromLink(){
 function updateSubtitleLinkButton(force){
  const button=$('subtitleLinkButton');if(!button)return;
  const full=!!($('playerModal')?.classList.contains('fake-player-fullscreen')||document.fullscreenElement===$('playerShell')||document.webkitFullscreenElement===$('playerShell'));
- const direct=$('drivePlayer')?.classList.contains('hidden')!==false;
- const active=force===false?false:!!(state.videojs?.userActive?.());
- const show=full&&direct&&!!state.videojs&&active;
+ const direct=!!state.videojs&&$('drivePlayer')?.classList.contains('hidden')!==false;
+ const active=force===false?false:force===true?true:!!state.videojs?.userActive?.();
+ const show=full&&direct&&active;
  button.classList.toggle('visible',show);button.setAttribute('aria-hidden',String(!show));
 }
 function setFakeFullscreen(enabled){
@@ -662,7 +662,7 @@ function setFakeFullscreen(enabled){
  $('fullscreenButton').textContent=enabled?'⛶ Salir de pantalla completa':'⛶ Pantalla completa';
  syncNativeOrientation(enabled?'landscape':'auto');
   syncNativeImmersive(enabled);
- state.videojs?.userActive(true);updateSubtitleLinkButton();
+ state.videojs?.userActive(true);updateSubtitleLinkButton(enabled);
  msg('playerNotice',enabled?'Modo de pantalla completa adaptado para esta APK.':'');
 }
 function fullscreenError(error){
