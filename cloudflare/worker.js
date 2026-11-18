@@ -76,7 +76,7 @@ export default {
           for (const candidate of candidates) {
             if (!candidate.path || !Array.isArray(candidate.hosts)) continue;
             const attempts = candidate.hosts.map(async host => {
-              const hostname = String(host || "").trim().replace(/^https?:\\/\\//i, "").replace(/\\/+$/, "");
+              const hostname = String(host || "").trim().replace(/^https?:\/\//i, "").replace(/\/+$/, "");
               const path = String(candidate.path || "");
               if (!hostname || !path.startsWith("/")) throw new Error("Host pCloud inválido.");
               const response = await fetch("https://" + hostname + path, {
