@@ -495,8 +495,8 @@ async function uploadCloudinary(file,folder,statusId){
   xhr.send(fd);
  });
 }
-$('episodeForm').onsubmit=async e=>{e.preventDefault();if(!adminOnly())return;const btn=$('saveEpisode');btn.disabled=true;try{let url=$('episodeUrl').value.trim(),public_id=null,duration=Number($('episodeDuration').value)||0;const file=$('episodeFile').files[0];if(file){const up=await uploadCloudinary(file,'mi-anime/series/'+state.selected.id+'/temporadas/'+$('episodeSeasonSelect').selectedOptions[0].text,'episodeUploadStatus');url=up.url;public_id=up.public_id;duration=duration||up.duration;}if(!url)throw new Error('Pega un enlace de vídeo o selecciona un archivo.');const row={series_id:String(state.selected.id),season_id:$('episodeSeasonSelect').value,episode_number:Number($('episodeNumber').value),title:$('episodeName').value.trim(),description:$('episodeDescription').value.trim(),source_url:url,source_type:isDrive(url)?'google_drive':cloudVideo(url)?'cloudinary':muxVideo(url)?'hls':'direct',cloudinary_public_id:public_id,duration_seconds:duration};const episodeId=$('episodeId').value;const result=episodeId?await supabase.from('anime_episodes').update(row).eq('id',episodeId):await supabase.from('anime_episodes').insert(row);if(result.error)throw result.error;modal('episodeFormModal',false);await loadData();await openDetails(state.selected.id);}catch(err){msg('episodeUploadStatus',err.message);alert(err.message);}finally{btn.disabled=false;}};
-function editEpisode(ep){$('episodeForm').reset();activeMuxUploadId=null;msg('episodeUploadStatus','');$('episodeId').value=ep.id;$('episodeSeasonSelect').innerHTML=state.seasons.filter(s=>String(s.series_id)===String(state.selected.id)).map(s=>'<option value="'+s.id+'">'+esc(s.name||'Temporada '+s.season_number)+'</option>').join('');$('episodeSeasonSelect').value=ep.season_id;$('episodeNumber').value=ep.episode_number;$('episodeName').value=ep.title;$('episodeDescription').value=ep.description||'';$('episodeUrl').value=ep.source_url||'';$('episodeDuration').value=ep.duration_seconds||'';modal('episodeFormModal');}
+$('episodeForm').onsubmit=async e=>{e.preventDefault();if(!adminOnly())return;const btn=$('saveEpisode');btn.disabled=true;try{let url=$('episodeUrl').value.trim(),public_id=null,duration=Number($('episodeDuration').value)||0;const file=$('episodeFile').files[0];if(file){const up=await uploadCloudinary(file,'mi-anime/series/'+state.selected.id+'/temporadas/'+$('episodeSeasonSelect').selectedOptions[0].text,'episodeUploadStatus');url=up.url;public_id=up.public_id;duration=duration||up.duration;}if(!url)throw new Error('Pega un enlace de vídeo o selecciona un archivo.');const subtitleUrl=$('episodeSubtitleUrl').value.trim();if(subtitleUrl){let parsedSubtitle;try{parsedSubtitle=new URL(subtitleUrl);if(!['http:','https:'].includes(parsedSubtitle.protocol))throw new Error();}catch{throw new Error('El enlace del subtítulo no es válido. Usa un enlace público HTTP o HTTPS de pCloud.');}}const row={series_id:String(state.selected.id),season_id:$('episodeSeasonSelect').value,episode_number:Number($('episodeNumber').value),title:$('episodeName').value.trim(),description:$('episodeDescription').value.trim(),source_url:url,source_type:isDrive(url)?'google_drive':cloudVideo(url)?'cloudinary':muxVideo(url)?'hls':'direct',cloudinary_public_id:public_id,duration_seconds:duration,subtitle_url:subtitleUrl||null,subtitle_language:$('episodeSubtitleLanguage').value||'es'};const episodeId=$('episodeId').value;const result=episodeId?await supabase.from('anime_episodes').update(row).eq('id',episodeId):await supabase.from('anime_episodes').insert(row);if(result.error)throw result.error;modal('episodeFormModal',false);await loadData();await openDetails(state.selected.id);}catch(err){msg('episodeUploadStatus',err.message);alert(err.message);}finally{btn.disabled=false;}};
+function editEpisode(ep){$('episodeForm').reset();activeMuxUploadId=null;msg('episodeUploadStatus','');$('episodeId').value=ep.id;$('episodeSeasonSelect').innerHTML=state.seasons.filter(s=>String(s.series_id)===String(state.selected.id)).map(s=>'<option value="'+s.id+'">'+esc(s.name||'Temporada '+s.season_number)+'</option>').join('');$('episodeSeasonSelect').value=ep.season_id;$('episodeNumber').value=ep.episode_number;$('episodeName').value=ep.title;$('episodeDescription').value=ep.description||'';$('episodeUrl').value=ep.source_url||'';$('episodeSubtitleUrl').value=ep.subtitle_url||'';$('episodeSubtitleLanguage').value=ep.subtitle_language||'es';$('episodeDuration').value=ep.duration_seconds||'';modal('episodeFormModal');}
 function editCurrentSeason(){const s=seasonById(state.selectedSeason);if(!s)return;$('seasonId').value=s.id;$('seasonName').value=s.name||'';$('seasonNumber').value=s.season_number;$('seasonDescription').value=s.description||'';modal('seasonFormModal');}
 async function deleteCurrentSeason(){if(!adminOnly()||!state.selectedSeason)return;if(!confirm('Eliminar esta temporada y todos sus episodios?'))return;const id=state.selectedSeason;const {error}=await supabase.from('anime_seasons').delete().eq('id',id);if(error){alert(error.message);return;}await loadData();await openDetails(state.selected.id);}
 async function deleteEpisode(ep){if(!confirm('¿Eliminar este episodio?'))return;const {error}=await supabase.from('anime_episodes').delete().eq('id',ep.id);if(error)alert(error.message);else{await loadData();await openDetails(state.selected.id);}}
@@ -606,7 +606,7 @@ async function startPlayer(ep,queue,resumeAt=0){
    }
    if(err)$('playerNotice').textContent='No se pudo reproducir este vídeo: '+(err.message||'fuente no compatible o acceso denegado')+'.';
   });state.videojs.on('loadedmetadata',updateQualityOptions);['waiting','stalled','playing','loadedmetadata','ended'].forEach(name=>state.videojs.on(name,()=>diagnostics.record('player.'+name,{source:state.activeEpisode?.id?'episode':'movie'})));if(typeof state.videojs.hlsQualitySelector==='function')state.videojs.hlsQualitySelector({displayCurrentQuality:true});}
-  const p=state.videojs;p.off('useractive',updateSubtitleLinkButton);p.off('userinactive',updateSubtitleLinkButton);p.on('useractive',updateSubtitleLinkButton);p.on('userinactive',updateSubtitleLinkButton);p.el().classList.remove('hidden');p.reset();updateSubtitleLinkButton();if(source.mode==='video'&&/(?:\.m3u8)(?:$|[?#])/i.test(url))void inspectHlsWithRust(url);if(source.mode==='video'&&url.toLowerCase().split(/[?#]/,1)[0].endsWith('.mpd'))void inspectDashWithRust(url);const type=/\.m3u8($|\?)/i.test(url)?'application/x-mpegURL':/\.webm($|\?)/i.test(url)?'video/webm':/\.mpd($|\?)/i.test(url)?'application/dash+xml':'video/mp4';state.currentSourceUrl=url;state.currentSourceType=type;if(state.resumeAt>0){const resumeAt=state.resumeAt;p.one('loadedmetadata',()=>{const duration=Number(p.duration())||resumeAt;const target=Math.min(resumeAt,Math.max(0,duration-3));if(target>0)p.currentTime(target);state.resumeAt=0;diagnostics.record('player.resume',{seconds:Math.floor(target)});});}p.src({src:url,type});p.playbackRate(Number($('playbackRate').value)||1);
+  const p=state.videojs;p.off('useractive',updateSubtitleLinkButton);p.off('userinactive',updateSubtitleLinkButton);p.on('useractive',updateSubtitleLinkButton);p.on('userinactive',updateSubtitleLinkButton);p.el().classList.remove('hidden');p.reset();updateSubtitleLinkButton();if(source.mode==='video'&&/(?:\.m3u8)(?:$|[?#])/i.test(url))void inspectHlsWithRust(url);if(source.mode==='video'&&url.toLowerCase().split(/[?#]/,1)[0].endsWith('.mpd'))void inspectDashWithRust(url);const type=/\.m3u8($|\?)/i.test(url)?'application/x-mpegURL':/\.webm($|\?)/i.test(url)?'video/webm':/\.mpd($|\?)/i.test(url)?'application/dash+xml':'video/mp4';state.currentSourceUrl=url;state.currentSourceType=type;if(state.resumeAt>0){const resumeAt=state.resumeAt;p.one('loadedmetadata',()=>{const duration=Number(p.duration())||resumeAt;const target=Math.min(resumeAt,Math.max(0,duration-3));if(target>0)p.currentTime(target);state.resumeAt=0;diagnostics.record('player.resume',{seconds:Math.floor(target)});});}p.src({src:url,type});p.playbackRate(Number($('playbackRate').value)||1);if(ep?.subtitle_url)void loadEpisodeSubtitle(ep);else clearExternalSubtitle();
   
   $('playerNotice').textContent='Video.js + HTML5 activo.';
  }
@@ -620,40 +620,39 @@ $('skipBack').onclick=()=>seekPlayer(-10);$('skipForward').onclick=()=>seekPlaye
 function clearExternalSubtitle(){
  const button=$('subtitleLinkButton');if(!button)return;
  if(button._subtitleTextTrack&&state.videojs){try{state.videojs.removeRemoteTextTrack(button._subtitleTextTrack);}catch(error){console.info('No se pudo retirar la pista externa:',error);}}
- if(button._subtitleBlobUrl){URL.revokeObjectURL(button._subtitleBlobUrl);}
- button._subtitleTextTrack=null;button._subtitleBlobUrl='';button.dataset.subtitleUrl='';
+ if(button._subtitleBlobUrl)URL.revokeObjectURL(button._subtitleBlobUrl);
+ button._subtitleTextTrack=null;button._subtitleBlobUrl='';button.dataset.subtitleUrl='';button.dataset.subtitleEnabled='false';button.textContent='CC';button.title='Activar subtítulos';
 }
-async function addSubtitleFromLink(){
- const p=state.videojs;if(!p||$('drivePlayer')?.classList.contains('hidden')===false){alert('Los subtítulos por enlace están disponibles para vídeos directos.');return;}
- const link=prompt('Pega el enlace directo del subtítulo (.vtt o .srt):');if(!link)return;
- let url;try{url=new URL(link.trim());if(!['http:','https:'].includes(url.protocol))throw new Error('Protocolo no permitido');}catch(error){alert('El enlace no es válido. Usa una URL HTTPS o HTTP.');return;}
- const button=$('subtitleLinkButton');button.disabled=true;button.textContent='Cargando…';
+async function addSubtitleFromLink(linkValue,language='es'){
+ const p=state.videojs;if(!p||$('drivePlayer')?.classList.contains('hidden')===false){alert('Los subtítulos están disponibles para vídeos directos y pCloud.');return;}
+ const link=linkValue||prompt('Pega el enlace público de pCloud del subtítulo (.srt o .vtt):');if(!link)return;
+ let url;try{url=new URL(String(link).trim());if(!['http:','https:'].includes(url.protocol))throw new Error('Protocolo no permitido');}catch(error){alert('El enlace no es válido. Usa un enlace público de pCloud.');return;}
+ const button=$('subtitleLinkButton');button.disabled=true;button.textContent='…';
  try{
-  const response=await fetch(url.href,{mode:'cors',credentials:'omit'});if(!response.ok)throw new Error('El servidor respondió '+response.status);
+  const share=parsePcloudShare(url.href);let requestUrl;
+  if(share.code){requestUrl=new URL('/api/pcloud-subtitle',location.origin);requestUrl.searchParams.set('code',share.code);if(share.fileid)requestUrl.searchParams.set('fileid',share.fileid);}else requestUrl=url;
+  const response=await fetch(requestUrl.href,{mode:'cors',credentials:'omit'});if(!response.ok){const detail=await response.text().catch(()=> '');throw new Error(detail||'El servidor respondió '+response.status);}
   let text=await response.text();if(!text.trim()||text.length>5*1024*1024)throw new Error('El archivo está vacío o supera 5 MB.');
   text=text.replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n');
-  if(!/^WEBVTT(?:\s|$)/i.test(text.trimStart())){
-   if(!/-->/.test(text))throw new Error('El archivo no parece ser VTT ni SRT.');
-   text='WEBVTT\n\n'+text.replace(/(\d{2}:\d{2}:\d{2}),(\d{3})/g,'$1.$2');
-  }
-  clearExternalSubtitle();
-  const blobUrl=URL.createObjectURL(new Blob([text],{type:'text/vtt;charset=utf-8'}));
-  const remote=p.addRemoteTextTrack({kind:'subtitles',src:blobUrl,srclang:'es',label:'Subtítulos externos',default:true},false);
-  const textTrack=remote?.track||remote;
-  button._subtitleTextTrack=textTrack;button._subtitleBlobUrl=blobUrl;button.dataset.subtitleUrl=url.href;
-  if(textTrack)textTrack.mode='showing';
-  if(remote?.addEventListener)remote.addEventListener('load',()=>{if(textTrack)textTrack.mode='showing';},{once:true});
-  button.textContent='CC +';button.title='Cambiar subtítulo por enlace';diagnostics.record('player.subtitle-link-added',{format:/^WEBVTT/i.test(text.trimStart())?'vtt':'srt'});
- }catch(error){button.textContent='CC +';alert('No se pudo cargar el subtítulo. Comprueba que el enlace sea público y que el servidor permita CORS. Detalle: '+error.message);}
+  if(!/^WEBVTT(?:\s|$)/i.test(text.trimStart())){if(!/-->/.test(text))throw new Error('El archivo no parece ser VTT ni SRT.');text='WEBVTT\n\n'+text.replace(/(\d{2}:\d{2}:\d{2}),(\d{3})/g,'$1.$2');}
+  clearExternalSubtitle();const blobUrl=URL.createObjectURL(new Blob([text],{type:'text/vtt;charset=utf-8'}));
+  const remote=p.addRemoteTextTrack({kind:'subtitles',src:blobUrl,srclang:language||'es',label:'Subtítulos',default:true},false);
+  const track=remote?.track||remote;button._subtitleTextTrack=track;button._subtitleBlobUrl=blobUrl;button.dataset.subtitleUrl=url.href;button.dataset.subtitleEnabled='true';
+  if(track)track.mode='showing';if(remote?.addEventListener)remote.addEventListener('load',()=>{if(track)track.mode='showing';},{once:true});
+  button.textContent='CC ✓';button.title='Desactivar subtítulos';diagnostics.record('player.subtitle-link-added',{provider:share.code?'pcloud':'external',format:/^WEBVTT/i.test(text.trimStart())?'vtt':'srt'});
+ }catch(error){button.textContent='CC';alert('No se pudo cargar el subtítulo. Verifica que el archivo de pCloud sea público y que corresponda a .srt o .vtt. Detalle: '+error.message);}
  finally{button.disabled=false;updateSubtitleLinkButton();}
 }
-function updateSubtitleLinkButton(force){
+async function loadEpisodeSubtitle(ep){if(ep?.subtitle_url)await addSubtitleFromLink(ep.subtitle_url,ep.subtitle_language||'es');}
+function toggleSubtitleTrack(){
+ const button=$('subtitleLinkButton'),track=button?._subtitleTextTrack;
+ if(track){const enabled=track.mode!=='showing';track.mode=enabled?'showing':'disabled';button.dataset.subtitleEnabled=String(enabled);button.textContent=enabled?'CC ✓':'CC';button.title=enabled?'Desactivar subtítulos':'Activar subtítulos';return;}
+ void addSubtitleFromLink();
+}
+function updateSubtitleLinkButton(){
  const button=$('subtitleLinkButton');if(!button)return;
- const full=!!($('playerModal')?.classList.contains('fake-player-fullscreen')||document.fullscreenElement===$('playerShell')||document.webkitFullscreenElement===$('playerShell'));
  const direct=!!state.videojs&&$('drivePlayer')?.classList.contains('hidden')!==false;
- const active=force===false?false:force===true?true:!!state.videojs?.userActive?.();
- const show=full&&direct&&active;
- button.classList.toggle('visible',show);button.setAttribute('aria-hidden',String(!show));
+ button.classList.toggle('visible',direct);button.setAttribute('aria-hidden',String(!direct));
 }
 function setFakeFullscreen(enabled){
  const modalEl=$('playerModal');
@@ -676,7 +675,7 @@ function togglePlayerFullscreen(){
  setFakeFullscreen(!modalEl.classList.contains('fake-player-fullscreen'));
 }
 $('fullscreenButton').onclick=togglePlayerFullscreen;
-$('subtitleLinkButton').onclick=addSubtitleFromLink;$('subtitleLinkButton').addEventListener('pointerenter',()=>state.videojs?.userActive(true));$('subtitleLinkButton').addEventListener('touchstart',()=>state.videojs?.userActive(true),{passive:true});
+$('subtitleLinkButton').onclick=toggleSubtitleTrack;$('subtitleLinkButton').addEventListener('pointerenter',()=>state.videojs?.userActive(true));$('subtitleLinkButton').addEventListener('touchstart',()=>state.videojs?.userActive(true),{passive:true});
 function syncFullscreenButton(){
  const active=!!(document.fullscreenElement||document.webkitFullscreenElement);
  if(!$('playerModal').classList.contains('fake-player-fullscreen'))$('fullscreenButton').textContent=active?'⛶ Salir de pantalla completa':'⛶ Pantalla completa';
