@@ -45,6 +45,7 @@ jobs:
           node --input-type=module --check < js/rust-engine.js
           node --input-type=module --check < js/diagnostics.js
           node --check js/visual-effects.js
+          node scripts/verify_memory_contract.mjs
           node --input-type=module --check < sw.js
           node --input-type=module --check < cloudflare/worker.js
           node --input-type=module --check < cloudflare/mux-api-worker.js
@@ -70,7 +71,7 @@ jobs:
           grep -Fq 'function seekPlayer(delta)' js/app.js
           grep -Fq "versionName '1.5.0'" android/app/build.gradle
           grep -Fq 'BRIDGE_VERSION = "1.5.0"' android/app/src/main/java/com/mianime/app/MainActivity.kt
-          grep -Fq 'mi-anime-shell-v44' sw.js
+          grep -Fq 'mi-anime-shell-v45' sw.js
           grep -Fq 'const progressWriteAt=new Map()' js/app.js
           grep -Fq 'analyzeDashManifest' js/rust-engine.js
           grep -Fq 'classifyMediaUrlJS' js/app.js

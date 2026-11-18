@@ -100,3 +100,39 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-5;bac
  .hero-inner{animation:none}
  .anime-card .card-poster:after{display:none}
 }
+
+
+/* Memory-safe visual tier: reduce GPU surfaces and animation work on constrained devices. */
+body.ma-low-power .modal,
+body.ma-low-power .topbar,
+body.ma-low-power .profile-menu,
+body.ma-low-power .player-top,
+body.ma-low-power .player-tools,
+body.ma-low-power .auth-card {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+body.ma-low-power #hero > .ma-hero-ambient,
+body.ma-low-power .anime-card .card-poster:before,
+body.ma-low-power .anime-card .card-poster:after,
+body.ma-low-power:before {
+  display: none !important;
+}
+body.ma-low-power .anime-card,
+body.ma-low-power .anime-card .card-poster,
+body.ma-low-power .hero-inner,
+body.ma-low-power .episode-row {
+  animation: none !important;
+  transition: none !important;
+  transform: none !important;
+  will-change: auto !important;
+  filter: none !important;
+}
+body.ma-memory-pressure .modal,
+body.ma-memory-pressure .topbar,
+body.ma-memory-pressure .profile-menu,
+body.ma-memory-pressure .player-top,
+body.ma-memory-pressure .player-tools {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
