@@ -70,7 +70,7 @@ jobs:
           grep -Fq 'function seekPlayer(delta)' js/app.js
           grep -Fq "versionName '1.5.0'" android/app/build.gradle
           grep -Fq 'BRIDGE_VERSION = "1.5.0"' android/app/src/main/java/com/mianime/app/MainActivity.kt
-          grep -Fq 'mi-anime-shell-v38' sw.js
+          grep -Fq 'mi-anime-shell-v41' sw.js
           grep -Fq 'const progressWriteAt=new Map()' js/app.js
           grep -Fq 'analyzeDashManifest' js/rust-engine.js
           grep -Fq 'classifyMediaUrlJS' js/app.js
