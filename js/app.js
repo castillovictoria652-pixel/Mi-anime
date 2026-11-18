@@ -235,6 +235,13 @@ function openModal(id){modal(id,true)}
 function isWatchRoute(){return /^\/watch\//.test(location.pathname);}
 function watchRouteForEpisode(id){return '/watch/'+encodeURIComponent(String(id));}
 function openPlayerModal(){
+ const playerPage=$('playerModal');
+ // Reactivar explícitamente la página del reproductor tras un cierre.
+ playerPage.inert=false;
+ playerPage.removeAttribute('aria-hidden');
+ playerPage.style.removeProperty('display');
+ playerPage.style.removeProperty('pointer-events');
+ document.body.classList.remove('player-closing');
  document.body.classList.add('player-route');
  modal('playerModal',true);
 }
@@ -243,19 +250,32 @@ function dismissPlayerModal({fromPopState=false}={}){
  if(!playerPage||!playerPage.classList.contains('open'))return;
  // En Android WebView no navegar con history.back()/location.assign() al cerrar:
  // puede dejar una capa de la ruta del reproductor interceptando los toques del catálogo.
+ // Bloquear y retirar la capa del reproductor de forma síncrona: no debe capturar
+ // ningún toque después de cerrar, ni en navegador ni dentro de Android WebView.
+ document.body.classList.remove('player-route','fake-player-open');
+ document.body.classList.add('player-closing');
  try{closeAllPlayer();}catch(error){console.error('Error al detener el reproductor:',error);}
  modal('playerModal',false);
- document.body.classList.remove('player-route','fake-player-open');
- playerPage.classList.remove('fake-player-fullscreen');
+ playerPage.classList.remove('open','fake-player-fullscreen');
+ playerPage.inert=true;
+ playerPage.setAttribute('aria-hidden','true');
+ playerPage.style.setProperty('pointer-events','none','important');
+ playerPage.style.setProperty('display','none','important');
  syncNativeImmersive(false);
  syncNativeOrientation('auto');
  if(isWatchRoute()){
   try{history.replaceState({...history.state,miAnimePlayer:false,miAnimeDirectEntry:false},'', '/');}
   catch(error){console.warn('No se pudo limpiar la ruta del reproductor:',error);}
  }
+ // Restaurar expresamente la capa del catálogo.
+ const appView=$('appView');
+ if(appView){
+  appView.style.removeProperty('pointer-events');
+  appView.inert=false;
+  appView.removeAttribute('aria-hidden');
+ }
+ document.body.classList.remove('player-closing');
  diagnostics.record('player.closed',{platform:window.MiAnimePlatform?.platform||'web',fromPopState:!!fromPopState});
- // Asegurar que la vista del catálogo vuelve a recibir los eventos táctiles.
- $('appView')?.style.removeProperty('pointer-events');
 }
 window.addEventListener('popstate',()=>{
  if(isWatchRoute()){
