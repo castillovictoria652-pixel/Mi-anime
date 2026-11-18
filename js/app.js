@@ -236,52 +236,85 @@ function isWatchRoute(){return /^\/watch\//.test(location.pathname);}
 function watchRouteForEpisode(id){return '/watch/'+encodeURIComponent(String(id));}
 function openPlayerModal(){
  const playerPage=$('playerModal');
- // Reactivar explícitamente la página del reproductor tras un cierre.
+ if(!playerPage)return;
+ // Limpiar el estado de cierre antes de hacer visible el reproductor.
+ document.body.classList.remove('player-closing');
  playerPage.inert=false;
  playerPage.removeAttribute('aria-hidden');
  playerPage.style.removeProperty('display');
+ playerPage.style.removeProperty('visibility');
  playerPage.style.removeProperty('pointer-events');
- document.body.classList.remove('player-closing');
  document.body.classList.add('player-route');
+ playerPage.classList.add('open');
+ playerPage.classList.remove('fake-player-fullscreen');
  modal('playerModal',true);
 }
-function dismissPlayerModal({fromPopState=false}={}){
+function closePlayerView({fromPopState=false}={}){
  const playerPage=$('playerModal');
- if(!playerPage||!playerPage.classList.contains('open'))return;
- // En Android WebView no navegar con history.back()/location.assign() al cerrar:
- // puede dejar una capa de la ruta del reproductor interceptando los toques del catálogo.
- // Bloquear y retirar la capa del reproductor de forma síncrona: no debe capturar
- // ningún toque después de cerrar, ni en navegador ni dentro de Android WebView.
- document.body.classList.remove('player-route','fake-player-open');
- document.body.classList.add('player-closing');
+ if(!playerPage)return;
+ // Cerrar primero la capa visual y detener todos los medios; nunca cambiar
+ // el historial desde el manejador de popstate.
+ document.body.classList.remove('player-route','fake-player-open','player-closing');
  try{closeAllPlayer();}catch(error){console.error('Error al detener el reproductor:',error);}
- modal('playerModal',false);
  playerPage.classList.remove('open','fake-player-fullscreen');
  playerPage.inert=true;
  playerPage.setAttribute('aria-hidden','true');
- playerPage.style.setProperty('pointer-events','none','important');
  playerPage.style.setProperty('display','none','important');
+ playerPage.style.setProperty('visibility','hidden','important');
+ playerPage.style.setProperty('pointer-events','none','important');
  syncNativeImmersive(false);
  syncNativeOrientation('auto');
- if(isWatchRoute()){
-  try{history.replaceState({...history.state,miAnimePlayer:false,miAnimeDirectEntry:false},'', '/');}
-  catch(error){console.warn('No se pudo limpiar la ruta del reproductor:',error);}
- }
- // Restaurar expresamente la capa del catálogo.
  const appView=$('appView');
  if(appView){
+  appView.style.removeProperty('display');
+  appView.style.removeProperty('visibility');
   appView.style.removeProperty('pointer-events');
   appView.inert=false;
   appView.removeAttribute('aria-hidden');
+  appView.classList.remove('hidden');
  }
- document.body.classList.remove('player-closing');
+ const loginView=$('loginView');
+ if(loginView&&!state.user&&!state.guest){
+  appView?.classList.add('hidden');
+  loginView.classList.remove('hidden');
+ }
+ document.body.classList.remove('player-route','player-closing','fake-player-open');
  diagnostics.record('player.closed',{platform:window.MiAnimePlatform?.platform||'web',fromPopState:!!fromPopState});
 }
+function dismissPlayerModal({fromPopState=false}={}){
+ const playerPage=$('playerModal');
+ if(!playerPage)return;
+ // Si se abrió desde el catálogo, volver a la entrada anterior del historial.
+ // Si /watch se abrió directamente, normalizar la URL sin abandonar el sitio.
+ if(!fromPopState&&isWatchRoute()){
+  const directEntry=history.state?.miAnimeDirectEntry===true;
+  if(!directEntry&&history.state?.miAnimePlayer){
+   history.back();
+   return;
+  }
+  try{history.replaceState({...history.state,miAnimePlayer:false,miAnimeDirectEntry:false},'', '/');}
+  catch(error){console.warn('No se pudo normalizar la ruta del reproductor:',error);}
+ }
+ closePlayerView({fromPopState});
+}
 window.addEventListener('popstate',()=>{
+ const playerPage=$('playerModal');
  if(isWatchRoute()){
-  if(!$('playerModal')?.classList.contains('open'))restorePlayerRoute();
- }else if($('playerModal')?.classList.contains('open')){
-  dismissPlayerModal({fromPopState:true});
+  if(!playerPage?.classList.contains('open'))restorePlayerRoute();
+ }else if(playerPage?.classList.contains('open')){
+  closePlayerView({fromPopState:true});
+ }else{
+  // Reparar cualquier estado residual que pudiera bloquear los controles.
+  document.body.classList.remove('player-route','player-closing','fake-player-open');
+  if(playerPage){
+   playerPage.classList.remove('open','fake-player-fullscreen');
+   playerPage.inert=true;
+   playerPage.setAttribute('aria-hidden','true');
+   playerPage.style.setProperty('display','none','important');
+   playerPage.style.setProperty('pointer-events','none','important');
+  }
+  const appView=$('appView');
+  if(appView){appView.inert=false;appView.removeAttribute('aria-hidden');}
  }
 });
 document.querySelectorAll('[data-close="playerModal"]').forEach(button=>{
@@ -693,6 +726,7 @@ $('resetPassword').onclick=async()=>{const {error}=await supabase.auth.resetPass
 function restorePlayerRoute(){
  if(!isWatchRoute())return;
  if(!history.state?.miAnimePlayer)history.replaceState({...history.state,miAnimePlayer:true,miAnimeDirectEntry:true},'',location.href);
+ else if(history.state.miAnimeDirectEntry!==true&&history.state.miAnimeDirectEntry!==false)history.replaceState({...history.state,miAnimeDirectEntry:true},'',location.href);
  const parts=location.pathname.split('/').filter(Boolean);
  if(parts[1]==='movie'){
   const title=titleById(decodeURIComponent(parts[2]||''));
