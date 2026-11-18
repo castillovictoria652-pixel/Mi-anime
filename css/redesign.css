@@ -203,3 +203,23 @@ footer{background:linear-gradient(180deg,rgba(9,13,25,.5),#060811);border-top:1p
 @media(prefers-reduced-motion:reduce){
  *,*:before,*:after{scroll-behavior:auto!important;transition:none!important;animation:none!important}
 }
+
+/* Corrección puntual: el fotograma queda centrado horizontalmente y alineado arriba en web. */
+@media (max-width: 1024px) {
+  html.mianime-web body.player-route #playerModal.open .player-stage {
+    align-items: flex-start !important;
+    justify-content: center !important;
+    margin-top: 0 !important;
+    padding-top: 0 !important;
+  }
+  html.mianime-web body.player-route #playerModal.open .player-stage.video-is-portrait .video-js,
+  html.mianime-web body.player-route #playerModal.open .player-stage.video-is-landscape .video-js {
+    align-self: flex-start !important;
+    margin-top: 0 !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+  }
+  html.mianime-web body.player-route #playerModal.open .player-stage .video-js .vjs-tech {
+    object-position: center top !important;
+  }
+}
