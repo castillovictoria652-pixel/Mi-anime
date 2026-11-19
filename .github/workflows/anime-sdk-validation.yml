@@ -6,6 +6,10 @@ on:
       - "js/anime-sdk-ui.js"
       - "package.json"
       - "wrangler.jsonc"
+      - "js/app.js"
+      - "index.html"
+      - "css/style.css"
+      - "sw.js"
   push:
     branches: [main]
     paths:
