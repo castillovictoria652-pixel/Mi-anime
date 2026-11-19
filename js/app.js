@@ -740,7 +740,7 @@ function adjustSubtitleTiming(deltaMs){
  msg('playerNotice','Sincronización de subtítulos: '+(total>0?'adelantados ':'retrasados ')+Math.abs(total/1000).toFixed(1)+' segundos.');
  if($('subtitleLinkButton')._subtitleTextTrack)$('subtitleLinkButton')._subtitleTextTrack.mode='showing';
 }
-async async function loadEpisodeSubtitle(ep){if(ep?.subtitle_url)await addSubtitleFromLink(ep.subtitle_url,ep.subtitle_language||'es');}
+async function loadEpisodeSubtitle(ep){if(ep?.subtitle_url)await addSubtitleFromLink(ep.subtitle_url,ep.subtitle_language||'es');}
 function toggleSubtitleTrack(){
  const button=$('subtitleLinkButton'),track=button?._subtitleTextTrack||button?._subtitleTrackElement?.track;
  if(track){const enabled=track.mode!=='showing';track.mode=enabled?'showing':'disabled';button.dataset.subtitleEnabled=String(enabled);button.setAttribute('aria-pressed',String(enabled));button.textContent=enabled?'CC ✓':'CC';button.title=enabled?'Desactivar subtítulos':'Activar subtítulos';return;}
