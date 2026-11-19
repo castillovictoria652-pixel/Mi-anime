@@ -81,7 +81,8 @@ export function initCatalogDiscovery({supabase,canImport=()=>false,onImported=()
  const results=document.getElementById('metadataResults');
  const status=document.getElementById('metadataStatus');
  if(!searchInput||!searchButton||!results||!status)return;
- let currentItems=[];\n let activeRequestController=null;
+ let currentItems=[];
+ let activeRequestController=null;
 
  const setStatus=(message,isError=false)=>{status.textContent=message;status.classList.toggle('error',!!isError);};
  const render=items=>{
@@ -118,27 +119,36 @@ export function initCatalogDiscovery({supabase,canImport=()=>false,onImported=()
  async function runSearch(term){
   const clean=String(term||'').trim();
   if(!clean){setStatus('Escribe el nombre de un anime.',true);return;}
-  activeRequestController?.abort();const controller=new AbortController();activeRequestController=controller;\n  searchButton.disabled=true;setStatus('Buscando en AniList y MyAnimeList…');results.replaceChildren();
+  activeRequestController?.abort();
+  const controller=new AbortController();
+  activeRequestController=controller;
+  searchButton.disabled=true;setStatus('Buscando en AniList y MyAnimeList…');results.replaceChildren();
   try{
    let primary=[];
-   try{primary=await searchAniList(clean,controller.signal);}catch(error){console.warn('AniList no disponible',error);}
+   try{primary=await searchAniList(clean,controller.signal);}catch(error){if(controller.signal.aborted)return;console.warn('AniList no disponible',error);}
+   if(controller.signal.aborted)return;
    let secondary=[];
-   if(primary.length<5){try{secondary=await searchMal(clean,controller.signal);}catch(error){console.warn('Jikan no disponible',error);}}
+   if(primary.length<5){try{secondary=await searchMal(clean,controller.signal);}catch(error){if(controller.signal.aborted)return;console.warn('Jikan no disponible',error);}}
+   if(controller.signal.aborted)return;
    const seen=new Set(primary.map(x=>x.name.toLocaleLowerCase()));
    const merged=[...primary,...secondary.filter(x=>!seen.has(x.name.toLocaleLowerCase()))];
    render(merged);
-  }catch(error){setStatus('No se pudo completar la búsqueda: '+error.message,true);}
-  finally{searchButton.disabled=false;}
+  }catch(error){if(!controller.signal.aborted)setStatus('No se pudo completar la búsqueda: '+error.message,true);}
+  finally{if(activeRequestController===controller){activeRequestController=null;searchButton.disabled=false;}}
  }
  async function browse(kind){
-  activeRequestController?.abort();const controller=new AbortController();activeRequestController=controller;\n  searchButton.disabled=true;setStatus('Consultando catálogo AniList…');results.replaceChildren();
+  activeRequestController?.abort();
+  const controller=new AbortController();
+  activeRequestController=controller;
+  searchButton.disabled=true;setStatus('Consultando catálogo AniList…');results.replaceChildren();
   try{
    const query=makeAniListQuery(kind);
    const variables=kind==='seasonal'?{season:(()=>{const m=new Date().getUTCMonth()+1;return m<=3?'WINTER':m<=6?'SPRING':m<=9?'SUMMER':'FALL';})(),year:new Date().getUTCFullYear()}:{};
    const data=await anilist(query,variables,controller.signal);
+   if(controller.signal.aborted)return;
    render((data?.data?.Page?.media||[]).map(normalizeAniList));
-  }catch(error){setStatus('No se pudo consultar AniList: '+error.message,true);}
-  finally{searchButton.disabled=false;}
+  }catch(error){if(!controller.signal.aborted)setStatus('No se pudo consultar AniList: '+error.message,true);}
+  finally{if(activeRequestController===controller){activeRequestController=null;searchButton.disabled=false;}}
  }
  async function importItem(index,button){
   const item=currentItems[index];if(!item)return;
