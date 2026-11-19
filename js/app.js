@@ -580,7 +580,7 @@ async function startPlayer(ep,queue,resumeAt=0){
  state.activeEpisode=ep;const seasonNo=ep.season_number??ep.season??'';const episodeNo=ep.episode_number??ep.number??'';const episodeLabel=(seasonNo!==''&&episodeNo!=='')?`S${String(seasonNo).padStart(2,'0')} E${String(episodeNo).padStart(2,'0')} · `:'';$('playerTitle').textContent=episodeLabel+(ep.title||ep.name||'Reproduciendo');
  const originalUrl=ep.source_url||ep.url;let source=resolveSource(originalUrl),url=source.url;
  diagnostics.record('player.start',{source:source.kind,mode:source.mode});
- const directControls=source.mode==='video'||source.mode==='pcloud'||source.mode==='pcloud-native';$('skipBack').classList.toggle('hidden',!directControls);$('skipForward').classList.toggle('hidden',!directControls);$('playbackRate').closest('label').classList.toggle('hidden',!directControls);$('qualitySelect').closest('label').classList.toggle('hidden',!directControls);
+ const directControls=source.mode==='video'||source.mode==='pcloud'||source.mode==='pcloud-native';$('skipBack').classList.toggle('hidden',!directControls);$('skipForward').classList.toggle('hidden',!directControls);$('playbackRate').closest('label').classList.toggle('hidden',!directControls);$('qualitySelect').closest('label').classList.toggle('hidden',source.mode!=='video');
  $('playerNotice').textContent='';
  if(source.mode==='pcloud'){try{const share=parsePcloudShare(originalUrl);if(!share.code)throw new Error('Formato no reconocido. Usa un enlace público pCloud con ?code=… o #code=….');const streamUrl=new URL('/api/pcloud-stream',location.origin);streamUrl.searchParams.set('code',share.code);if(share.fileid)streamUrl.searchParams.set('fileid',share.fileid);url=streamUrl.toString();source={url,mode:'pcloud-native',kind:'pcloud-native'};}catch(error){$('playerNotice').textContent='No se pudo preparar el vídeo de pCloud: '+error.message;openPlayerModal();return;}}
  if(source.mode==='pcloud-native'){
@@ -589,7 +589,7 @@ async function startPlayer(ep,queue,resumeAt=0){
   const native=$('pcloudPlayer');
   if(!native){$('playerNotice').textContent='No se encontró el reproductor nativo pCloud.';return;}
   pcloudNativeActive=true;
-  native.classList.remove('hidden');
+  native.classList.remove('hidden');updateSubtitleLinkButton();
   native.pause();native.removeAttribute('src');native.load();
   if(native.dataset.mianimeBound!=='true'){bindMediaEvents(native);native.dataset.mianimeBound='true';}
   native.onerror=()=>{const err=native.error;diagnostics.record('player.pcloud-native-error',{code:err?.code||null,networkState:native.networkState,readyState:native.readyState},'error');$('playerNotice').textContent='pCloud no pudo entregar el vídeo. Comprueba el enlace público o vuelve a intentarlo.';};
@@ -642,8 +642,9 @@ function seekPlayer(delta){const video=mediaEl();if(!video||$('drivePlayer').cla
 $('skipBack').onclick=()=>seekPlayer(-10);$('skipForward').onclick=()=>seekPlayer(10);
 function clearExternalSubtitle(){
  const button=$('subtitleLinkButton');if(!button)return;
- if(button._subtitleTrackElement){button._subtitleTrackElement.remove();button._subtitleTrackElement=null;}
- if(button._subtitleTextTrack&&state.videojs&&!button._subtitleTrackElement){try{state.videojs.removeRemoteTextTrack(button._subtitleTextTrack);}catch(error){console.info('No se pudo retirar la pista externa:',error);}}
+ const hadNativeTrack=!!button._subtitleTrackElement;
+ if(hadNativeTrack){button._subtitleTrackElement.remove();button._subtitleTrackElement=null;}
+ if(button._subtitleTextTrack&&state.videojs&&!hadNativeTrack){try{state.videojs.removeRemoteTextTrack(button._subtitleTextTrack);}catch(error){console.info('No se pudo retirar la pista externa:',error);}}
  if(button._subtitleBlobUrl)URL.revokeObjectURL(button._subtitleBlobUrl);
  button._subtitleTextTrack=null;button._subtitleBlobUrl='';button._subtitleOriginalText='';button._subtitleLanguage='es';button._subtitleUrl='';button.dataset.subtitleUrl='';button.dataset.subtitleEnabled='false';button.setAttribute('aria-pressed','false');button.textContent='CC';button.title='Activar subtítulos';
 }
@@ -693,7 +694,7 @@ function installExternalSubtitle(text,language='es',originalUrl='',provider='ext
   const trackElement=document.createElement('track');
   trackElement.kind='subtitles';trackElement.label='Subtítulos';trackElement.srclang=language||'es';trackElement.src=blobUrl;trackElement.default=true;
   native.appendChild(trackElement);button._subtitleTrackElement=trackElement;track=trackElement.track;
-  trackElement.addEventListener('load',()=>{if(track)track.mode='showing';},{once:true});
+  trackElement.addEventListener('load',()=>{const loadedTrack=trackElement.track;if(loadedTrack){loadedTrack.mode='showing';button._subtitleTextTrack=loadedTrack;}},{once:true});
  }else{
   const p=state.videojs;if(!p)throw new Error('El reproductor no está listo para recibir subtítulos.');
   const remote=p.addRemoteTextTrack({kind:'subtitles',src:blobUrl,srclang:language||'es',label:'Subtítulos',default:true},false);
