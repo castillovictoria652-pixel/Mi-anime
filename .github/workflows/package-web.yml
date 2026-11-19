@@ -1,0 +1,38 @@
+name: Package Mi Anime Web
+on:
+  push:
+    branches: [main]
+    paths:
+      - "index.html"
+      - "css/**"
+      - "js/**"
+      - "sw.js"
+      - "manifest.webmanifest"
+      - "cloudflare/**"
+      - "wasm/**"
+      - "wrangler.jsonc"
+      - ".assetsignore"
+      - ".github/workflows/package-web.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Create web ZIP
+        run: |
+          rm -rf package
+          mkdir -p package/Mi-Anime
+          cp index.html sw.js manifest.webmanifest wrangler.jsonc .assetsignore package/Mi-Anime/
+          cp -R css js cloudflare wasm package/Mi-Anime/
+          cd package
+          zip -r Mi-Anime-Web.zip Mi-Anime
+      - name: Upload web ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: Mi-Anime-Web
+          path: package/Mi-Anime-Web.zip
+          retention-days: 7
