@@ -76,3 +76,12 @@ footer{background:#080808;border:0;color:#777;padding:38px 5%}
 .metadata-score{font-size:.82rem;font-weight:700}
 #metadataStatus.error{color:#ff8b8b}
 @media(max-width:560px){.metadata-card{grid-template-columns:76px minmax(0,1fr);gap:10px;padding:9px}.metadata-card>img{width:76px;height:112px}.discovery-actions button{flex:1}}
+
+/* Login interaction and mobile touch fixes */
+#loginView{position:relative;z-index:1;isolation:isolate;min-height:100svh}
+#loginView .auth-card{position:relative;z-index:2;pointer-events:auto}
+#authForm,#authForm label,#authForm input,#authForm button{position:relative;pointer-events:auto}
+#authForm input{display:block;min-width:0;min-height:46px;touch-action:manipulation;user-select:text;-webkit-user-select:text}
+#authForm button{min-height:44px;touch-action:manipulation}
+#authSubmit:disabled,#forgotPassword:disabled{opacity:.65;cursor:wait}
+#loginError{min-height:18px;line-height:1.45;overflow-wrap:anywhere}
