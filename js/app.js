@@ -897,5 +897,6 @@ supabase.auth.onAuthStateChange((_event,session)=>{setTimeout(()=>boot(session?.
 const {data:{session}}=await supabase.auth.getSession();if(session)await boot(session.user);else authMode('login');
 initCatalogDiscovery({supabase,canImport:()=>!!state.admin&&!state.guest,onImported:loadData});
 initAnimeSdkUI();
+window.addEventListener('mianime:play-resolved',event=>{const detail=event.detail||{};if(!detail.url)return;startPlayer({id:'sdk-'+Date.now(),title:detail.title||'Anime',source_url:detail.url,duration_seconds:0},[]);if(Array.isArray(detail.subtitles)&&detail.subtitles.length){const track=detail.subtitles[0];if(track.url){const ep={id:'sdk-subtitle',subtitle_url:track.url,subtitle_language:track.language||'es'};void loadEpisodeSubtitle(ep).catch(error=>diagnostics.record('sdk.subtitle-error',{message:error.message},'warning'));}}});
 // Re-render once Rust/WASM is ready so the same Rust query normalization is used by the UI.
 rustEngineReady.then(engine=>{if(engine)render();});
