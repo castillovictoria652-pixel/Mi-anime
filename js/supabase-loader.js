@@ -3,7 +3,7 @@
 const sources = [
   'https://esm.sh/@supabase/supabase-js@2',
   'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm',
-  'https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js'
+  'https://esm.run/@supabase/supabase-js@2'
 ];
 let supabaseModule = null;
 const failures = [];
