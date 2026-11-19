@@ -46,6 +46,8 @@ export default {
           "Accept": "video/mp4,video/*;q=0.9,*/*;q=0.8"
         });
         if (range) upstreamHeaders.set("Range", range);
+        const ifRange = request.headers.get("If-Range");
+        if (ifRange) upstreamHeaders.set("If-Range", ifRange);
 
         // Probar primero la variante de vídeo y después el enlace público de descarga.
         // Algunos archivos devuelven una variante de vídeo válida pero un host 410.
