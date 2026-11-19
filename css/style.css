@@ -58,3 +58,21 @@ footer{background:#080808;border:0;color:#777;padding:38px 5%}
 
 /* Panel técnico de diagnóstico */
 .diagnostics-summary{white-space:pre-wrap;overflow-wrap:anywhere;max-height:260px;overflow:auto;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.09);border-radius:12px;padding:12px;color:var(--muted);font-size:12px;line-height:1.55}
+
+
+/* Catálogo externo: panel de descubrimiento de metadatos */
+.catalog-discovery{display:grid;gap:14px}
+.catalog-discovery h3{margin:6px 0}
+.discovery-controls{display:flex;gap:8px;flex-wrap:wrap}
+.discovery-controls input{flex:1;min-width:180px}
+.discovery-actions{display:flex;gap:8px;flex-wrap:wrap}
+.metadata-results{display:grid;gap:12px}
+.metadata-card{display:grid;grid-template-columns:100px minmax(0,1fr);gap:14px;padding:12px;border:1px solid rgba(255,255,255,.1);border-radius:14px;background:rgba(255,255,255,.025)}
+.metadata-card>img{width:100px;height:145px;object-fit:cover;border-radius:9px;background:#171923}
+.metadata-card-body{min-width:0;display:grid;align-content:start;gap:6px}
+.metadata-card-body h4,.metadata-card-body p{margin:0}
+.metadata-card-body h4{font-size:1rem}
+.metadata-description{font-size:.88rem;line-height:1.45;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.metadata-score{font-size:.82rem;font-weight:700}
+#metadataStatus.error{color:#ff8b8b}
+@media(max-width:560px){.metadata-card{grid-template-columns:76px minmax(0,1fr);gap:10px;padding:9px}.metadata-card>img{width:76px;height:112px}.discovery-actions button{flex:1}}
