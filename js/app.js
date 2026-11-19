@@ -2,6 +2,7 @@ import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 import { initRustEngine } from './rust-engine.js';
 import { createDiagnostics } from './diagnostics.js';
 import { initCatalogDiscovery } from './catalog-discovery.js';
+import { initAnimeSdkUI } from './anime-sdk-ui.js';
 import { readNativePlatform, buildIntegrationStatus } from './platform-contracts.js';
 
 // Rust se reserva para análisis costosos de manifiestos; las operaciones ligeras permanecen en JavaScript.
@@ -895,5 +896,6 @@ async function boot(user){applyUser(user);if(!user&&!state.guest){$('appView').c
 supabase.auth.onAuthStateChange((_event,session)=>{setTimeout(()=>boot(session?.user||null),0);});
 const {data:{session}}=await supabase.auth.getSession();if(session)await boot(session.user);else authMode('login');
 initCatalogDiscovery({supabase,canImport:()=>!!state.admin&&!state.guest,onImported:loadData});
+initAnimeSdkUI();
 // Re-render once Rust/WASM is ready so the same Rust query normalization is used by the UI.
 rustEngineReady.then(engine=>{if(engine)render();});
