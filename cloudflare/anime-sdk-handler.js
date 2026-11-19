@@ -105,7 +105,9 @@ export async function handleAnimeSdkRequest(request) {
       } else {
         return reply({ error: "Ruta no encontrada." }, 404);
       }
-      return reply(jsonSafe(result));
+      const safeResult = jsonSafe(result);
+      if (cacheable) cacheStore.set(cacheKey, { value: safeResult, expiresAt: Date.now() + 5 * 60_000 });
+      return reply(safeResult);
     } finally {
       clearTimeout(timeout);
     }
