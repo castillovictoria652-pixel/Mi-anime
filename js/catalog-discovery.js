@@ -18,18 +18,20 @@ const ANILIST_FIELDS=`
 `;
 
 async function fetchJson(url,options={},timeoutMs=12000){
- const controller=new AbortController();
+ const controller=new AbortController(),externalSignal=options.signal;
+ const abortFromCaller=()=>controller.abort();
+ if(externalSignal?.aborted)controller.abort();else externalSignal?.addEventListener('abort',abortFromCaller,{once:true});
  const timer=setTimeout(()=>controller.abort(),timeoutMs);
  try{
   const response=await fetch(url,{...options,signal:controller.signal,headers:{accept:'application/json',...(options.headers||{})}});
   if(!response.ok)throw new Error('HTTP '+response.status);
   return await response.json();
- }finally{clearTimeout(timer);}
+ }finally{clearTimeout(timer);externalSignal?.removeEventListener('abort',abortFromCaller);}
 }
 
-async function anilist(query,variables={}){
+async function anilist(query,variables={},signal){
  const body={query,variables};
- return fetchJson(ANILIST_ENDPOINT,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)},15000);
+ return fetchJson(ANILIST_ENDPOINT,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body),signal},15000);
 }
 
 function normalizeAniList(media){
@@ -79,7 +81,7 @@ export function initCatalogDiscovery({supabase,canImport=()=>false,onImported=()
  const results=document.getElementById('metadataResults');
  const status=document.getElementById('metadataStatus');
  if(!searchInput||!searchButton||!results||!status)return;
- let currentItems=[];
+ let currentItems=[];\n let activeRequestController=null;
 
  const setStatus=(message,isError=false)=>{status.textContent=message;status.classList.toggle('error',!!isError);};
  const render=items=>{
@@ -104,24 +106,24 @@ export function initCatalogDiscovery({supabase,canImport=()=>false,onImported=()
   setStatus(items.length+' resultados encontrados.');
  };
 
- async function searchAniList(term){
+ async function searchAniList(term,signal){
   const query=`query($search:String!){ Page(page:1,perPage:18){ media(search:$search,type:ANIME,sort:SEARCH_MATCH,isAdult:false){ ${ANILIST_FIELDS} } } }`;
-  const data=await anilist(query,{search:term});
+  const data=await anilist(query,{search:term},signal);
   return (data?.data?.Page?.media||[]).map(normalizeAniList);
  }
- async function searchMal(term){
-  const data=await fetchJson(JIKAN_ENDPOINT+'/anime?q='+encodeURIComponent(term)+'&limit=10&sfw=true');
+ async function searchMal(term,signal){
+  const data=await fetchJson(JIKAN_ENDPOINT+'/anime?q='+encodeURIComponent(term)+'&limit=10&sfw=true',{signal});
   return (data?.data||[]).map(normalizeMal);
  }
  async function runSearch(term){
   const clean=String(term||'').trim();
   if(!clean){setStatus('Escribe el nombre de un anime.',true);return;}
-  searchButton.disabled=true;setStatus('Buscando en AniList y MyAnimeList…');results.replaceChildren();
+  activeRequestController?.abort();const controller=new AbortController();activeRequestController=controller;\n  searchButton.disabled=true;setStatus('Buscando en AniList y MyAnimeList…');results.replaceChildren();
   try{
    let primary=[];
-   try{primary=await searchAniList(clean);}catch(error){console.warn('AniList no disponible',error);}
+   try{primary=await searchAniList(clean,controller.signal);}catch(error){console.warn('AniList no disponible',error);}
    let secondary=[];
-   if(primary.length<5){try{secondary=await searchMal(clean);}catch(error){console.warn('Jikan no disponible',error);}}
+   if(primary.length<5){try{secondary=await searchMal(clean,controller.signal);}catch(error){console.warn('Jikan no disponible',error);}}
    const seen=new Set(primary.map(x=>x.name.toLocaleLowerCase()));
    const merged=[...primary,...secondary.filter(x=>!seen.has(x.name.toLocaleLowerCase()))];
    render(merged);
@@ -129,11 +131,11 @@ export function initCatalogDiscovery({supabase,canImport=()=>false,onImported=()
   finally{searchButton.disabled=false;}
  }
  async function browse(kind){
-  searchButton.disabled=true;setStatus('Consultando catálogo AniList…');results.replaceChildren();
+  activeRequestController?.abort();const controller=new AbortController();activeRequestController=controller;\n  searchButton.disabled=true;setStatus('Consultando catálogo AniList…');results.replaceChildren();
   try{
    const query=makeAniListQuery(kind);
    const variables=kind==='seasonal'?{season:(()=>{const m=new Date().getUTCMonth()+1;return m<=3?'WINTER':m<=6?'SPRING':m<=9?'SUMMER':'FALL';})(),year:new Date().getUTCFullYear()}:{};
-   const data=await anilist(query,variables);
+   const data=await anilist(query,variables,controller.signal);
    render((data?.data?.Page?.media||[]).map(normalizeAniList));
   }catch(error){setStatus('No se pudo consultar AniList: '+error.message,true);}
   finally{searchButton.disabled=false;}
@@ -147,7 +149,7 @@ export function initCatalogDiscovery({supabase,canImport=()=>false,onImported=()
    const {data:existing,error:lookupError}=await supabase.from('series').select('id').eq('name',item.name).limit(1);
    if(lookupError)throw lookupError;
    if(existing?.length){setStatus('Este título ya existe en tu catálogo.');button.textContent='Ya está añadido';return;}
-   const row={type:'series',name:item.name,titulo:item.name,description:item.description,poster:item.poster,genres:item.genres.join(', '),rating:Number(item.rating)||0,url:''};
+   const sourcePrefix=item.source==='AniList'?'anilist':'mal';const row={id:sourcePrefix+'-'+String(item.sourceId),type:'series',name:item.name,titulo:item.name,description:item.description,poster:item.poster,genres:item.genres.join(', '),rating:Number(item.rating)||0,url:''};
    const {error}=await supabase.from('series').insert(row);
    if(error)throw error;
    button.textContent='Añadido ✓';setStatus(item.name+' se añadió a Mi Anime. La ficha no incluye video ni enlace de reproducción.');
