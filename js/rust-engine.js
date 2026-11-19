@@ -79,7 +79,7 @@ export function initRustEngine() {
       const detail = { version: engine.version, backend: engine.backend, loadMs: Math.round(performance.now() - startedAt) };
       window.MiAnimeRuntime = Object.freeze({ ...detail, ready: true, fallback: false });
       document.documentElement.dataset.rustEngine = 'ready';
-      document.dispatchEvent(new CustomEvent('mianime:rust-ready', { detail }));
+      window.dispatchEvent(new CustomEvent('mianime:rust-ready', { detail }));
       console.info(engine.version, detail);
       return engine;
     } catch (error) {
@@ -103,7 +103,7 @@ export function initRustEngine() {
       window.miAnimeRust = fallback;
       window.MiAnimeRuntime = Object.freeze({ version: fallback.version, backend: fallback.backend, ready: true, fallback: true, reason: String(error?.message || error) });
       document.documentElement.dataset.rustEngine = 'fallback';
-      document.dispatchEvent(new CustomEvent('mianime:rust-fallback', { detail: window.MiAnimeRuntime }));
+      window.dispatchEvent(new CustomEvent('mianime:rust-fallback', { detail: window.MiAnimeRuntime }));
       console.info('Rust/WASM no disponible; motor alternativo JavaScript activo.', error);
       return fallback;
     }

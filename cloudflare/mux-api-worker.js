@@ -89,7 +89,7 @@ export default {
         const assetId = up?.data?.asset_id;
         if (!assetId) {
           const status = up?.data?.status || "waiting";
-          if (status === "errored" || status === "cancelled") return response({ status: "error", error: "Mux no pudo completar la carga." }, 200, origin, env);
+          if (status === "errored" || status === "cancelled" || status === "timed_out") return response({ status: "error", error: "Mux no pudo completar la carga." }, 200, origin, env);
           return response({ status: "uploading" }, 200, origin, env);
         }
         const assetRes = await fetch("https://api.mux.com/video/v1/assets/" + encodeURIComponent(assetId), { headers });
