@@ -384,7 +384,7 @@ $('authForm').addEventListener('submit',async e=>{
  const btn=$('authSubmit'),original=btn.textContent;
  const email=$('authEmail').value.trim(),password=$('authPassword').value;
  if(!email||!password){msg('loginError','Escribe tu correo y contraseña.');return;}
- if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)){msg('loginError','Introduce el correo electrónico con el que registraste tu cuenta.');$('authEmail').focus();return;}
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){msg('loginError','Introduce el correo electrónico con el que registraste tu cuenta.');$('authEmail').focus();return;}
  if(password.length<6){msg('loginError','La contraseña debe tener al menos 6 caracteres.');$('authPassword').focus();return;}
  btn.disabled=true;btn.textContent=$('authForm').dataset.mode==='register'?'Creando cuenta…':'Verificando acceso…';
  msg('loginError','');
