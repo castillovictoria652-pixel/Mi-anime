@@ -25,8 +25,8 @@ export default {
           headers: {
             "Access-Control-Allow-Origin": APP_ORIGIN,
             "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
-            "Access-Control-Allow-Headers": "Range, Content-Type",
-            "Access-Control-Expose-Headers": "Accept-Ranges, Content-Length, Content-Range",
+            "Access-Control-Allow-Headers": "Range, If-Range, Accept, Content-Type",
+            "Access-Control-Expose-Headers": "Accept-Ranges, Content-Length, Content-Range, Content-Type, ETag, Last-Modified",
             "Access-Control-Max-Age": "86400",
             "Vary": "Origin"
           }
@@ -46,6 +46,8 @@ export default {
           "Accept": "video/mp4,video/*;q=0.9,*/*;q=0.8"
         });
         if (range) upstreamHeaders.set("Range", range);
+        const ifRange = request.headers.get("If-Range");
+        if (ifRange) upstreamHeaders.set("If-Range", ifRange);
 
         // Probar primero la variante de vídeo y después el enlace público de descarga.
         // Algunos archivos devuelven una variante de vídeo válida pero un host 410.
@@ -168,7 +170,7 @@ export default {
 
         const headers = new Headers({
           "Access-Control-Allow-Origin": APP_ORIGIN,
-          "Access-Control-Expose-Headers": "Accept-Ranges, Content-Length, Content-Range",
+          "Access-Control-Expose-Headers": "Accept-Ranges, Content-Length, Content-Range, Content-Type, ETag, Last-Modified",
           "Cache-Control": "no-store",
           "Content-Disposition": "inline",
           "X-Content-Type-Options": "nosniff",
