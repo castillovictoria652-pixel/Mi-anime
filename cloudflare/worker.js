@@ -1,3 +1,5 @@
+import { handleAnimeSdkRequest } from "./anime-sdk-handler.js";
+
 const APP_ORIGIN = "https://netflix.castillovictoria652.workers.dev";
 
 function json(data, status = 200) {
@@ -15,6 +17,9 @@ function json(data, status = 200) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+
+    const animeSdkResponse = await handleAnimeSdkRequest(request);
+    if (animeSdkResponse) return animeSdkResponse;
 
     if (url.pathname === "/api/pcloud-stream") {
       const origin = request.headers.get("Origin") || "";

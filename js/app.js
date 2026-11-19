@@ -2,6 +2,7 @@ import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 import { initRustEngine } from './rust-engine.js';
 import { createDiagnostics } from './diagnostics.js';
 import { initCatalogDiscovery } from './catalog-discovery.js';
+import { initAnimeSdkUI } from './anime-sdk-ui.js';
 import { readNativePlatform, buildIntegrationStatus } from './platform-contracts.js';
 
 // Rust se reserva para análisis costosos de manifiestos; las operaciones ligeras permanecen en JavaScript.
@@ -343,12 +344,75 @@ document.querySelectorAll('[data-close="playerModal"]').forEach(button=>{
 function closeAllPlayer(){clearExternalSubtitle();updateSubtitleLinkButton(false);document.body.classList.remove('player-route');modal('playerModal',false);flushActiveProgress();const nativePcloud=$('pcloudPlayer');if(nativePcloud){nativePcloud.pause();nativePcloud.removeAttribute('src');nativePcloud.load();nativePcloud.classList.add('hidden');}pcloudNativeActive=false;subtitleTimingAdjustmentMs=0;if($('subtitleSyncValue'))$('subtitleSyncValue').textContent='−0.5 s';if(state.playerRetryTimer){clearTimeout(state.playerRetryTimer);state.playerRetryTimer=null;}state.currentSourceUrl='';state.playerRetryCount=0;syncNativePlayback(false);syncNativeOrientation('auto');try{if(screen.orientation?.unlock)screen.orientation.unlock();}catch(e){}if(document.fullscreenElement&&$('playerShell')?.contains(document.fullscreenElement))document.exitFullscreen?.().catch(()=>{});if(state.plyrSettingsObserver){state.plyrSettingsObserver.disconnect();state.plyrSettingsObserver=null;}if(state.videojs){try{state.videojs.pause();state.videojs.reset();}catch(e){console.warn('No se pudo reiniciar Video.js',e);}}$('playerStage')?.classList.remove('pcloud-native-player');$('playerModal')?.classList.remove('fake-player-fullscreen');document.body.classList.remove('fake-player-open');if(state.hls){state.hls.destroy();state.hls=null;}const video=mediaEl();if(video){video.pause();video.querySelectorAll('track').forEach(track=>track.remove());video.removeAttribute('src');video.load();}const oldFrame=$('drivePlayer');if(oldFrame){const freshFrame=oldFrame.cloneNode(false);freshFrame.removeAttribute('src');freshFrame.classList.add('hidden');oldFrame.replaceWith(freshFrame);}if(state.videojs)state.videojs.el()?.classList.add('hidden');else video?.classList.add('hidden');}
 document.querySelectorAll('[data-close]:not([data-close="playerModal"])').forEach(b=>b.addEventListener('click',()=>modal(b.dataset.close,false)));
 document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',e=>{if(e.target===m){if(m.id==='playerModal'){dismissPlayerModal();return;}modal(m.id,false);}}));
-function applyUser(user){state.user=user;state.guest=!user;state.admin=!!user&&String(user.email||'').toLowerCase()===ADMIN_EMAIL;$('adminOpen').classList.add('hidden');$('logout').classList.add('hidden');$('profileButton').textContent=(user?.email||'U').slice(0,1).toUpperCase();$('profileMenuProfile').textContent=user?'Mi perfil':'Iniciar sesión';$('profileMenuProfile').classList.remove('hidden');$('profileMenuAdmin').classList.toggle('hidden',!state.admin);$('profileMenuLogout').classList.toggle('hidden',!user);$('profileMenuExit').classList.toggle('hidden',!state.guest);}
-function authMode(mode){const reg=mode==='register';$('authHeading').textContent=reg?'Crear cuenta':'Iniciar sesión';$('authSubtitle').textContent=reg?'Regístrate para sincronizar tu biblioteca.':'Entra para continuar viendo tus animes favoritos.';$('authSubmit').textContent=reg?'Crear cuenta':'Iniciar sesión';$('authSwitchText').textContent=reg?'¿Ya tienes cuenta?':'¿No tienes cuenta?';$('authSwitch').textContent=reg?'Iniciar sesión':'Crear cuenta';$('forgotPassword').classList.toggle('hidden',reg);$('authForm').dataset.mode=mode;msg('loginError','');}
-$('guestAccess').onclick=async()=>{state.guest=true;state.user=null;state.admin=false;$('loginView').classList.add('hidden');$('appView').classList.remove('hidden');try{await loadData();}catch(err){console.error(err);alert('No se pudo cargar el catálogo para invitados: '+err.message);}};
-$('authSwitch').onclick=()=>authMode($('authForm').dataset.mode==='register'?'login':'register');
-$('authForm').onsubmit=async e=>{e.preventDefault();const btn=$('authSubmit');btn.disabled=true;try{const email=$('authEmail').value.trim(),password=$('authPassword').value;if(e.target.dataset.mode==='register'){const {data,error}=await supabase.auth.signUp({email,password});if(error)throw error;msg('loginError',data.session?'Cuenta creada.':'Cuenta creada. Confirma tu correo para entrar.');}else{const {error}=await supabase.auth.signInWithPassword({email,password});if(error)throw error;}}catch(err){msg('loginError',err.message||'No se pudo iniciar sesión.');}finally{btn.disabled=false;}};
-$('forgotPassword').onclick=async()=>{const email=$('authEmail').value.trim();if(!email){msg('loginError','Escribe tu correo primero.');return;}const {error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:location.origin});msg('loginError',error?error.message:'Te enviamos un enlace para restablecer la contraseña.');};
+function applyUser(user){
+ state.user=user;
+ if(user)state.guest=false;
+ state.admin=!!user&&String(user.email||'').toLowerCase()===ADMIN_EMAIL;
+ $('adminOpen').classList.add('hidden');$('logout').classList.add('hidden');
+ $('profileButton').textContent=(user?.email||'U').slice(0,1).toUpperCase();
+ $('profileMenuProfile').textContent=user?'Mi perfil':'Iniciar sesión';
+ $('profileMenuProfile').classList.remove('hidden');
+ $('profileMenuAdmin').classList.toggle('hidden',!state.admin);
+ $('profileMenuLogout').classList.toggle('hidden',!user);
+ $('profileMenuExit').classList.toggle('hidden',!state.guest);
+}
+function authMode(mode){
+ const reg=mode==='register';
+ $('authHeading').textContent=reg?'Crear cuenta':'Iniciar sesión';
+ $('authSubtitle').textContent=reg?'Regístrate con tu correo para sincronizar tu biblioteca.':'Entra con el correo y la contraseña de tu cuenta.';
+ $('authSubmit').textContent=reg?'Crear cuenta':'Iniciar sesión';
+ $('authSwitchText').textContent=reg?'¿Ya tienes cuenta?':'¿No tienes cuenta?';
+ $('authSwitch').textContent=reg?'Iniciar sesión':'Crear cuenta';
+ $('forgotPassword').classList.toggle('hidden',reg);
+ $('authForm').dataset.mode=mode;
+ $('authEmail').setAttribute('autocomplete','username');
+ $('authEmail').setAttribute('aria-label','Correo electrónico de tu cuenta');
+ $('authPassword').setAttribute('autocomplete',reg?'new-password':'current-password');
+ $('authPassword').setAttribute('aria-label','Contraseña');
+ $('authPassword').minLength=6;
+ $('authSubmit').disabled=false;
+ msg('loginError','');
+}
+$('guestAccess').onclick=async()=>{
+ state.guest=true;state.user=null;state.admin=false;
+ $('loginView').classList.add('hidden');$('appView').classList.remove('hidden');
+ try{await loadData();}catch(err){console.error(err);alert('No se pudo cargar el catálogo para invitados: '+err.message);}
+};
+$('authSwitch').addEventListener('click',()=>authMode($('authForm').dataset.mode==='register'?'login':'register'));
+$('authForm').addEventListener('submit',async e=>{
+ e.preventDefault();
+ const btn=$('authSubmit'),original=btn.textContent;
+ const email=$('authEmail').value.trim(),password=$('authPassword').value;
+ if(!email||!password){msg('loginError','Escribe tu correo y contraseña.');return;}
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){msg('loginError','Introduce el correo electrónico con el que registraste tu cuenta.');$('authEmail').focus();return;}
+ if(password.length<6){msg('loginError','La contraseña debe tener al menos 6 caracteres.');$('authPassword').focus();return;}
+ btn.disabled=true;btn.textContent=$('authForm').dataset.mode==='register'?'Creando cuenta…':'Verificando acceso…';
+ msg('loginError','');
+ try{
+  if($('authForm').dataset.mode==='register'){
+   const {data,error}=await supabase.auth.signUp({email,password});
+   if(error)throw error;
+   msg('loginError',data.session?'Cuenta creada. Entrando…':'Cuenta creada. Revisa tu correo y confirma la dirección antes de iniciar sesión.');
+  }else{
+   const {data,error}=await supabase.auth.signInWithPassword({email,password});
+   if(error)throw error;
+   if(data?.user){state.guest=false;await boot(data.user);}
+  }
+ }catch(err){
+  const message=String(err?.message||'');
+  msg('loginError',/invalid login credentials/i.test(message)?'El correo o la contraseña no son correctos.':/email not confirmed/i.test(message)?'Debes confirmar tu correo antes de iniciar sesión.':/fetch|network|timeout/i.test(message)?'No se pudo conectar con el servicio de acceso. Comprueba tu conexión e inténtalo otra vez.':message||'No se pudo iniciar sesión.');
+ }finally{
+  btn.disabled=false;btn.textContent=original;
+ }
+});
+$('forgotPassword').addEventListener('click',async()=>{
+ const email=$('authEmail').value.trim();
+ if(!email){msg('loginError','Escribe primero el correo de tu cuenta.');$('authEmail').focus();return;}
+ const btn=$('forgotPassword');btn.disabled=true;
+ try{const {error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:location.origin});if(error)throw error;msg('loginError','Si existe una cuenta con ese correo, recibirás un enlace para restablecer la contraseña.');}
+ catch(err){msg('loginError',err.message||'No se pudo enviar el enlace.');}
+ finally{btn.disabled=false;}
+});
 $('logout').onclick=async()=>{await supabase.auth.signOut();};
 async function loadData(){
  if(!navigator.onLine){if(restoreOfflineCatalog())return;throw new Error('No hay conexión y todavía no existe un catálogo guardado en este dispositivo. Conéctate una vez para sincronizarlo.');}
@@ -893,7 +957,9 @@ function restorePlayerRoute(){
 }
 async function boot(user){applyUser(user);if(!user&&!state.guest){$('appView').classList.add('hidden');$('loginView').classList.remove('hidden');return;}$('loginView').classList.add('hidden');$('appView').classList.remove('hidden');try{await loadData();restorePlayerRoute();}catch(err){diagnostics.record('data.load-error',{message:err.message},'error');console.error(err);alert('La aplicación necesita actualizar la base de datos en Supabase: '+err.message);}}
 supabase.auth.onAuthStateChange((_event,session)=>{setTimeout(()=>boot(session?.user||null),0);});
-const {data:{session}}=await supabase.auth.getSession();if(session)await boot(session.user);else authMode('login');
+try{const {data:{session}}=await supabase.auth.getSession();if(session)await boot(session.user);else authMode('login');}catch(error){authMode('login');msg('loginError','No se pudo comprobar la sesión. Verifica tu conexión e inténtalo nuevamente.');diagnostics.record('auth.session-check-error',{message:error.message},'warning');}
 initCatalogDiscovery({supabase,canImport:()=>!!state.admin&&!state.guest,onImported:loadData});
+initAnimeSdkUI();
+window.addEventListener('mianime:play-resolved',event=>{const detail=event.detail||{};if(!detail.url)return;startPlayer({id:'sdk-'+Date.now(),title:detail.title||'Anime',source_url:detail.url,duration_seconds:0},[]);if(Array.isArray(detail.subtitles)&&detail.subtitles.length){const track=detail.subtitles[0];if(track.url){const ep={id:'sdk-subtitle',subtitle_url:track.url,subtitle_language:track.language||'es'};void loadEpisodeSubtitle(ep).catch(error=>diagnostics.record('sdk.subtitle-error',{message:error.message},'warning'));}}});
 // Re-render once Rust/WASM is ready so the same Rust query normalization is used by the UI.
 rustEngineReady.then(engine=>{if(engine)render();});
