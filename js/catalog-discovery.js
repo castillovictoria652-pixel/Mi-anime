@@ -79,7 +79,6 @@ export function initCatalogDiscovery({supabase,canImport=()=>false,onImported=()
  const results=document.getElementById('metadataResults');
  const status=document.getElementById('metadataStatus');
  if(!searchInput||!searchButton||!results||!status)return;
- let requestController=null;
  let currentItems=[];
 
  const setStatus=(message,isError=false)=>{status.textContent=message;status.classList.toggle('error',!!isError);};
@@ -117,7 +116,6 @@ export function initCatalogDiscovery({supabase,canImport=()=>false,onImported=()
  async function runSearch(term){
   const clean=String(term||'').trim();
   if(!clean){setStatus('Escribe el nombre de un anime.',true);return;}
-  requestController?.abort();requestController=new AbortController();
   searchButton.disabled=true;setStatus('Buscando en AniList y MyAnimeList…');results.replaceChildren();
   try{
    let primary=[];
