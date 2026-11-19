@@ -1,0 +1,29 @@
+name: Anime SDK Worker validation
+on:
+  pull_request:
+    paths:
+      - "cloudflare/**"
+      - "js/anime-sdk-ui.js"
+      - "package.json"
+      - "wrangler.jsonc"
+  push:
+    branches: [main]
+    paths:
+      - "cloudflare/**"
+      - "js/anime-sdk-ui.js"
+      - "package.json"
+      - "wrangler.jsonc"
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm install --no-audit --no-fund
+      - run: node --check cloudflare/worker.js
+      - run: node --check cloudflare/anime-sdk-handler.js
+      - run: node --check js/anime-sdk-ui.js
+      - run: npx wrangler deploy --dry-run --outdir .wrangler-dry-run
