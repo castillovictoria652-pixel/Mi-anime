@@ -1,0 +1,26 @@
+name: Mi Anime syntax checks
+on:
+  push:
+    branches: [feature/catalog-player-refresh]
+  pull_request:
+    branches: [main]
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check JavaScript syntax
+        run: |
+          node --check js/app.js
+          node --check js/catalog-discovery.js
+      - name: Check required player and catalog wiring
+        run: |
+          grep -q 'id="pcloudPlayer"' index.html
+          grep -q 'id="subtitleSyncMinus"' index.html
+          grep -q 'id="subtitleSyncPlus"' index.html
+          grep -q "mode:'pcloud-native'" js/app.js
+          grep -q 'function adjustSubtitleTiming' js/app.js
+          grep -q 'initCatalogDiscovery' js/app.js
