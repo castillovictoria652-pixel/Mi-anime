@@ -1,9 +1,9 @@
 import {
-  HttpClient, AllmangaProvider, MangadexProvider, AnilistMeta, MalMeta,
+  HttpClient, FetchTransport, AllmangaProvider, MangadexProvider, AnilistMeta, MalMeta,
   MappingClient, GogoanimeProvider, BloggerExtractor
 } from "anime-sdk";
 
-const http = new HttpClient({ timeoutMs: 25_000 });
+const http = new HttpClient({ timeoutMs: 25_000, transport: new FetchTransport() });
 const mapping = new MappingClient(http);
 const allmanga = new AllmangaProvider(http);
 const mangadex = new MangadexProvider(http);
