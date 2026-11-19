@@ -1,4 +1,4 @@
-import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+import { createClient } from './supabase-loader.js';
 import { initRustEngine } from './rust-engine.js';
 import { createDiagnostics } from './diagnostics.js';
 import { initCatalogDiscovery } from './catalog-discovery.js';
