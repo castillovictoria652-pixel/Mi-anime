@@ -1,0 +1,34 @@
+name: Restore archived advanced update
+on:
+  push:
+    branches:
+      - update/mi-anime-completa
+    paths:
+      - Mi-Anime-Advanced-Update.zip
+      - .github/workflows/restore-advanced-update.yml
+      - restore-trigger.txt
+permissions:
+  contents: write
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - name: Extract the original update archive
+        run: |
+          test -s Mi-Anime-Advanced-Update.zip
+          mkdir -p /tmp/mi-anime-restore
+          unzip -oq Mi-Anime-Advanced-Update.zip -d /tmp/mi-anime-restore
+          cp -a /tmp/mi-anime-restore/. .
+          rm -f Mi-Anime-Advanced-Update.zip restore-trigger.txt .github/workflows/restore-advanced-update.yml
+      - name: Commit restored project files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -m "Restore complete advanced update from archive"
+            git push origin HEAD:${{ github.ref_name }}
+          fi
