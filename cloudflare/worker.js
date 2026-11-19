@@ -25,8 +25,8 @@ export default {
           headers: {
             "Access-Control-Allow-Origin": APP_ORIGIN,
             "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
-            "Access-Control-Allow-Headers": "Range, Content-Type",
-            "Access-Control-Expose-Headers": "Accept-Ranges, Content-Length, Content-Range",
+            "Access-Control-Allow-Headers": "Range, If-Range, Accept, Content-Type",
+            "Access-Control-Expose-Headers": "Accept-Ranges, Content-Length, Content-Range, Content-Type, ETag, Last-Modified",
             "Access-Control-Max-Age": "86400",
             "Vary": "Origin"
           }
@@ -168,7 +168,7 @@ export default {
 
         const headers = new Headers({
           "Access-Control-Allow-Origin": APP_ORIGIN,
-          "Access-Control-Expose-Headers": "Accept-Ranges, Content-Length, Content-Range",
+          "Access-Control-Expose-Headers": "Accept-Ranges, Content-Length, Content-Range, Content-Type, ETag, Last-Modified",
           "Cache-Control": "no-store",
           "Content-Disposition": "inline",
           "X-Content-Type-Options": "nosniff",
