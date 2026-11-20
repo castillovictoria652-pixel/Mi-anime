@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 
 const app = fs.readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
 const map = JSON.parse(fs.readFileSync(new URL('../config/subwebs.json', import.meta.url), 'utf8'));
-const expected = ['/','/login','/anime','/series','/peliculas','/mi-lista','/historial','/anime/:id','/series/:id','/peliculas/:id','/episodios/:seriesId','/watch/:episodeId','/perfil','/admin'];
+const expected = ['/','/login','/anime','/series','/peliculas','/mi-lista','/historial','/anime/:id','/series/:id','/peliculas/:id','/episodios/:seriesId','/watch/:episodeId','/watch/movie/:movieId','/perfil','/admin'];
 for (const route of expected) assert.ok(map.pages.some(page => page.path === route), `Missing route: ${route}`);
 for (const token of ['function navigateAppView','function restoreAppRoute','function appRouteFromLocation','function navigateToWatch','supabase.auth.getSession()']) {
   assert.ok(app.includes(token), `Missing application contract: ${token}`);
