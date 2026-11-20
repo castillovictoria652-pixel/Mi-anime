@@ -21,7 +21,8 @@ La aplicación dispone de rutas profundas independientes para inicio, autenticac
 | Ficha de serie | /series/:id | Sesión o invitado |
 | Ficha de película | /peliculas/:id | Sesión o invitado |
 | Temporadas/episodios | /episodios/:seriesId | Sesión o invitado |
-| Reproductor | /watch/:episodeId | Sesión o invitado |
+| Reproductor de episodios | /watch/:episodeId | Sesión o invitado |
+| Reproductor de películas | /watch/movie/:movieId | Sesión o invitado |
 | Perfil | /perfil | Cuenta |
 | Administración | /admin | Administrador |
 
