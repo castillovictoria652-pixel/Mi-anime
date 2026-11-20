@@ -20,7 +20,7 @@
       "id": "anime",
       "path": "/anime",
       "futureSubdomain": "anime",
-      "view": "series"
+      "view": "anime"
     },
     {
       "id": "series",
