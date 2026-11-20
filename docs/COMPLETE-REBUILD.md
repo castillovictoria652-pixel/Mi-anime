@@ -40,7 +40,10 @@ Se conserva Supabase Auth y el flujo existente de sesión persistente. Las cuent
 
 - Catálogos separados de anime y series de TV, además de películas, con clasificación persistida y migración aditiva.
 - Catálogo y metadatos AniList/MyAnimeList.
-- Proveedores AllManga, Gogoanime y MangaDex y extracción Blogger habilitada por el Worker.
+- Fuentes de episodios de anime intercambiables desde el panel de administración: AllManga, AnimeParadise, Anikoto, MegaPlay y Gogoanime; búsqueda automática paralela o selección manual. La preferencia seleccionada se conserva en el navegador de administración.
+- MangaDex se mantiene como proveedor de manga, no como fuente de vídeo.
+- El catálogo de películas y series de TV conserva sus fuentes de reproducción propias (pCloud, Mux, Cloudinary, enlaces directos y proveedores de almacenamiento ya admitidos). El SDK de anime no aporta proveedores de reproducción de películas/series de TV; para automatizar esos catálogos se requieren servicios con derechos de distribución y sus APIs/credenciales. No se marca como completa una cobertura que no se haya verificado.
+- Extracción Blogger habilitada por el Worker. La disponibilidad, idioma, doblaje y subtítulos varían por proveedor; la búsqueda automática reúne resultados, no garantiza que todos los episodios de una obra estén disponibles.
 - pCloud como una fuente más dentro del reproductor Video.js/HTML5 unificado.
 - Reproducción HLS, selección de calidad cuando esté disponible, subtítulos externos, sincronización CC, pantalla completa, recuperación y reanudación.
 - Temporadas, episodios, lista personal, historial y progreso.
