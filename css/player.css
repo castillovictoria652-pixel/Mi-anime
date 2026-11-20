@@ -167,11 +167,6 @@ body.fake-player-open{overflow:hidden!important;overscroll-behavior:none!importa
 #player::-webkit-media-controls-fullscreen-button{display:none!important;-webkit-appearance:none!important}
 #player::-webkit-media-controls-overflow-button{display:none!important}
 
-/* Modo reproductor oficial pCloud: el iframe ocupa el escenario completo. */
-.player-stage.pcloud-native-player{min-height:65vh!important;height:min(72vh,760px)!important;background:#000!important;overflow:hidden!important}
-.player-stage.pcloud-native-player>#drivePlayer{display:block!important;position:absolute!important;inset:0!important;width:100%!important;height:100%!important;border:0!important;background:#000!important}
-.player-stage.pcloud-native-player>.player-tools{display:none!important}
-@media(max-width:650px){.player-stage.pcloud-native-player{height:68vh!important;min-height:360px!important}}
 
 .player-stage>.player-tools{display:none!important}
 
@@ -456,7 +451,7 @@ body.player-route .player-page{display:flex}
 /* =========================================================
    Mi Anime Player 2.0 — controles avanzados y CC accesible
    Este bloque final prevalece sobre reglas antiguas sin eliminar
-   compatibilidad con WebView, pCloud, Mux y Video.js.
+   compatibilidad con WebView, Mux y Video.js.
    ========================================================= */
 .player-stage .video-js .vjs-control-bar{
   height:48px!important;
@@ -495,25 +490,6 @@ body.player-route .player-page{display:flex}
   .player-stage>.subtitle-link-button{right:10px!important;bottom:54px!important;min-width:46px!important;height:36px!important;}
 }
 
-/* Mi Anime Player 3.0: pCloud se reproduce con HTML5 nativo y conserva el proxy Range del Worker. */
-.player-stage>.pcloud-native-video{display:block!important;width:100%!important;height:auto!important;max-height:80vh!important;aspect-ratio:16/9!important;object-fit:contain!important;background:#000!important}
-.player-stage>.pcloud-native-video.hidden{display:none!important}
-.player-stage .subtitle-sync-value{display:inline-flex;align-items:center;color:#fff;font-size:11px;font-weight:700;padding:6px 8px;border:1px solid rgba(255,255,255,.22);border-radius:6px;background:rgba(0,0,0,.65)}
-@media(max-width:650px){.player-stage .subtitle-sync-value{font-size:10px;padding:5px 6px}.player-stage>.pcloud-native-video{max-height:72vh!important}}
-
-/* Controles propios accesibles también con el reproductor nativo pCloud. */
-.player-stage>.player-tools{display:flex!important;position:absolute!important;left:0!important;right:0!important;bottom:0!important;z-index:40!important;flex-wrap:wrap!important;justify-content:center!important;align-items:center!important;gap:7px!important;padding:28px 10px 10px!important;background:linear-gradient(0deg,rgba(0,0,0,.94),rgba(0,0,0,.55) 70%,transparent)!important;pointer-events:auto!important}
-.player-stage>#pcloudPlayer{display:block;width:100%;height:100%;min-height:240px;object-fit:contain;background:#000}
-.player-stage>#pcloudPlayer.hidden{display:none!important}
-
-/* Controles dedicados del motor pCloud: no dependen de los controles nativos del navegador. */
-.player-stage .pcloud-volume-control{display:inline-flex;align-items:center;gap:7px;min-width:112px}
-.player-stage .pcloud-volume-control input{width:82px;accent-color:#e50914;cursor:pointer}
-.player-stage #pcloudPlayPause,.player-stage #pcloudMute,.player-stage #pcloudRetry{white-space:nowrap}
-.player-stage #pcloudRetry{border-color:rgba(255,255,255,.35)}
-@media(max-width:650px){
- .player-stage .pcloud-volume-control{min-width:92px;font-size:11px}
- .player-stage .pcloud-volume-control input{width:62px}
  .player-stage>.player-tools{gap:5px!important;padding:24px 6px 8px!important}
  .player-stage>.player-tools button{font-size:11px}
 }

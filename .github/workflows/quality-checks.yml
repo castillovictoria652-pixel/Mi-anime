@@ -40,11 +40,20 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - name: Install provider SDK and Worker toolchain
+        run: npm install --no-audit --no-fund
+      - name: Bundle Cloudflare Worker in dry-run mode
+        run: npx wrangler deploy --dry-run --outdir /tmp/mi-anime-worker --config wrangler.jsonc
       - name: Validate application modules
         run: |
           node --input-type=module --check < js/app.js
           node --input-type=module --check < js/rust-engine.js
           node --input-type=module --check < js/diagnostics.js
+          node --input-type=module --check < js/catalog-discovery.js
+          grep -Fq "'/api/'+path+'?'" js/catalog-discovery.js
+          grep -Fq 'api/media-proxy?url=' js/catalog-discovery.js
+          grep -Fq 'api/media-proxy?url=' js/catalog-discovery.js
+          grep -Fq 'mi-anime:play-provider-source' js/app.js
           node --check js/visual-effects.js
           node scripts/verify_memory_contract.mjs
           node --input-type=module --check < sw.js
@@ -56,6 +65,8 @@ jobs:
           grep -Fxq '/cloudflare/' .assetsignore
           grep -Fxq '/database/' .assetsignore
           grep -Fxq '/wrangler.jsonc' .assetsignore
+          grep -Fxq '/node_modules/' .assetsignore
+          grep -Fxq '/package.json' .assetsignore
           grep -Fxq '/*.sql' .assetsignore
           grep -Fq "muxVideo(url)?'hls'" js/app.js
           grep -Fq "source_type in ('direct','cloudinary','google_drive','hls')" database/migration-v2.sql
@@ -76,6 +87,12 @@ jobs:
           grep -Fq 'const progressWriteAt=new Map()' js/app.js
           grep -Fq 'analyzeDashManifest' js/rust-engine.js
           grep -Fq 'classifyMediaUrlJS' js/app.js
+          grep -Fq 'url.pathname === "/api/catalog"' cloudflare/worker.js
+          grep -Fq 'new FetchTransport()' cloudflare/worker.js
+          grep -Fq 'url.pathname === "/api/media-proxy"' cloudflare/worker.js
+          grep -Fq 'new BloggerExtractor(sdkHttp)' cloudflare/worker.js
+          grep -Fq 'metadataMangaSearchButton' index.html
+          grep -Fq 'mi-anime-shell-v57' sw.js
           grep -Fq 'const rustKind=classifyMediaUrlJS(u)' js/app.js
           ! grep -Fq 'window.miAnimeRust?.normalizeSearchQuery' js/app.js
           grep -Fq 'fun setImmersiveMode(enabled: Boolean)' android/app/src/main/java/com/mianime/app/MainActivity.kt
@@ -88,7 +105,8 @@ jobs:
           grep -Fq 'const USER_HISTORY_KEY=' js/app.js
           grep -Fq 'saveCachedUserHistory()' js/app.js
           grep -Fq "p.one('loadedmetadata'" js/app.js
-          ! grep -Eiq 'subtitle-quick-toggle|mi-plyr-subtitles-setting|#subtitleOverlay|plyr' css/player.css
+          grep -Fq '.vjs-subs-caps-button' css/player.css
+          grep -Fq '.subtitle-link-button' css/player.css
 
   rust:
     name: Rust regression tests

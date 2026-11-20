@@ -18,9 +18,9 @@ jobs:
           node --check js/catalog-discovery.js
       - name: Check required player and catalog wiring
         run: |
-          grep -q 'id="pcloudPlayer"' index.html
+          ! grep -q 'id="pcloudPlayer"' index.html
           grep -q 'id="subtitleSyncMinus"' index.html
           grep -q 'id="subtitleSyncPlus"' index.html
-          grep -q "mode:'pcloud-native'" js/app.js
+          grep -q "mode:'video',kind:'pcloud-native'" js/app.js
           grep -q 'function adjustSubtitleTiming' js/app.js
           grep -q 'initCatalogDiscovery' js/app.js

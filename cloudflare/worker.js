@@ -1,4 +1,32 @@
+import {
+  HttpClient, FetchTransport, AllmangaProvider, GogoanimeProvider, MangadexProvider,
+  AnilistMeta, MalMeta, MappingClient, BloggerExtractor
+} from "anime-sdk";
+
 const APP_ORIGIN = "https://netflix.castillovictoria652.workers.dev";
+
+
+const sdkHttp = new HttpClient({ timeoutMs: 25000, transport: new FetchTransport() });
+const sdkCacheStore = new Map();
+const sdkCache = {
+  get: async key => {
+    const entry = sdkCacheStore.get(key);
+    if (!entry || entry.expiresAt < Date.now()) { sdkCacheStore.delete(key); return undefined; }
+    return entry.value;
+  },
+  set: async (key, value) => { sdkCacheStore.set(key, { value, expiresAt: Date.now() + 5 * 60 * 1000 }); }
+};
+const sdkProviders = new Map([
+  ["allmanga", new AllmangaProvider(sdkHttp)],
+  ["gogoanime", new GogoanimeProvider(sdkHttp)],
+  ["mangadex", new MangadexProvider(sdkHttp)]
+]);
+const sdkMapping = new MappingClient(sdkHttp, { cache: sdkCache });
+const sdkMetaProviders = new Map([
+  ["anilist", new AnilistMeta(sdkHttp, { mappingClient: sdkMapping, cache: sdkCache })],
+  ["mal", new MalMeta(sdkHttp, { mappingClient: sdkMapping, cache: sdkCache })]
+]);
+const bloggerExtractor = new BloggerExtractor(sdkHttp);
 
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -282,6 +310,217 @@ export default {
         })) });
       } catch (error) {
         return json({ error: "No se pudo conectar con pCloud: " + (error?.message || "error desconocido") }, 502);
+      }
+    }
+
+
+
+
+    // Proxy de reproducción limitado a dominios de proveedores conocidos. No acepta
+    // destinos arbitrarios, IPs privadas ni cabeceras sensibles.
+    if (url.pathname === "/api/media-proxy") {
+      const origin = request.headers.get("Origin") || "";
+      if (origin && origin !== APP_ORIGIN) return json({ error: "Origen no autorizado." }, 403);
+      if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: {
+        "Access-Control-Allow-Origin": APP_ORIGIN, "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
+        "Access-Control-Allow-Headers": "Range, If-Range, Accept", "Access-Control-Expose-Headers": "Accept-Ranges, Content-Length, Content-Range, Content-Type, ETag",
+        "Vary": "Origin"
+      }});
+      if (request.method !== "GET" && request.method !== "HEAD") return json({ error: "Método no permitido." }, 405);
+      const allowedHosts = ["allanime.day","allmanga.to","wixstatic.com","wixmp.com","mp4upload.com","fast4speed.rsvp","googlevideo.com","anineko.to","megaplay.buzz","anikototv.to","anikotoapi.site","animeparadise.moe","mangadex.org","uploads.mangadex.org","weebcentral.com","mangapill.com"];
+      const allowed = host => allowedHosts.some(domain => host === domain || host.endsWith("." + domain));
+      const validTarget = value => {
+        try { const target = new URL(value); return target.protocol === "https:" && !target.username && !target.password && (!target.port || target.port === "443") && allowed(target.hostname.toLowerCase()) ? target : null; }
+        catch { return null; }
+      };
+      const target = validTarget(url.searchParams.get("url") || "");
+      if (!target) return json({ error: "El dominio de la fuente no está permitido." }, 403);
+      let customHeaders = {};
+      const encodedHeaders = url.searchParams.get("h") || "";
+      if (encodedHeaders.length > 5000) return json({ error: "Cabeceras demasiado extensas." }, 400);
+      if (encodedHeaders) {
+        try {
+          const bytes = Uint8Array.from(atob(encodedHeaders), char => char.charCodeAt(0));
+          const parsed = JSON.parse(new TextDecoder().decode(bytes));
+          for (const [key, value] of Object.entries(parsed || {})) {
+            const name = key.toLowerCase();
+            if (["referer","origin","user-agent","accept"].includes(name) && typeof value === "string" && value.length <= 1000 && !/[\r\n]/.test(value)) customHeaders[key] = value;
+          }
+        } catch { return json({ error: "Cabeceras codificadas no válidas." }, 400); }
+      }
+      const headers = new Headers(customHeaders);
+      headers.set("Accept", request.headers.get("Accept") || headers.get("Accept") || "*/*");
+      const range = request.headers.get("Range"), ifRange = request.headers.get("If-Range");
+      if (range) headers.set("Range", range);
+      if (ifRange) headers.set("If-Range", ifRange);
+      try {
+        let current = target, upstream;
+        for (let hop = 0; hop < 5; hop++) {
+          upstream = await fetch(current.href, { method: request.method, headers, redirect: "manual", signal: request.signal });
+          if (![301,302,303,307,308].includes(upstream.status)) break;
+          const location = upstream.headers.get("Location");
+          if (!location || hop === 4) return json({ error: "Demasiadas redirecciones de la fuente." }, 502);
+          const next = validTarget(new URL(location, current).href);
+          if (!next) return json({ error: "La fuente redirigió a un dominio no permitido." }, 403);
+          current = next;
+        }
+        if (!upstream || upstream.status >= 500) return json({ error: "El servidor de vídeo no está disponible." }, 502);
+        const responseHeaders = new Headers();
+        for (const name of ["Accept-Ranges","Content-Length","Content-Range","Content-Type","ETag","Last-Modified"]) {
+          const value = upstream.headers.get(name); if (value) responseHeaders.set(name, value);
+        }
+        responseHeaders.set("Access-Control-Allow-Origin", APP_ORIGIN);
+        responseHeaders.set("Access-Control-Expose-Headers", "Accept-Ranges, Content-Length, Content-Range, Content-Type, ETag, Last-Modified");
+        responseHeaders.set("Vary", "Origin");
+        responseHeaders.set("Cache-Control", "no-store");
+        const contentType = upstream.headers.get("Content-Type") || "";
+        const isPlaylist = /\.m3u8(?:$|[?#])/i.test(current.pathname) || /mpegurl/i.test(contentType);
+        if (isPlaylist && request.method !== "HEAD" && upstream.ok) {
+          const manifest = await upstream.text();
+          const h = encodedHeaders ? "&h=" + encodeURIComponent(encodedHeaders) : "";
+          const wrap = value => {
+            try { const absolute = new URL(value, current).href; return "/api/media-proxy?url=" + encodeURIComponent(absolute) + h; }
+            catch { return value; }
+          };
+          const rewritten = manifest.split(/\r?\n/).map(line => {
+            const trimmed = line.trim(); if (!trimmed) return line;
+            if (trimmed.startsWith("#")) return trimmed.replace(/URI=(["'])(.*?)\1/g, (_match, quote, value) => "URI=" + quote + wrap(value) + quote);
+            return wrap(trimmed);
+          }).join("\n");
+          responseHeaders.set("Content-Type", "application/vnd.apple.mpegurl; charset=utf-8");
+          responseHeaders.delete("Content-Length");
+          return new Response(rewritten, { status: upstream.status, headers: responseHeaders });
+        }
+        return new Response(request.method === "HEAD" ? null : upstream.body, { status: upstream.status, headers: responseHeaders });
+      } catch (error) {
+        if (error?.name === "AbortError") return json({ error: "La reproducción fue cancelada." }, 408);
+        return json({ error: "No se pudo obtener la fuente: " + (error?.message || "error desconocido") }, 502);
+      }
+    }
+
+    // API unificada del SDK: IDs URN del proveedor, no IDs inventados por el cliente.
+    if (url.pathname.startsWith("/api/anime/") || url.pathname.startsWith("/api/meta/") || url.pathname === "/api/extract") {
+      if (request.method !== "GET") return json({ error: "Método no permitido." }, 405);
+      try {
+        const providerId = (url.searchParams.get("provider") || "allmanga").toLowerCase();
+        const query = (url.searchParams.get("q") || "").trim().slice(0, 100);
+        const mediaId = (url.searchParams.get("mediaId") || "").trim().slice(0, 240);
+        const unitId = (url.searchParams.get("unitId") || "").trim().slice(0, 300);
+        const language = ["sub", "dub", "raw"].includes(url.searchParams.get("language")) ? url.searchParams.get("language") : "sub";
+        const provider = sdkProviders.get(providerId);
+        const cached = async (key, ttl, operation) => {
+          const hit = await sdkCache.get(key);
+          if (hit !== undefined) return json({ data: hit, cached: true });
+          const value = await operation();
+          await sdkCache.set(key, value);
+          return json({ data: value, cached: false });
+        };
+        if (url.pathname === "/api/anime/search") {
+          if (!provider || query.length < 2) return json({ error: "Proveedor o búsqueda no válidos." }, 400);
+          return await cached("sdk:search:" + providerId + ":" + query.toLowerCase(), 300, () => provider.search(query, { signal: request.signal }));
+        }
+        if (url.pathname === "/api/anime/content") {
+          if (!provider || !mediaId) return json({ error: "Proveedor o mediaId no válido." }, 400);
+          return await cached("sdk:content:" + providerId + ":" + mediaId, 180, () => provider.fetchContentUnits(mediaId, { signal: request.signal }));
+        }
+        if (url.pathname === "/api/anime/stream") {
+          if (!provider || !unitId) return json({ error: "Proveedor o unitId no válido." }, 400);
+          const result = await provider.resolveStream(unitId, language, { signal: request.signal });
+          return json({ data: result });
+        }
+        if (url.pathname === "/api/meta/search") {
+          const meta = sdkMetaProviders.get(providerId);
+          if (!meta || query.length < 2) return json({ error: "Proveedor o búsqueda no válidos." }, 400);
+          return await cached("sdk:meta-search:" + providerId + ":" + query.toLowerCase(), 300, () => meta.search(query, { signal: request.signal }));
+        }
+        if (url.pathname === "/api/meta/browse") {
+          const meta = sdkMetaProviders.get(providerId), kind = url.searchParams.get("kind") || "trending";
+          if (!meta || !["trending", "popular", "seasonal", "top"].includes(kind)) return json({ error: "Consulta de catálogo no válida." }, 400);
+          const catalogType = url.searchParams.get("catalogType") === "MANGA" ? "MANGA" : "ANIME";
+          const now = new Date(), month = now.getUTCMonth() + 1;
+          const season = url.searchParams.get("season") || (month <= 3 ? "WINTER" : month <= 6 ? "SPRING" : month <= 9 ? "SUMMER" : "FALL");
+          const year = Math.max(1970, Math.min(2100, Number(url.searchParams.get("year")) || now.getUTCFullYear()));
+          const browseKind = providerId === "mal" && kind === "trending" ? "popular" : kind;
+          if (providerId === "mal" && browseKind === "seasonal" && catalogType !== "ANIME") return json({ error: "La temporada estacional de Jikan solo admite anime." }, 400);
+          return await cached("sdk:meta-browse:" + providerId + ":" + browseKind + ":" + catalogType + ":" + season + ":" + year, 300, () => meta.browse(browseKind, { catalogType, season, year, perPage: 20, signal: request.signal }));
+        }
+        if (url.pathname === "/api/meta/info") {
+          const meta = sdkMetaProviders.get(providerId), id = (url.searchParams.get("id") || "").trim().slice(0, 120);
+          if (!meta || !/^(anilist:\d+|mal:anime:\d+)$/.test(id)) return json({ error: "Proveedor o ID de metadatos no válido." }, 400);
+          return await cached("sdk:meta-info:" + id, 600, () => meta.fetchMediaInfo(id, { signal: request.signal }));
+        }
+        if (url.pathname === "/api/meta/stream") {
+          const meta = sdkMetaProviders.get(providerId), contentProvider = sdkProviders.get((url.searchParams.get("contentProvider") || "allmanga").toLowerCase());
+          const id = (url.searchParams.get("id") || "").trim().slice(0, 120), episode = Math.max(1, Math.min(10000, Number(url.searchParams.get("episode")) || 1));
+          if (!meta || !contentProvider || !/^(anilist:\d+|mal:anime:\d+)$/.test(id)) return json({ error: "Proveedor, ID o episodio no válido." }, 400);
+          return json({ data: await meta.resolveStream(id, episode, contentProvider, language, { signal: request.signal }) });
+        }
+        if (url.pathname === "/api/extract") {
+          const raw = url.searchParams.get("url") || "";
+          let embed;
+          try { embed = new URL(raw); } catch { return json({ error: "URL de extractor no válida." }, 400); }
+          if (embed.protocol !== "https:" || embed.hostname !== "www.blogger.com" || embed.pathname !== "/video.g" || !embed.searchParams.has("token")) return json({ error: "Solo se admite un embed público de Blogger Video." }, 400);
+          return json({ data: await bloggerExtractor.extract(embed.href) });
+        }
+      } catch (error) {
+        if (error?.name === "AbortError") return json({ error: "La consulta fue cancelada." }, 408);
+        return json({ error: error?.message || "Error del proveedor." }, 502);
+      }
+    }
+
+    // Catálogo externo: únicamente consulta APIs públicas conocidas. No acepta URLs
+    // arbitrarias ni convierte al Worker en un proxy abierto.
+    if (url.pathname === "/api/catalog") {
+      if (request.method !== "GET") return json({ error: "Método no permitido." }, 405);
+      const source = (url.searchParams.get("source") || "anilist").toLowerCase();
+      const mode = (url.searchParams.get("mode") || "search").toLowerCase();
+      const query = (url.searchParams.get("q") || "").trim().slice(0, 100);
+      const id = (url.searchParams.get("id") || "").trim().slice(0, 24);
+      const page = Math.max(1, Math.min(20, Number(url.searchParams.get("page")) || 1));
+      const type = url.searchParams.get("type") === "MANGA" ? "MANGA" : "ANIME";
+      if (!["anilist", "mal", "mangadex"].includes(source)) return json({ error: "Proveedor no permitido." }, 400);
+      if (mode === "search" && query.length < 2) return json({ error: "Escribe al menos dos caracteres." }, 400);
+      if (mode === "info" && !(source === "mangadex" ? /^[0-9a-f-]{36}$/i.test(id) : /^\d{1,12}$/.test(id))) return json({ error: "Identificador no válido." }, 400);
+      if (!["search", "trending", "popular", "seasonal", "top", "info"].includes(mode)) return json({ error: "Consulta no permitida." }, 400);
+      try {
+        let upstream, init = { headers: { "Accept": "application/json" } };
+        if (source === "anilist") {
+          const fields = `id idMal type format status season seasonYear episodes duration averageScore genres tags { name rank } description(asHtml:false) coverImage { extraLarge large } bannerImage title { romaji english native userPreferred } startDate { year month day } endDate { year month day } studios(isMain:true) { nodes { name } } relations { edges { relationType(version:2) node { id type format title { romaji english } coverImage { large } } } } characters(perPage:10, sort:ROLE) { edges { role node { name { full } image { large } } voiceActors(language:JAPANESE, sort:RELEVANCE) { name { full } } } } recommendations(perPage:6) { nodes { mediaRecommendation { id title { romaji english } coverImage { large } } } } streamingEpisodes { title thumbnail url site } `;
+          let gql, variables;
+          if (mode === "info") {
+            gql = `query($id:Int,$type:MediaType!){ Media(id:$id,type:$type,isAdult:false){ ${fields} } }`;
+            variables = { id: Number(id), type };
+          } else if (mode === "search") {
+            gql = `query($q:String!,$type:MediaType!,$page:Int!){ Page(page:$page,perPage:20){ media(search:$q,type:$type,isAdult:false,sort:SEARCH_MATCH){ ${fields} } } }`;
+            variables = { q: query, type, page };
+          } else {
+            const sort = mode === "trending" ? "TRENDING_DESC" : mode === "top" ? "SCORE_DESC" : "POPULARITY_DESC";
+            const now = new Date();
+            const month = now.getUTCMonth() + 1;
+            const season = month <= 3 ? "WINTER" : month <= 6 ? "SPRING" : month <= 9 ? "SUMMER" : "FALL";
+            gql = mode === "seasonal"
+              ? `query($page:Int!,$season:MediaSeason!,$year:Int!){ Page(page:$page,perPage:20){ media(type:ANIME,season:$season,seasonYear:$year,isAdult:false,sort:POPULARITY_DESC){ ${fields} } } }`
+              : `query($page:Int!,$type:MediaType!){ Page(page:$page,perPage:20){ media(type:$type,isAdult:false,sort:${sort}){ ${fields} } } }`;
+            variables = mode === "seasonal" ? { page, season, year: now.getUTCFullYear() } : { page, type };
+          }
+          upstream = await fetch("https://graphql.anilist.co", { method: "POST", headers: { "Content-Type": "application/json", "Accept": "application/json" }, body: JSON.stringify({ query: gql, variables }), signal: request.signal });
+        } else if (source === "mal") {
+          const base = "https://api.jikan.moe/v4";
+          const path = mode === "info" ? `/anime/${id}/full` : mode === "top" || mode === "popular" || mode === "trending" ? `/top/anime?page=${page}` : mode === "seasonal" ? `/seasons/now?page=${page}` : `/anime?q=${encodeURIComponent(query)}&limit=20&sfw=true&page=${page}`;
+          upstream = await fetch(base + path, { headers: init.headers, signal: request.signal });
+        } else {
+          const base = "https://api.mangadex.org";
+          const path = mode === "info" ? `/manga/${id}?includes[]=cover_art&includes[]=author&includes[]=artist` : `/manga?title=${encodeURIComponent(query)}&limit=20&offset=${(page-1)*20}&includes[]=cover_art&includes[]=author&includes[]=artist&contentRating[]=safe&contentRating[]=suggestive`;
+          upstream = await fetch(base + path, { headers: init.headers, signal: request.signal });
+        }
+        if (!upstream.ok) return json({ error: "El proveedor respondió con HTTP " + upstream.status, provider: source }, 502);
+        const payload = await upstream.json();
+        const response = json(payload);
+        response.headers.set("Cache-Control", "public, max-age=120, s-maxage=300");
+        return response;
+      } catch (error) {
+        if (error?.name === "AbortError") return json({ error: "La consulta fue cancelada." }, 408);
+        return json({ error: "No se pudo consultar " + source + ": " + (error?.message || "error desconocido") }, 502);
       }
     }
 
