@@ -724,7 +724,8 @@ function installExternalSubtitle(text,language='es',originalUrl='',provider='ext
  const adjusted=shiftSubtitleTiming(text,500+subtitleTimingAdjustmentMs);
  const blobUrl=URL.createObjectURL(new Blob([adjusted],{type:'text/vtt;charset=utf-8'}));
  let track=null;
- {
+ const native=mediaEl();
+ if(native){
   const trackElement=document.createElement('track');
   trackElement.kind='subtitles';trackElement.label='Subtítulos';trackElement.srclang=language||'es';trackElement.src=blobUrl;trackElement.default=true;
   native.appendChild(trackElement);button._subtitleTrackElement=trackElement;track=trackElement.track;
