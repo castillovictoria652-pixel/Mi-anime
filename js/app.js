@@ -816,7 +816,7 @@ function togglePlayerFullscreen(){
 
 
 $('fullscreenButton').onclick=togglePlayerFullscreen;
-$('subtitleSyncMinus').onclick=()=>adjustSubtitleTiming(-500);$('subtitleSyncPlus').onclick=()=>adjustSubtitleTiming(500);
+$('subtitleMenuButton').onclick=()=>{const control=state.videojs?.el()?.querySelector('.vjs-subs-caps-button');if(control)control.click();else msg('playerNotice','No hay pistas de subtítulos disponibles para este vídeo.');};$('subtitleSyncMinus').onclick=()=>adjustSubtitleTiming(-500);$('subtitleSyncPlus').onclick=()=>adjustSubtitleTiming(500);
 function syncFullscreenButton(){
  const active=!!(document.fullscreenElement||document.webkitFullscreenElement);
  if(!$('playerModal').classList.contains('fake-player-fullscreen'))$('fullscreenButton').textContent=active?'⛶ Salir de pantalla completa':'⛶ Pantalla completa';
