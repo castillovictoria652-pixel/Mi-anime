@@ -585,7 +585,7 @@ function bindPcloudControls(video){
  ['play','pause','volumechange','loadedmetadata','emptied'].forEach(name=>video.addEventListener(name,syncPcloudControls));
  video.addEventListener('waiting',()=>{if(pcloudNativeActive)msg('playerNotice','Conectando con pCloud…');});
  video.addEventListener('stalled',()=>{if(pcloudNativeActive)msg('playerNotice','La conexión con pCloud está lenta. Esperando…');});
- video.addEventListener('playing',()=>{if(pcloudNativeActive)msg('playerNotice','');});
+ video.addEventListener('playing',()=>{if(pcloudNativeActive){state.playerRetryCount=0;msg('playerNotice','');}});
 }
 function retryPcloudStream({manual=false}={}){
  const video=$('pcloudPlayer'),url=state.currentSourceUrl;
@@ -602,11 +602,15 @@ function retryPcloudStream({manual=false}={}){
  state.playerRetryTimer=setTimeout(()=>{
   state.playerRetryTimer=null;
   if(!pcloudNativeActive||state.currentSourceUrl!==url)return;
-  video.addEventListener('loadedmetadata',()=>{
+  if(video._pcloudRetryResumeHandler)video.removeEventListener('loadedmetadata',video._pcloudRetryResumeHandler);
+  const restore=()=>{
+   video._pcloudRetryResumeHandler=null;
    const duration=Number(video.duration)||0,target=duration>0?Math.min(resume,Math.max(0,duration-2)):resume;
    if(target>0){try{video.currentTime=target;}catch(error){diagnostics.record('player.pcloud-resume-failed',{message:error?.message||'seek'},'warning');}}
    video.play().catch(()=>msg('playerNotice','El vídeo se recuperó. Pulsa «Reproducir» para continuar.'));
-  },{once:true});
+  };
+  video._pcloudRetryResumeHandler=restore;
+  video.addEventListener('loadedmetadata',restore,{once:true});
   video.src=url;video.load();syncPcloudControls();
  },delay);
 }
