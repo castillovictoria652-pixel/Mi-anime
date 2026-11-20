@@ -477,7 +477,7 @@ function render(){
  if(sort==='rating')items.sort((a,b)=>(b.rating||0)-(a.rating||0));
  if(sort==='recent')items.sort((a,b)=>Date.parse(b.created_at||b.updated_at||0)-Date.parse(a.created_at||a.updated_at||0));
  const isHome=state.view==='home'&&!q&&!genre;
- $('homeShelves').classList.toggle('hidden',!isHome);
+ $('homeShelves').classList.toggle('hidden',!isHome);$('homeWelcomeStrip')?.classList.toggle('hidden',!isHome);
  $('catalogWrap').classList.toggle('hidden',isHome);
  $('catalogHeading').textContent=({home:'Resultados',anime:'Anime',series:'Series',movies:'Películas',watchlist:'Mi lista',history:'Seguir viendo'})[state.view];
  $('catalog').replaceChildren(...items.map(card));$('emptyState').classList.toggle('hidden',items.length>0);
