@@ -230,13 +230,13 @@ function initProviderDiscovery(){
         try{
          const stream=await call('anime/stream',{provider,unitId:unit.id,language:'sub'});
          const streamList=stream?.type==='video'?stream.streams:[];
-         if(stream?.type==='manga'){set('Capítulo listo: '+(stream.pages?.imageUrls?.length||0)+' páginas.');return;}
+         if(stream?.type==='manga'){const pages=stream.pages?.imageUrls||[];const reader=document.createElement('div');reader.className='provider-manga-reader';pages.slice(0,40).forEach((src,index)=>{const image=document.createElement('img');image.loading='lazy';image.alt='Página '+(index+1);image.src=src;image.style.cssText='display:block;width:100%;height:auto;margin:10px auto';reader.append(image);});row.append(reader);set('Capítulo listo: '+pages.length+' páginas. Se muestran hasta 40 en esta vista.');return;}
          if(!streamList.length){set('El proveedor no devolvió fuentes para esta unidad.',true);return;}
          const options=document.createElement('div');options.className='provider-stream-options';
          streamList.forEach(candidate=>{
           const host=(()=>{try{return new URL(candidate.sourceUrl).hostname;}catch{return 'Fuente externa';}})();
           const sourceButton=addButton(options,[candidate.quality||'Auto',candidate.isHLS?'HLS':'Vídeo',host].join(' · '),()=>{
-           window.dispatchEvent(new CustomEvent('mi-anime:play-provider-source',{detail:{url:candidate.sourceUrl,title:title.textContent+' · '+label.textContent,provider,headers:candidate.headers||{}}}));
+           const headers=candidate.headers||{};const encoded=btoa(unescape(encodeURIComponent(JSON.stringify(headers))));const proxy='/api/media-proxy?url='+encodeURIComponent(candidate.sourceUrl)+'&h='+encodeURIComponent(encoded)+(candidate.isHLS?'&format=hls':'');window.dispatchEvent(new CustomEvent('mi-anime:play-provider-source',{detail:{url:proxy,title:title.textContent+' · '+label.textContent,provider,headers:{}}}));
           });
           sourceButton.title=Object.keys(candidate.headers||{}).length?'La fuente requiere cabeceras del proveedor; puede necesitar proxy.':'Abrir en el reproductor de Mi Anime';
          });
