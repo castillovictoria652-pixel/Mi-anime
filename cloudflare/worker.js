@@ -298,7 +298,7 @@ export default {
       const type = url.searchParams.get("type") === "MANGA" ? "MANGA" : "ANIME";
       if (!["anilist", "mal", "mangadex"].includes(source)) return json({ error: "Proveedor no permitido." }, 400);
       if (mode === "search" && query.length < 2) return json({ error: "Escribe al menos dos caracteres." }, 400);
-      if (mode === "info" && !/^\d{1,12}$/.test(id)) return json({ error: "Identificador no válido." }, 400);
+      if (mode === "info" && !(source === "mangadex" ? /^[0-9a-f-]{36}$/i.test(id) : /^\d{1,12}$/.test(id))) return json({ error: "Identificador no válido." }, 400);
       if (!["search", "trending", "popular", "seasonal", "top", "info"].includes(mode)) return json({ error: "Consulta no permitida." }, 400);
       try {
         let upstream, init = { headers: { "Accept": "application/json" } };
