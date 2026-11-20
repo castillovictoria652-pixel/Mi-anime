@@ -1,4 +1,32 @@
+import {
+  HttpClient, FetchTransport, AllmangaProvider, GogoanimeProvider, MangadexProvider,
+  AnilistMeta, MalMeta, MappingClient, BloggerExtractor
+} from "anime-sdk";
+
 const APP_ORIGIN = "https://netflix.castillovictoria652.workers.dev";
+
+
+const sdkHttp = new HttpClient({ timeoutMs: 25000, transport: new FetchTransport() });
+const sdkCacheStore = new Map();
+const sdkCache = {
+  get: async key => {
+    const entry = sdkCacheStore.get(key);
+    if (!entry || entry.expiresAt < Date.now()) { sdkCacheStore.delete(key); return undefined; }
+    return entry.value;
+  },
+  set: async (key, value) => { sdkCacheStore.set(key, { value, expiresAt: Date.now() + 5 * 60 * 1000 }); }
+};
+const sdkProviders = new Map([
+  ["allmanga", new AllmangaProvider(sdkHttp)],
+  ["gogoanime", new GogoanimeProvider(sdkHttp)],
+  ["mangadex", new MangadexProvider(sdkHttp)]
+]);
+const sdkMapping = new MappingClient(sdkHttp, { cache: sdkCache });
+const sdkMetaProviders = new Map([
+  ["anilist", new AnilistMeta(sdkHttp, { mappingClient: sdkMapping, cache: sdkCache })],
+  ["mal", new MalMeta(sdkHttp, { mappingClient: sdkMapping, cache: sdkCache })]
+]);
+const bloggerExtractor = new BloggerExtractor(sdkHttp);
 
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -285,6 +313,75 @@ export default {
       }
     }
 
+
+
+    // API unificada del SDK: IDs URN del proveedor, no IDs inventados por el cliente.
+    if (url.pathname.startsWith("/api/anime/") || url.pathname.startsWith("/api/meta/") || url.pathname === "/api/extract") {
+      if (request.method !== "GET") return json({ error: "Método no permitido." }, 405);
+      try {
+        const providerId = (url.searchParams.get("provider") || "allmanga").toLowerCase();
+        const query = (url.searchParams.get("q") || "").trim().slice(0, 100);
+        const mediaId = (url.searchParams.get("mediaId") || "").trim().slice(0, 240);
+        const unitId = (url.searchParams.get("unitId") || "").trim().slice(0, 300);
+        const language = ["sub", "dub", "raw"].includes(url.searchParams.get("language")) ? url.searchParams.get("language") : "sub";
+        const provider = sdkProviders.get(providerId);
+        const cached = async (key, ttl, operation) => {
+          const hit = await sdkCache.get(key);
+          if (hit !== undefined) return json({ data: hit, cached: true });
+          const value = await operation();
+          await sdkCache.set(key, value);
+          return json({ data: value, cached: false });
+        };
+        if (url.pathname === "/api/anime/search") {
+          if (!provider || query.length < 2) return json({ error: "Proveedor o búsqueda no válidos." }, 400);
+          return await cached("sdk:search:" + providerId + ":" + query.toLowerCase(), 300, () => provider.search(query, { signal: request.signal }));
+        }
+        if (url.pathname === "/api/anime/content") {
+          if (!provider || !mediaId) return json({ error: "Proveedor o mediaId no válido." }, 400);
+          return await cached("sdk:content:" + providerId + ":" + mediaId, 180, () => provider.fetchContentUnits(mediaId, { signal: request.signal }));
+        }
+        if (url.pathname === "/api/anime/stream") {
+          if (!provider || !unitId) return json({ error: "Proveedor o unitId no válido." }, 400);
+          const result = await provider.resolveStream(unitId, language, { signal: request.signal });
+          return json({ data: result });
+        }
+        if (url.pathname === "/api/meta/search") {
+          const meta = sdkMetaProviders.get(providerId);
+          if (!meta || query.length < 2) return json({ error: "Proveedor o búsqueda no válidos." }, 400);
+          return await cached("sdk:meta-search:" + providerId + ":" + query.toLowerCase(), 300, () => meta.search(query, { signal: request.signal }));
+        }
+        if (url.pathname === "/api/meta/browse") {
+          const meta = sdkMetaProviders.get(providerId), kind = url.searchParams.get("kind") || "trending";
+          if (!meta || !["trending", "popular", "seasonal", "top"].includes(kind)) return json({ error: "Consulta de catálogo no válida." }, 400);
+          const catalogType = url.searchParams.get("catalogType") === "MANGA" ? "MANGA" : "ANIME";
+          const now = new Date(), month = now.getUTCMonth() + 1;
+          const season = url.searchParams.get("season") || (month <= 3 ? "WINTER" : month <= 6 ? "SPRING" : month <= 9 ? "SUMMER" : "FALL");
+          const year = Math.max(1970, Math.min(2100, Number(url.searchParams.get("year")) || now.getUTCFullYear()));
+          return await cached("sdk:meta-browse:" + providerId + ":" + kind + ":" + catalogType + ":" + season + ":" + year, 300, () => meta.browse(kind, { catalogType, season, year, perPage: 20, signal: request.signal }));
+        }
+        if (url.pathname === "/api/meta/info") {
+          const meta = sdkMetaProviders.get(providerId), id = (url.searchParams.get("id") || "").trim().slice(0, 120);
+          if (!meta || !/^(anilist:\d+|mal:anime:\d+)$/.test(id)) return json({ error: "Proveedor o ID de metadatos no válido." }, 400);
+          return await cached("sdk:meta-info:" + id, 600, () => meta.fetchMediaInfo(id, { signal: request.signal }));
+        }
+        if (url.pathname === "/api/meta/stream") {
+          const meta = sdkMetaProviders.get(providerId), contentProvider = sdkProviders.get((url.searchParams.get("contentProvider") || "allmanga").toLowerCase());
+          const id = (url.searchParams.get("id") || "").trim().slice(0, 120), episode = Math.max(1, Math.min(10000, Number(url.searchParams.get("episode")) || 1));
+          if (!meta || !contentProvider || !/^(anilist:\d+|mal:anime:\d+)$/.test(id)) return json({ error: "Proveedor, ID o episodio no válido." }, 400);
+          return json({ data: await meta.resolveStream(id, episode, contentProvider, language, { signal: request.signal }) });
+        }
+        if (url.pathname === "/api/extract") {
+          const raw = url.searchParams.get("url") || "";
+          let embed;
+          try { embed = new URL(raw); } catch { return json({ error: "URL de extractor no válida." }, 400); }
+          if (embed.protocol !== "https:" || embed.hostname !== "www.blogger.com" || embed.pathname !== "/video.g" || !embed.searchParams.has("token")) return json({ error: "Solo se admite un embed público de Blogger Video." }, 400);
+          return json({ data: await bloggerExtractor.extract(embed.href) });
+        }
+      } catch (error) {
+        if (error?.name === "AbortError") return json({ error: "La consulta fue cancelada." }, 408);
+        return json({ error: error?.message || "Error del proveedor." }, 502);
+      }
+    }
 
     // Catálogo externo: únicamente consulta APIs públicas conocidas. No acepta URLs
     // arbitrarias ni convierte al Worker en un proxy abierto.
