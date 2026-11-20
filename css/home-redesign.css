@@ -88,3 +88,8 @@
  #appView .filters select{min-width:0;flex:1}
 }
 @media(prefers-reduced-motion:reduce){#appView .anime-card .card-poster img{transition:none}}
+
+#contentFormModal .title-web-tools{display:flex;gap:9px;flex-wrap:wrap;margin:8px 0}
+#contentFormModal .title-web-tools button{flex:1 1 180px;font-size:12px}
+#contentFormModal .title-import-note{font-size:11px;line-height:1.6;margin:0 0 14px}
+@media(max-width:520px){#contentFormModal .title-web-tools button{flex-basis:100%}}
