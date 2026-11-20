@@ -14,6 +14,14 @@ assert.match(app, /supabase\.auth\.signInWithPassword/);
 assert.equal(map.pages.find(page => page.id === 'anime')?.view, 'anime');
 assert.equal(map.pages.find(page => page.id === 'series')?.view, 'series');
 assert.match(app, /media_category/);
+const worker = fs.readFileSync(new URL('../cloudflare/worker.js', import.meta.url), 'utf8');
+const discovery = fs.readFileSync(new URL('../js/catalog-discovery.js', import.meta.url), 'utf8');
+for (const provider of ['AllmangaProvider','AnimeParadiseProvider','AnikotoProvider','MegaPlayProvider','GogoanimeProvider']) {
+  assert.ok(worker.includes('new ' + provider + '(sdkHttp)'), `Missing episode source: ${provider}`);
+}
+assert.ok(discovery.includes("providerIds=['allmanga','animeparadise','anikoto','megaplay','gogoanime']"));
+assert.ok(discovery.includes("provider==='auto'"), 'Automatic multi-source discovery must be available');
+
 assert.ok(app.includes("state.view==='anime'"));
 assert.ok(app.includes("state.view==='series'"));
 console.log(`Mi Anime route contract OK: ${map.pages.length} routes; existing Supabase auth preserved; subdomain rollout safely gated.`);
