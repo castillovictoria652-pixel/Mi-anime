@@ -23,9 +23,3 @@ if (authForm && email) {
     if (email.value) email.reportValidity();
   });
 }
-document.querySelectorAll('[data-close]').forEach((button) => {
-  button.addEventListener('click', () => {
-    const target = document.getElementById(button.dataset.close);
-    if (target) target.setAttribute('aria-hidden', 'true');
-  });
-});
