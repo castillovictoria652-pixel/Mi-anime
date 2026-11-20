@@ -289,11 +289,11 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
         const groups=new Map();
         (units||[]).forEach((unit,index)=>{
          const rawSeason=unit.seasonNumber??unit.season_number??unit.season??1;
-         const seasonMatch=String(rawSeason).match(/\\d+/);
+         const seasonMatch=String(rawSeason).match(/\d+/);
          const seasonNumber=Math.max(1,Number(seasonMatch?.[0]||1));
          if(!groups.has(seasonNumber))groups.set(seasonNumber,[]);
          const rawNumber=unit.episodeNumber??unit.episode_number??unit.number;
-         const parsed=String(unit.title||'').match(/(?:episode|episodio|ep\\.?|cap[ií]tulo)\\s*#?0*(\\d+)/i);
+         const parsed=String(unit.title||'').match(/(?:episode|episodio|ep\.?|cap[ií]tulo)\s*#?0*(\d+)/i);
          const episodeNumber=Math.max(1,Number(rawNumber||parsed?.[1]||index+1));
          groups.get(seasonNumber).push({unit,episodeNumber,index});
         });
