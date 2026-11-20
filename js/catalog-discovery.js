@@ -230,7 +230,7 @@ function initProviderDiscovery(){
         try{
          const stream=await call('anime/stream',{provider,unitId:unit.id,language:'sub'});
          const streamList=stream?.type==='video'?stream.streams:[];
-         if(stream?.type==='manga'){const pages=stream.pages?.imageUrls||[];const reader=document.createElement('div');reader.className='provider-manga-reader';pages.slice(0,40).forEach((src,index)=>{const image=document.createElement('img');image.loading='lazy';image.alt='Página '+(index+1);image.src=src;image.style.cssText='display:block;width:100%;height:auto;margin:10px auto';reader.append(image);});row.append(reader);set('Capítulo listo: '+pages.length+' páginas. Se muestran hasta 40 en esta vista.');return;}
+         if(stream?.type==='manga'){const pages=stream.pages?.imageUrls||[];const reader=document.createElement('div');reader.className='provider-manga-reader';pages.slice(0,40).forEach((src,index)=>{const image=document.createElement('img');image.loading='lazy';image.alt='Página '+(index+1);const headers=stream.pages.headers||{};const encoded=btoa(unescape(encodeURIComponent(JSON.stringify(headers))));image.src='/api/media-proxy?url='+encodeURIComponent(src)+'&h='+encodeURIComponent(encoded);image.style.cssText='display:block;width:100%;height:auto;margin:10px auto';reader.append(image);});row.append(reader);set('Capítulo listo: '+pages.length+' páginas. Se muestran hasta 40 en esta vista.');return;}
          if(!streamList.length){set('El proveedor no devolvió fuentes para esta unidad.',true);return;}
          const options=document.createElement('div');options.className='provider-stream-options';
          streamList.forEach(candidate=>{
