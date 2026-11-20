@@ -60,5 +60,5 @@ La carga de vídeo usa la configuración del administrador para Mux o Cloudinary
 - El repositorio debe permanecer privado.
 - No subir claves privadas, API secrets ni tokens al repositorio.
 - El panel de administración valida permisos en Supabase/RLS; ocultar un botón no constituye autorización.
-- No hay generación ni controles de subtítulos en esta versión.
+- No se generan subtítulos automáticamente; se pueden cargar pistas externas compatibles, activar CC y ajustar su sincronización.
 - No se deben ejecutar borrados ni cambios de esquema sobre los datos existentes sin una solicitud explícita.
