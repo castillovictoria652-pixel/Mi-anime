@@ -28,13 +28,19 @@ html,body,#appView,#loginView{touch-action:pan-x pan-y!important;-ms-touch-actio
 <body>
 <section id="loginView" class="login-screen">
  <div class="brand large">MI<span>ANIME</span></div>
+ <aside class="login-promo" aria-label="Bienvenida a Mi Anime">
+  <span class="eyebrow">UNA BIBLIOTECA HECHA PARA TI</span>
+  <h2>Historias que<br><em>te atrapan.</em></h2>
+  <p>Descubre nuevos mundos, organiza tus favoritos y retoma cada episodio justo donde lo dejaste.</p>
+  <div class="login-benefits"><span>✦ Tu lista personal</span><span>▶ Continúa donde quedaste</span><span>⌕ Explora nuevas historias</span></div>
+ </aside>
  <div class="auth-card">
   <span class="eyebrow">TU PRÓXIMA HISTORIA COMIENZA AQUÍ</span>
   <h1 id="authHeading">Iniciar sesión</h1>
   <p id="authSubtitle" class="muted">Entra para continuar viendo tus animes favoritos.</p>
   <form id="authForm" novalidate>
    <label for="authEmail">Correo electrónico<input id="authEmail" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="tu-correo@ejemplo.com" required></label>
-   <label for="authPassword">Contraseña<input id="authPassword" type="password" minlength="6" autocomplete="current-password" placeholder="Tu contraseña" required></label>
+   <label for="authPassword">Contraseña<span class="password-field"><input id="authPassword" type="password" minlength="6" autocomplete="current-password" placeholder="Tu contraseña" required><button id="authPasswordToggle" type="button" aria-label="Mostrar contraseña" aria-pressed="false">Mostrar</button></span></label>
    <button id="authSubmit" class="primary wide" type="submit">Iniciar sesión</button>
    <button id="forgotPassword" class="text-button" type="button">¿Olvidaste tu contraseña?</button>
    <button id="guestAccess" class="secondary wide" type="button">Explorar como invitado</button>
