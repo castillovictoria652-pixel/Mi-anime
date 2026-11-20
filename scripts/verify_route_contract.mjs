@@ -11,4 +11,9 @@ for (const token of ['function navigateAppView','function restoreAppRoute','func
 assert.equal(map.subdomainsEnabled, false, 'Subdomains must stay disabled until domain and shared auth are configured');
 assert.match(app, /supabase\.auth\.onAuthStateChange/);
 assert.match(app, /supabase\.auth\.signInWithPassword/);
+assert.equal(map.pages.find(page => page.id === 'anime')?.view, 'anime');
+assert.equal(map.pages.find(page => page.id === 'series')?.view, 'series');
+assert.match(app, /media_category/);
+assert.ok(app.includes("state.view==='anime'"));
+assert.ok(app.includes("state.view==='series'"));
 console.log(`Mi Anime route contract OK: ${map.pages.length} routes; existing Supabase auth preserved; subdomain rollout safely gated.`);
