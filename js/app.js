@@ -816,7 +816,7 @@ function togglePlayerFullscreen(){
 
 
 $('fullscreenButton').onclick=togglePlayerFullscreen;
-$('subtitleLinkButton').onclick=toggleSubtitleTrack;$('subtitleSyncMinus').onclick=()=>adjustSubtitleTiming(-500);$('subtitleSyncPlus').onclick=()=>adjustSubtitleTiming(500);$('subtitleLinkButton').addEventListener('pointerenter',()=>state.videojs?.userActive(true));$('subtitleLinkButton').addEventListener('touchstart',()=>state.videojs?.userActive(true),{passive:true});
+$('subtitleSyncMinus').onclick=()=>adjustSubtitleTiming(-500);$('subtitleSyncPlus').onclick=()=>adjustSubtitleTiming(500);
 function syncFullscreenButton(){
  const active=!!(document.fullscreenElement||document.webkitFullscreenElement);
  if(!$('playerModal').classList.contains('fake-player-fullscreen'))$('fullscreenButton').textContent=active?'⛶ Salir de pantalla completa':'⛶ Pantalla completa';
