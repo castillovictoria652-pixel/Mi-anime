@@ -246,7 +246,7 @@ function watchRouteForEpisode(id){return '/watch/'+encodeURIComponent(String(id)
 function appRouteUrl(view,id){
  const paths={home:'/',login:'/login',anime:'/anime',series:'/series',movies:'/peliculas',watchlist:'/mi-lista',history:'/historial',episodes:'/episodios',player:'/watch',profile:'/perfil',admin:'/admin'};
  const path=paths[view]||'/';
- return id?path.replace(/\\/$/,'')+'/'+encodeURIComponent(String(id)):path;
+ return id?path.replace(/\/$/,'')+'/'+encodeURIComponent(String(id)):path;
 }
 function appRouteFromLocation(){
  const parts=location.pathname.split('/').filter(Boolean),first=parts[0]||'home';
