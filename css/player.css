@@ -505,3 +505,15 @@ body.player-route .player-page{display:flex}
 .player-stage>.player-tools{display:flex!important;position:absolute!important;left:0!important;right:0!important;bottom:0!important;z-index:40!important;flex-wrap:wrap!important;justify-content:center!important;align-items:center!important;gap:7px!important;padding:28px 10px 10px!important;background:linear-gradient(0deg,rgba(0,0,0,.94),rgba(0,0,0,.55) 70%,transparent)!important;pointer-events:auto!important}
 .player-stage>#pcloudPlayer{display:block;width:100%;height:100%;min-height:240px;object-fit:contain;background:#000}
 .player-stage>#pcloudPlayer.hidden{display:none!important}
+
+/* Controles dedicados del motor pCloud: no dependen de los controles nativos del navegador. */
+.player-stage .pcloud-volume-control{display:inline-flex;align-items:center;gap:7px;min-width:112px}
+.player-stage .pcloud-volume-control input{width:82px;accent-color:#e50914;cursor:pointer}
+.player-stage #pcloudPlayPause,.player-stage #pcloudMute,.player-stage #pcloudRetry{white-space:nowrap}
+.player-stage #pcloudRetry{border-color:rgba(255,255,255,.35)}
+@media(max-width:650px){
+ .player-stage .pcloud-volume-control{min-width:92px;font-size:11px}
+ .player-stage .pcloud-volume-control input{width:62px}
+ .player-stage>.player-tools{gap:5px!important;padding:24px 6px 8px!important}
+ .player-stage>.player-tools button{font-size:11px}
+}
