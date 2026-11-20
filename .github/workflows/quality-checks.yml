@@ -2,7 +2,7 @@ name: Mi Anime Quality Checks
 
 on:
   push:
-    branches: [main, "upgrade/**", "feature/**"]
+    branches: [main, "upgrade/**", "feature/**", "rebuild/**"]
     paths:
       - "js/**"
       - "css/**"
@@ -50,6 +50,7 @@ jobs:
           node --input-type=module --check < js/rust-engine.js
           node --input-type=module --check < js/diagnostics.js
           node --input-type=module --check < js/catalog-discovery.js
+          node scripts/verify_route_contract.mjs
           grep -Fq "'/api/'+path+'?'" js/catalog-discovery.js
           grep -Fq 'api/media-proxy?url=' js/catalog-discovery.js
           grep -Fq 'api/media-proxy?url=' js/catalog-discovery.js
@@ -92,7 +93,7 @@ jobs:
           grep -Fq 'url.pathname === "/api/media-proxy"' cloudflare/worker.js
           grep -Fq 'new BloggerExtractor(sdkHttp)' cloudflare/worker.js
           grep -Fq 'metadataMangaSearchButton' index.html
-          grep -Fq 'mi-anime-shell-v57' sw.js
+          grep -Fq 'mi-anime-shell-v58-rebuild' sw.js
           grep -Fq 'const rustKind=classifyMediaUrlJS(u)' js/app.js
           ! grep -Fq 'window.miAnimeRust?.normalizeSearchQuery' js/app.js
           grep -Fq 'fun setImmersiveMode(enabled: Boolean)' android/app/src/main/java/com/mianime/app/MainActivity.kt
