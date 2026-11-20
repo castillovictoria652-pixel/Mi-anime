@@ -1,0 +1,14 @@
+{
+  "name": "mi-anime",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check:worker": "wrangler deploy --dry-run --outdir=/tmp/mi-anime-worker"
+  },
+  "dependencies": {
+    "anime-sdk": "1.1.0"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}
