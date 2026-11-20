@@ -285,6 +285,63 @@ export default {
       }
     }
 
+
+    // Catálogo externo: únicamente consulta APIs públicas conocidas. No acepta URLs
+    // arbitrarias ni convierte al Worker en un proxy abierto.
+    if (url.pathname === "/api/catalog") {
+      if (request.method !== "GET") return json({ error: "Método no permitido." }, 405);
+      const source = (url.searchParams.get("source") || "anilist").toLowerCase();
+      const mode = (url.searchParams.get("mode") || "search").toLowerCase();
+      const query = (url.searchParams.get("q") || "").trim().slice(0, 100);
+      const id = (url.searchParams.get("id") || "").trim().slice(0, 24);
+      const page = Math.max(1, Math.min(20, Number(url.searchParams.get("page")) || 1));
+      const type = url.searchParams.get("type") === "MANGA" ? "MANGA" : "ANIME";
+      if (!["anilist", "mal", "mangadex"].includes(source)) return json({ error: "Proveedor no permitido." }, 400);
+      if (mode === "search" && query.length < 2) return json({ error: "Escribe al menos dos caracteres." }, 400);
+      if (mode === "info" && !/^\d{1,12}$/.test(id)) return json({ error: "Identificador no válido." }, 400);
+      if (!["search", "trending", "popular", "seasonal", "top", "info"].includes(mode)) return json({ error: "Consulta no permitida." }, 400);
+      try {
+        let upstream, init = { headers: { "Accept": "application/json" } };
+        if (source === "anilist") {
+          const fields = `id idMal type format status season seasonYear episodes duration averageScore genres tags { name rank } description(asHtml:false) coverImage { extraLarge large } bannerImage title { romaji english native userPreferred } startDate { year month day } endDate { year month day } studios(isMain:true) { nodes { name } } relations { edges { relationType(version:2) node { id type format title { romaji english } coverImage { large } } } } characters(perPage:10, sort:ROLE) { edges { role node { name { full } image { large } } voiceActors(language:JAPANESE, sort:RELEVANCE) { name { full } } } } recommendations(perPage:6) { nodes { mediaRecommendation { id title { romaji english } coverImage { large } } } } streamingEpisodes { title thumbnail url site } `;
+          let gql, variables;
+          if (mode === "info") {
+            gql = `query($id:Int,$type:MediaType!){ Media(id:$id,type:$type,isAdult:false){ ${fields} } }`;
+            variables = { id: Number(id), type };
+          } else if (mode === "search") {
+            gql = `query($q:String!,$type:MediaType!,$page:Int!){ Page(page:$page,perPage:20){ media(search:$q,type:$type,isAdult:false,sort:SEARCH_MATCH){ ${fields} } } }`;
+            variables = { q: query, type, page };
+          } else {
+            const sort = mode === "trending" ? "TRENDING_DESC" : mode === "top" ? "SCORE_DESC" : "POPULARITY_DESC";
+            const now = new Date();
+            const month = now.getUTCMonth() + 1;
+            const season = month <= 3 ? "WINTER" : month <= 6 ? "SPRING" : month <= 9 ? "SUMMER" : "FALL";
+            gql = mode === "seasonal"
+              ? `query($page:Int!,$season:MediaSeason!,$year:Int!){ Page(page:$page,perPage:20){ media(type:ANIME,season:$season,seasonYear:$year,isAdult:false,sort:POPULARITY_DESC){ ${fields} } } }`
+              : `query($page:Int!,$type:MediaType!){ Page(page:$page,perPage:20){ media(type:$type,isAdult:false,sort:${sort}){ ${fields} } } }`;
+            variables = mode === "seasonal" ? { page, season, year: now.getUTCFullYear() } : { page, type };
+          }
+          upstream = await fetch("https://graphql.anilist.co", { method: "POST", headers: { "Content-Type": "application/json", "Accept": "application/json" }, body: JSON.stringify({ query: gql, variables }), signal: request.signal });
+        } else if (source === "mal") {
+          const base = "https://api.jikan.moe/v4";
+          const path = mode === "info" ? `/anime/${id}/full` : mode === "top" || mode === "popular" || mode === "trending" ? `/top/anime?page=${page}` : mode === "seasonal" ? `/seasons/now?page=${page}` : `/anime?q=${encodeURIComponent(query)}&limit=20&sfw=true&page=${page}`;
+          upstream = await fetch(base + path, { headers: init.headers, signal: request.signal });
+        } else {
+          const base = "https://api.mangadex.org";
+          const path = mode === "info" ? `/manga/${id}?includes[]=cover_art&includes[]=author&includes[]=artist` : `/manga?title=${encodeURIComponent(query)}&limit=20&offset=${(page-1)*20}&includes[]=cover_art&includes[]=author&includes[]=artist&contentRating[]=safe&contentRating[]=suggestive`;
+          upstream = await fetch(base + path, { headers: init.headers, signal: request.signal });
+        }
+        if (!upstream.ok) return json({ error: "El proveedor respondió con HTTP " + upstream.status, provider: source }, 502);
+        const payload = await upstream.json();
+        const response = json(payload);
+        response.headers.set("Cache-Control", "public, max-age=120, s-maxage=300");
+        return response;
+      } catch (error) {
+        if (error?.name === "AbortError") return json({ error: "La consulta fue cancelada." }, 408);
+        return json({ error: "No se pudo consultar " + source + ": " + (error?.message || "error desconocido") }, 502);
+      }
+    }
+
     return env.ASSETS.fetch(request);
   }
 };
