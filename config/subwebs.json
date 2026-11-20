@@ -55,6 +55,18 @@
       "view": "detail"
     },
     {
+      "id": "series-title",
+      "path": "/series/:id",
+      "futureSubdomain": "series",
+      "view": "detail"
+    },
+    {
+      "id": "movie-title",
+      "path": "/peliculas/:id",
+      "futureSubdomain": "peliculas",
+      "view": "detail"
+    },
+    {
       "id": "episodes",
       "path": "/episodios/:seriesId",
       "futureSubdomain": "episodios",
