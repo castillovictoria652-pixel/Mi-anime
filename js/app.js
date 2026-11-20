@@ -363,8 +363,8 @@ window.addEventListener('popstate',()=>{
   const appView=$('appView');
   if(appView){appView.inert=false;appView.removeAttribute('aria-hidden');}
  }
+ if(!isWatchRoute()&&!$('playerModal')?.classList.contains('open'))restoreAppRoute();
 });
-if(!isWatchRoute())restoreAppRoute();
 document.querySelectorAll('[data-close="playerModal"]').forEach(button=>{
  button.addEventListener('click',event=>{
   event.preventDefault();
