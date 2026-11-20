@@ -9,3 +9,19 @@ if(googleSearch){
   window.open('https://www.google.com/search?q='+encodeURIComponent(query),'_blank','noopener,noreferrer');
  });
 }
+
+const contentGoogle=document.getElementById('contentGoogleSearch');
+contentGoogle?.addEventListener('click',()=>{
+ const term=String(document.getElementById('contentName')?.value||'').trim();
+ if(!term){document.getElementById('contentName')?.focus();return;}
+ window.open('https://www.google.com/search?q='+encodeURIComponent(term+' anime temporadas episodios'),'_blank','noopener,noreferrer');
+});
+const contentEpisodes=document.getElementById('contentSearchEpisodes');
+contentEpisodes?.addEventListener('click',()=>{
+ const term=String(document.getElementById('contentName')?.value||'').trim();
+ if(term.length<2){document.getElementById('contentName')?.focus();return;}
+ document.getElementById('contentFormModal')?.classList.remove('open');
+ document.querySelector('[data-admin-tab="discovery"]')?.click();
+ const search=document.getElementById('metadataSearch');
+ if(search){search.value=term;document.getElementById('providerSearchButton')?.click();}
+});
