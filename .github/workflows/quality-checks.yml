@@ -65,6 +65,8 @@ jobs:
           grep -Fxq '/cloudflare/' .assetsignore
           grep -Fxq '/database/' .assetsignore
           grep -Fxq '/wrangler.jsonc' .assetsignore
+          grep -Fxq '/node_modules/' .assetsignore
+          grep -Fxq '/package.json' .assetsignore
           grep -Fxq '/*.sql' .assetsignore
           grep -Fq "muxVideo(url)?'hls'" js/app.js
           grep -Fq "source_type in ('direct','cloudinary','google_drive','hls')" database/migration-v2.sql
