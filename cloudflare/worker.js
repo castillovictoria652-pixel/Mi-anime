@@ -440,7 +440,9 @@ export default {
           const now = new Date(), month = now.getUTCMonth() + 1;
           const season = url.searchParams.get("season") || (month <= 3 ? "WINTER" : month <= 6 ? "SPRING" : month <= 9 ? "SUMMER" : "FALL");
           const year = Math.max(1970, Math.min(2100, Number(url.searchParams.get("year")) || now.getUTCFullYear()));
-          return await cached("sdk:meta-browse:" + providerId + ":" + kind + ":" + catalogType + ":" + season + ":" + year, 300, () => meta.browse(kind, { catalogType, season, year, perPage: 20, signal: request.signal }));
+          const browseKind = providerId === "mal" && kind === "trending" ? "popular" : kind;
+          if (providerId === "mal" && browseKind === "seasonal" && catalogType !== "ANIME") return json({ error: "La temporada estacional de Jikan solo admite anime." }, 400);
+          return await cached("sdk:meta-browse:" + providerId + ":" + browseKind + ":" + catalogType + ":" + season + ":" + year, 300, () => meta.browse(browseKind, { catalogType, season, year, perPage: 20, signal: request.signal }));
         }
         if (url.pathname === "/api/meta/info") {
           const meta = sdkMetaProviders.get(providerId), id = (url.searchParams.get("id") || "").trim().slice(0, 120);
