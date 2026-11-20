@@ -168,3 +168,7 @@
  #playerModal .player-tools button{font-size:10px!important}
  #playerModal .player-tools select{max-width:84px!important}
 }
+
+/* The native Video.js CC control is triggered by the visible Spanish Subtítulos button. */
+#playerModal .video-js .vjs-subs-caps-button{display:none!important}
+#playerModal #subtitleMenuButton{display:inline-flex!important;align-items:center;justify-content:center;}
