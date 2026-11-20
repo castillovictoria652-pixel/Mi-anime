@@ -1,7 +1,7 @@
-const CACHE_VERSION = 'mi-anime-shell-v57';
+const CACHE_VERSION = 'mi-anime-shell-v58-rebuild';
 const SHELL = [
   '/', '/index.html', '/css/style.css', '/css/netflix.css',
-  '/css/responsive.css', '/css/player.css', '/css/experience.css', '/css/redesign.css', '/js/app.js', '/js/catalog-discovery.js',
+  '/css/responsive.css', '/css/player.css', '/css/experience.css', '/css/redesign.css', '/css/complete-rebuild.css', '/js/rebuild-ui.js', '/js/app.js', '/js/catalog-discovery.js',
   '/js/rust-engine.js', '/js/visual-effects.js', '/js/diagnostics.js', '/js/platform-contracts.js', '/wasm/mi_anime_rust.js', '/wasm/mi_anime_rust_bg.wasm', '/manifest.webmanifest'
 ];
 const CDN = [

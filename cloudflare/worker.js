@@ -1,5 +1,6 @@
 import {
   HttpClient, FetchTransport, AllmangaProvider, GogoanimeProvider, MangadexProvider,
+  AnimeParadiseProvider, AnikotoProvider, MegaPlayProvider,
   AnilistMeta, MalMeta, MappingClient, BloggerExtractor
 } from "anime-sdk";
 
@@ -17,8 +18,13 @@ const sdkCache = {
   set: async (key, value) => { sdkCacheStore.set(key, { value, expiresAt: Date.now() + 5 * 60 * 1000 }); }
 };
 const sdkProviders = new Map([
+  // Fuentes de anime intercambiables. El cliente puede consultar una o varias.
   ["allmanga", new AllmangaProvider(sdkHttp)],
+  ["animeparadise", new AnimeParadiseProvider(sdkHttp)],
+  ["anikoto", new AnikotoProvider(sdkHttp)],
+  ["megaplay", new MegaPlayProvider(sdkHttp)],
   ["gogoanime", new GogoanimeProvider(sdkHttp)],
+  // MangaDex se conserva como fuente de manga, no como proveedor de vídeo.
   ["mangadex", new MangadexProvider(sdkHttp)]
 ]);
 const sdkMapping = new MappingClient(sdkHttp, { cache: sdkCache });
