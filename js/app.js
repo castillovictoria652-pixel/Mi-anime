@@ -649,7 +649,7 @@ async function startPlayer(ep,queue,resumeAt=0){
   if(!state.videojs){state.videojs=window.videojs($('player'),{controls:true,autoplay:false,preload:'auto',responsive:true,fluid:false,fill:true,aspectRatio:'16:9',playbackRates:[0.5,0.75,1,1.25,1.5,1.75,2],controlBar:{children:['playToggle','progressControl','currentTimeDisplay','timeDivider','durationDisplay','volumePanel','playbackRateMenuButton','pictureInPictureToggle','fullscreenToggle','subsCapsButton']},html5:{vhs:{overrideNative:false},nativeAudioTracks:false,nativeVideoTracks:false,nativeTextTracks:true},userActions:{hotkeys:true}});state.videojs.on('error',()=>{
    const err=state.videojs.error();
    diagnostics.record('player.error',{code:err?.code||null,message:err?.message||'Error de reproducción'},'error');
-   const isPcloudSource=/\\/api\\/pcloud-stream\\?/.test(state.currentSourceUrl);
+   const isPcloudSource=/\/api\/pcloud-stream\?/.test(state.currentSourceUrl);
    if(err?.code===2&&state.playerRetryCount<(isPcloudSource?3:1)&&state.currentSourceUrl){
     state.playerRetryCount++;
     diagnostics.record('player.retry',{attempt:state.playerRetryCount,reason:'network'},'warning');
