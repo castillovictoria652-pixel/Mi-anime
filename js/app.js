@@ -816,10 +816,10 @@ function togglePlayerFullscreen(){
  const modalEl=$('playerModal');
  setFakeFullscreen(!modalEl.classList.contains('fake-player-fullscreen'));
 }
-$('pcloudPlayPause').onclick=togglePcloudPlayback;
-$('pcloudMute').onclick=togglePcloudMute;
-$('pcloudVolume').addEventListener('input',event=>setPcloudVolume(event.target.value));
-$('pcloudRetry').onclick=()=>retryPcloudStream({manual:true});
+
+
+
+
 $('fullscreenButton').onclick=togglePlayerFullscreen;
 $('subtitleLinkButton').onclick=toggleSubtitleTrack;$('subtitleSyncMinus').onclick=()=>adjustSubtitleTiming(-500);$('subtitleSyncPlus').onclick=()=>adjustSubtitleTiming(500);$('subtitleLinkButton').addEventListener('pointerenter',()=>state.videojs?.userActive(true));$('subtitleLinkButton').addEventListener('touchstart',()=>state.videojs?.userActive(true),{passive:true});
 function syncFullscreenButton(){
