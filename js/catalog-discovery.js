@@ -193,10 +193,11 @@ export function initCatalogDiscovery({supabase,canImport=()=>false,onImported=()
  }
  async function runMangaSearch(term){const clean=String(term||'').trim();if(clean.length<2){setStatus('Escribe al menos dos caracteres para buscar manga.',true);return;}activeRequestController?.abort();const controller=new AbortController();activeRequestController=controller;searchButton.disabled=true;if(mangaButton)mangaButton.disabled=true;setStatus('Buscando manga en MangaDex…');results.replaceChildren();try{const response=await fetch(CATALOG_ENDPOINT+'?source=mangadex&mode=search&q='+encodeURIComponent(clean),{signal:controller.signal,headers:{accept:'application/json'}});if(!response.ok)throw new Error('HTTP '+response.status);const payload=await response.json();const items=(payload.data||[]).map(entry=>{const attrs=entry.attributes||{},cover=(entry.relationships||[]).find(rel=>rel.type==='cover_art')?.attributes?.fileName;const title=attrs.title?.en||Object.values(attrs.title||{})[0]||'Sin título';return {source:'MangaDex',sourceId:entry.id,name:title,description:attrs.description?.en||'',poster:cover?'https://uploads.mangadex.org/covers/'+entry.id+'/'+cover+'.256.jpg':'',genres:(attrs.tags||[]).map(tag=>tag.attributes?.name?.en).filter(Boolean),rating:0,episodes:null,year:attrs.year||null,format:'MANGA',catalogType:'MANGA'};});render(items);setStatus(items.length+' mangas encontrados en MangaDex.');}catch(error){if(!controller.signal.aborted)setStatus('No se pudo consultar MangaDex: '+error.message,true);}finally{if(activeRequestController===controller){activeRequestController=null;searchButton.disabled=false;if(mangaButton)mangaButton.disabled=false;}}}
  document.querySelectorAll('[data-metadata-browse]').forEach(button=>button.addEventListener('click',()=>browse(button.dataset.metadataBrowse)));
+ initProviderDiscovery({supabase,canImport,onImported});
 }
 
 
-function initProviderDiscovery(){
+function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}={}){
  const sourceSelect=document.getElementById('providerSource'),searchInput=document.getElementById('metadataSearch'),searchButton=document.getElementById('providerSearchButton'),results=document.getElementById('providerResults'),status=document.getElementById('providerStatus');
  if(!sourceSelect||!searchInput||!searchButton||!results||!status)return;
  let controller=null;
@@ -216,6 +217,22 @@ function initProviderDiscovery(){
     const title=document.createElement('h4');title.textContent=item.title||item.name||'Sin título';
     const meta=document.createElement('p');meta.className='muted';meta.textContent=[item.providerId||provider,item.catalogType,item.year?'Año '+item.year:''].filter(Boolean).join(' · ');
     body.append(title,meta);
+    const importButton=addButton(body,'Añadir a Mi Anime',async()=>{
+     if(!canImport()){set('Solo un administrador puede añadir títulos al catálogo.',true);return;}
+     importButton.disabled=true;
+     try{
+      const titleName=String(item.title||item.name||'').trim();
+      const {data:existing,error:lookupError}=await supabase.from('series').select('id').eq('name',titleName).limit(1);
+      if(lookupError)throw lookupError;
+      if(existing?.length){set('Este título ya está en Mi Anime.');importButton.textContent='Ya añadido';return;}
+      const rawId=String(item.id||'').replace(/[^a-zA-Z0-9_-]/g,'-').slice(0,100);
+      const row={id:'provider-'+provider+'-'+rawId,type:'series',name:titleName,titulo:titleName,description:'',poster:item.thumbnailUrl||'',genres:'',rating:0,url:''};
+      const {error}=await supabase.from('series').insert(row);
+      if(error)throw error;
+      importButton.textContent='Añadido ✓';set(titleName+' se añadió al catálogo. Ahora puedes crear sus temporadas y episodios desde el administrador.');
+      await onImported();
+     }catch(error){importButton.disabled=false;set('No se pudo añadir el título: '+(error.message||'Error desconocido'),true);}
+    });
     addButton(body,'Ver episodios / capítulos',async()=>{
      const button=body.querySelector('button');button.disabled=true;set('Consultando unidades de '+title.textContent+'…');
      try{
@@ -256,5 +273,3 @@ function initProviderDiscovery(){
   finally{searchButton.disabled=false;}
  });
 }
-
-initProviderDiscovery();
