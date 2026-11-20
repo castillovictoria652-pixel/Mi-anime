@@ -21,6 +21,7 @@ contentEpisodes?.addEventListener('click',()=>{
  const term=String(document.getElementById('contentName')?.value||'').trim();
  if(term.length<2){document.getElementById('contentName')?.focus();return;}
  document.getElementById('contentFormModal')?.classList.remove('open');
+ document.getElementById('adminModal')?.classList.add('open');
  document.querySelector('[data-admin-tab="discovery"]')?.click();
  const search=document.getElementById('metadataSearch');
  if(search){search.value=term;document.getElementById('providerSearchButton')?.click();}
