@@ -604,13 +604,29 @@ function retryPcloudStream({manual=false}={}){
   if(!pcloudNativeActive||state.currentSourceUrl!==url)return;
   video.addEventListener('loadedmetadata',()=>{
    const duration=Number(video.duration)||0,target=duration>0?Math.min(resume,Math.max(0,duration-2)):resume;
-   i  native.onerror=()=>{
-   const err=native.error;
-   diagnostics.record('player.pcloud-native-error',{code:err?.code||null,networkState:native.networkState,readyState:native.readyState},'error');
-   if((err?.code===2||err?.code===3)&&pcloudNativeActive&&state.currentSourceUrl===url){retryPcloudStream();return;}
-   if(pcloudNativeActive)msg('playerNotice','pCloud no pudo entregar el vídeo. Comprueba que el enlace sea público o vuelve a intentarlo.');
-  };
-  bindPcloudControls(native);talla activa.
+   if(target>0){try{video.currentTime=target;}catch(error){diagnostics.record('player.pcloud-resume-failed',{message:error?.message||'seek'},'warning');}}
+   video.play().catch(()=>msg('playerNotice','El vídeo se recuperó. Pulsa «Reproducir» para continuar.'));
+  },{once:true});
+  video.src=url;video.load();syncPcloudControls();
+ },delay);
+}
+function togglePcloudPlayback(){
+ const video=$('pcloudPlayer');if(!video||!pcloudNativeActive)return;
+ if(video.paused)video.play().catch(error=>msg('playerNotice','No se pudo iniciar el vídeo: '+(error?.message||'inténtalo otra vez.')));
+ else video.pause();
+ syncPcloudControls();
+}
+function togglePcloudMute(){
+ const video=$('pcloudPlayer');if(!video)return;
+ video.muted=!video.muted;if(!video.muted&&video.volume===0)video.volume=.7;syncPcloudControls();
+}
+function setPcloudVolume(value){
+ const video=$('pcloudPlayer');if(!video)return;
+ const volume=Math.max(0,Math.min(1,Number(value)||0));video.volume=volume;video.muted=volume===0;syncPcloudControls();
+}
+
+async function startPlayer(ep,queue,resumeAt=0){
+ // Al reproducir, salir de la ficha y mostrar el reproductor como pantalla activa.
  closeAllPlayer();
  state.playerRetryCount=0;
  state.resumeAt=Math.max(0,Number(resumeAt)||0);
@@ -632,7 +648,13 @@ function retryPcloudStream({manual=false}={}){
   native.classList.remove('hidden');updateSubtitleLinkButton();
   native.pause();native.removeAttribute('src');native.load();
   if(native.dataset.mianimeBound!=='true'){bindMediaEvents(native);native.dataset.mianimeBound='true';}
-  native.onerror=()=>{const err=native.error;diagnostics.record('player.pcloud-native-error',{code:err?.code||null,networkState:native.networkState,readyState:native.readyState},'error');if(err?.code===2&&state.playerRetryCount<1&&state.currentSourceUrl===url){state.playerRetryCount++;const resume=Math.max(0,Number(native.currentTime)||0);msg('playerNotice','Se interrumpió la conexión con pCloud. Reintentando una vez…');if(state.playerRetryTimer)clearTimeout(state.playerRetryTimer);native.pause();native.removeAttribute('src');native.load();state.playerRetryTimer=setTimeout(()=>{state.playerRetryTimer=null;if(!pcloudNativeActive||state.currentSourceUrl!==url)return;if(resume>0)native.addEventListener('loadedmetadata',()=>{const duration=Number(native.duration)||resume;native.currentTime=Math.min(resume,Math.max(0,duration-3));},{once:true});native.src=url;native.load();native.play().catch(()=>msg('playerNotice','La conexión se recuperó. Pulsa reproducir para continuar.'));},700);return;}$('playerNotice').textContent='pCloud no pudo entregar el vídeo. Comprueba que el enlace sea público o vuelve a intentarlo.';};
+  native.onerror=()=>{
+   const err=native.error;
+   diagnostics.record('player.pcloud-native-error',{code:err?.code||null,networkState:native.networkState,readyState:native.readyState},'error');
+   if((err?.code===2||err?.code===3)&&pcloudNativeActive&&state.currentSourceUrl===url){retryPcloudStream();return;}
+   if(pcloudNativeActive)msg('playerNotice','pCloud no pudo entregar el vídeo. Comprueba que el enlace sea público o vuelve a intentarlo.');
+  };
+  bindPcloudControls(native);
   state.currentSourceUrl=url;state.currentSourceType='video/mp4';
   if(state.resumeAt>0){const resumeAt=state.resumeAt;native.addEventListener('loadedmetadata',()=>{const duration=Number(native.duration)||resumeAt;const target=Math.min(resumeAt,Math.max(0,duration-3));if(target>0)native.currentTime=target;state.resumeAt=0;diagnostics.record('player.resume',{seconds:Math.floor(target),engine:'native-pcloud'});},{once:true});}
   native.src=url;native.playbackRate=Number($('playbackRate').value)||1;native.load();
