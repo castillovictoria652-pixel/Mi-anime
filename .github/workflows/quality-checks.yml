@@ -93,6 +93,9 @@ jobs:
           grep -Fq 'url.pathname === "/api/media-proxy"' cloudflare/worker.js
           grep -Fq 'new BloggerExtractor(sdkHttp)' cloudflare/worker.js
           grep -Fq 'metadataMangaSearchButton' index.html
+          grep -Fq 'id="contentCategory"' index.html
+          grep -Fq 'media_category' js/app.js
+          grep -Fq 'series_media_category_check' database/migrations/20261120_add_media_category.sql
           grep -Fq 'mi-anime-shell-v58-rebuild' sw.js
           grep -Fq 'const rustKind=classifyMediaUrlJS(u)' js/app.js
           ! grep -Fq 'window.miAnimeRust?.normalizeSearchQuery' js/app.js
