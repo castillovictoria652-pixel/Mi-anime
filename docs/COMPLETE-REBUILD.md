@@ -17,7 +17,9 @@ La aplicación dispone de rutas profundas independientes para inicio, autenticac
 | Películas | /peliculas | Sesión o invitado |
 | Mi lista | /mi-lista | Cuenta |
 | Historial | /historial | Sesión o invitado |
-| Ficha | /anime/:id | Sesión o invitado |
+| Ficha de anime | /anime/:id | Sesión o invitado |
+| Ficha de serie | /series/:id | Sesión o invitado |
+| Ficha de película | /peliculas/:id | Sesión o invitado |
 | Temporadas/episodios | /episodios/:seriesId | Sesión o invitado |
 | Reproductor | /watch/:episodeId | Sesión o invitado |
 | Perfil | /perfil | Cuenta |
