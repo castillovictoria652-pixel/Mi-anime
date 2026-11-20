@@ -5,7 +5,7 @@
 <meta name="theme-color" content="#080b16"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="/manifest.webmanifest"><title>Mi Anime</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://vjs.zencdn.net/8.23.4/video-js.min.css"><link rel="stylesheet" href="/css/style.css?v=episode-pcloud-thumb-fix2"><link rel="stylesheet" href="/css/netflix.css?v=player-fullscreen-fill-20261118"><link rel="stylesheet" href="/css/responsive.css?v=visual-catalog-20261116"><link rel="stylesheet" href="/css/player.css?v=player-pcloud-login-stability-20261119"><link rel="stylesheet" href="/css/experience.css?v=grand-update-3-0-20261117"><link rel="stylesheet" href="/css/redesign.css?v=visual-redesign-v1">
+<link rel="stylesheet" href="https://vjs.zencdn.net/8.23.4/video-js.min.css"><link rel="stylesheet" href="/css/style.css?v=episode-pcloud-thumb-fix2"><link rel="stylesheet" href="/css/netflix.css?v=player-fullscreen-fill-20261118"><link rel="stylesheet" href="/css/responsive.css?v=visual-catalog-20261116"><link rel="stylesheet" href="/css/player.css?v=player-pcloud-login-stability-20261119"><link rel="stylesheet" href="/css/experience.css?v=grand-update-3-0-20261117"><link rel="stylesheet" href="/css/redesign.css?v=visual-redesign-v1"><link rel="stylesheet" href="/css/complete-rebuild.css?v=complete-rebuild-v1">
 
 <style id="no-zoom-style">
 html,body,#appView,#loginView{touch-action:pan-x pan-y!important;-ms-touch-action:pan-x pan-y!important}
@@ -28,9 +28,20 @@ html,body,#appView,#loginView{touch-action:pan-x pan-y!important;-ms-touch-actio
 <body>
 <section id="loginView" class="login-screen">
  <div class="brand large">MI<span>ANIME</span></div>
- <div class="auth-card"><h1 id="authHeading">Iniciar sesión</h1><p id="authSubtitle" class="muted">Entra para continuar viendo tus animes favoritos.</p>
- <form id="authForm" novalidate><label>Correo electrónico<input id="authEmail" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="tu-correo@ejemplo.com" required></label><label>Contraseña<input id="authPassword" type="password" minlength="6" autocomplete="current-password" required></label><button id="authSubmit" class="primary wide" type="submit">Iniciar sesión</button><button id="forgotPassword" class="text-button" type="button">Olvidé mi contraseña</button><button id="guestAccess" class="secondary wide" type="button">Entrar como invitado</button><p id="loginError" class="notice" role="alert" aria-live="assertive"></p></form>
- <p class="muted center"><span id="authSwitchText">¿No tienes cuenta?</span> <button id="authSwitch" class="text-button" type="button">Crear cuenta</button></p></div>
+ <div class="auth-card">
+  <span class="eyebrow">TU PRÓXIMA HISTORIA COMIENZA AQUÍ</span>
+  <h1 id="authHeading">Iniciar sesión</h1>
+  <p id="authSubtitle" class="muted">Entra para continuar viendo tus animes favoritos.</p>
+  <form id="authForm" novalidate>
+   <label for="authEmail">Correo electrónico<input id="authEmail" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="tu-correo@ejemplo.com" required></label>
+   <label for="authPassword">Contraseña<input id="authPassword" type="password" minlength="6" autocomplete="current-password" placeholder="Tu contraseña" required></label>
+   <button id="authSubmit" class="primary wide" type="submit">Iniciar sesión</button>
+   <button id="forgotPassword" class="text-button" type="button">¿Olvidaste tu contraseña?</button>
+   <button id="guestAccess" class="secondary wide" type="button">Explorar como invitado</button>
+   <p id="loginError" class="notice" role="alert" aria-live="assertive"></p>
+  </form>
+  <p class="muted center"><span id="authSwitchText">¿No tienes cuenta?</span> <button id="authSwitch" class="text-button" type="button">Crear cuenta</button></p>
+ </div>
 </section>
 <div id="appView" class="hidden">
 <header class="topbar"><a href="#home" class="brand">MI<span>ANIME</span></a>
