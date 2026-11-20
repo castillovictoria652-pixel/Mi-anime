@@ -51,6 +51,8 @@ jobs:
           node --input-type=module --check < js/diagnostics.js
           node --input-type=module --check < js/catalog-discovery.js
           grep -Fq 'api/anime/search' js/catalog-discovery.js
+          grep -Fq 'api/media-proxy?url=' js/catalog-discovery.js
+          grep -Fq '/api/media-proxy?' js/app.js
           grep -Fq 'mi-anime:play-provider-source' js/app.js
           node --check js/visual-effects.js
           node scripts/verify_memory_contract.mjs
