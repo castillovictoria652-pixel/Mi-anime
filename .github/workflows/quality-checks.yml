@@ -105,7 +105,8 @@ jobs:
           grep -Fq 'const USER_HISTORY_KEY=' js/app.js
           grep -Fq 'saveCachedUserHistory()' js/app.js
           grep -Fq "p.one('loadedmetadata'" js/app.js
-          ! grep -Eiq 'subtitle-quick-toggle|mi-plyr-subtitles-setting|#subtitleOverlay|plyr' css/player.css
+          grep -Fq '.vjs-subs-caps-button' css/player.css
+          grep -Fq '.subtitle-link-button' css/player.css
 
   rust:
     name: Rust regression tests
