@@ -79,6 +79,12 @@
       "view": "player"
     },
     {
+      "id": "movie-player",
+      "path": "/watch/movie/:movieId",
+      "futureSubdomain": "ver",
+      "view": "player"
+    },
+    {
       "id": "profile",
       "path": "/perfil",
       "futureSubdomain": "perfil",
