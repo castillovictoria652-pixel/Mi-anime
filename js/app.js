@@ -255,6 +255,7 @@ function appRouteFromLocation(){
 }
 function navigateAppView(view,{replace=false}={}){
  if(!['home','series','movies','watchlist','history'].includes(view))return;
+ if(view==='watchlist'&&state.guest){alert('Mi lista personal se sincroniza con tu cuenta. Inicia sesión para acceder.');return;}
  const url=appRouteUrl(view);
  if(replace)history.replaceState({miAnimeRoute:view},'',url);else if(location.pathname!==new URL(url,location.href).pathname)history.pushState({miAnimeRoute:view},'',url);
  state.view=view;
@@ -275,6 +276,7 @@ function restoreAppRoute(){
  if(route.view==='admin'){if(state.admin){renderAdmin();modal('adminModal',true);}return;}
  const view=route.view==='anime'?'series':route.view;
  if(['home','series','movies','watchlist','history'].includes(view)){
+  if(view==='watchlist'&&state.guest){history.replaceState({miAnimeRoute:'home'},'','/');state.view='home';render();alert('Mi lista personal se sincroniza con tu cuenta. Inicia sesión para acceder.');return;}
   state.view=view;document.querySelectorAll('[data-view]').forEach(button=>button.classList.toggle('active',button.dataset.view===view));modal('detailModal',false);render();
  }
 }
