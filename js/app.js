@@ -640,43 +640,20 @@ async function startPlayer(ep,queue,resumeAt=0){
  state.activeEpisode=ep;const seasonNo=ep.season_number??ep.season??'';const episodeNo=ep.episode_number??ep.number??'';const episodeLabel=(seasonNo!==''&&episodeNo!=='')?`S${String(seasonNo).padStart(2,'0')} E${String(episodeNo).padStart(2,'0')} · `:'';$('playerTitle').textContent=episodeLabel+(ep.title||ep.name||'Reproduciendo');
  const originalUrl=ep.source_url||ep.url;let source=resolveSource(originalUrl),url=source.url;
  diagnostics.record('player.start',{source:source.kind,mode:source.mode});
- const directControls=source.mode==='video'||source.mode==='pcloud'||source.mode==='pcloud-native';['pcloudPlayPause','pcloudMute','pcloudRetry','pcloudVolumeLabel'].forEach(id=>$(id)?.classList.toggle('hidden',source.mode!=='pcloud'&&source.mode!=='pcloud-native'));$('skipBack').classList.toggle('hidden',!directControls);$('skipForward').classList.toggle('hidden',!directControls);$('playbackRate').closest('label').classList.toggle('hidden',!directControls);$('qualitySelect').closest('label').classList.toggle('hidden',source.mode!=='video');
+ const directControls=source.mode==='video'||source.mode==='pcloud'||source.mode==='pcloud-native';['pcloudPlayPause','pcloudMute','pcloudRetry','pcloudVolumeLabel'].forEach(id=>$(id)?.classList.add('hidden'));$('skipBack').classList.toggle('hidden',!directControls);$('skipForward').classList.toggle('hidden',!directControls);$('playbackRate').closest('label').classList.toggle('hidden',!directControls);$('qualitySelect').closest('label').classList.toggle('hidden',source.mode!=='video');
  $('playerNotice').textContent='';
- if(source.mode==='pcloud'){try{const share=parsePcloudShare(originalUrl);if(!share.code)throw new Error('Formato no reconocido. Usa un enlace público pCloud con ?code=… o #code=….');const streamUrl=new URL('/api/pcloud-stream',location.origin);streamUrl.searchParams.set('code',share.code);if(share.fileid)streamUrl.searchParams.set('fileid',share.fileid);url=streamUrl.toString();source={url,mode:'pcloud-native',kind:'pcloud-native'};}catch(error){$('playerNotice').textContent='No se pudo preparar el vídeo de pCloud: '+error.message;openPlayerModal();return;}}
- if(source.mode==='pcloud-native'){
-  $('drivePlayer').classList.add('hidden');
-  if(state.videojs)state.videojs.el().classList.add('hidden');
-  const native=$('pcloudPlayer');
-  if(!native){$('playerNotice').textContent='No se encontró el reproductor nativo pCloud.';return;}
-  pcloudNativeActive=true;
-  native.classList.remove('hidden');updateSubtitleLinkButton();
-  native.pause();native.removeAttribute('src');native.load();
-  if(native.dataset.mianimeBound!=='true'){bindMediaEvents(native);native.dataset.mianimeBound='true';}
-  native.onerror=()=>{
-   const err=native.error;
-   diagnostics.record('player.pcloud-native-error',{code:err?.code||null,networkState:native.networkState,readyState:native.readyState},'error');
-   if((err?.code===2||err?.code===3)&&pcloudNativeActive&&state.currentSourceUrl===url){retryPcloudStream();return;}
-   if(pcloudNativeActive)msg('playerNotice','pCloud no pudo entregar el vídeo. Comprueba que el enlace sea público o vuelve a intentarlo.');
-  };
-  bindPcloudControls(native);
-  state.currentSourceUrl=url;state.currentSourceType='video/mp4';
-  if(state.resumeAt>0){const resumeAt=state.resumeAt;native.addEventListener('loadedmetadata',()=>{const duration=Number(native.duration)||resumeAt;const target=Math.min(resumeAt,Math.max(0,duration-3));if(target>0)native.currentTime=target;state.resumeAt=0;diagnostics.record('player.resume',{seconds:Math.floor(target),engine:'native-pcloud'});},{once:true});}
-  native.src=url;native.playbackRate=Number($('playbackRate').value)||1;native.load();
-  if(ep?.subtitle_url)void loadEpisodeSubtitle(ep).catch(error=>diagnostics.record('player.subtitle-load-unhandled',{message:error?.message||'error'},'warning'));else clearExternalSubtitle();
-  syncPcloudControls();
-  $('playerNotice').textContent='Reproductor nativo HTML5 para pCloud activo.';
-  native.play().catch(()=>msg('playerNotice','Pulsa reproducir para iniciar el vídeo de pCloud.'));
-  diagnostics.record('player.engine',{engine:'native-html5',provider:'pcloud'});
-}else if(source.mode==='iframe'){if(state.videojs)state.videojs.el().classList.add('hidden');else $('player').classList.add('hidden');$('drivePlayer').classList.remove('hidden');$('drivePlayer').src=url;updateSubtitleLinkButton();$('playerNotice').textContent=/youtube\.com\/embed\//i.test(url)?'Reproductor oficial de YouTube.':'Contenido abierto mediante el reproductor externo del proveedor.';}
+ if(source.mode==='pcloud'){try{const share=parsePcloudShare(originalUrl);if(!share.code)throw new Error('Formato no reconocido. Usa un enlace público pCloud con ?code=… o #code=….');const streamUrl=new URL('/api/pcloud-stream',location.origin);streamUrl.searchParams.set('code',share.code);if(share.fileid)streamUrl.searchParams.set('fileid',share.fileid);url=streamUrl.toString();source={url,mode:'video',kind:'pcloud-native'};}catch(error){$('playerNotice').textContent='No se pudo preparar el vídeo de pCloud: '+error.message;openPlayerModal();return;}}
+ if(source.mode==='iframe'){if(state.videojs)state.videojs.el().classList.add('hidden');else $('player').classList.add('hidden');$('drivePlayer').classList.remove('hidden');$('drivePlayer').src=url;updateSubtitleLinkButton();$('playerNotice').textContent=/youtube\.com\/embed\//i.test(url)?'Reproductor oficial de YouTube.':'Contenido abierto mediante el reproductor externo del proveedor.';}
  else{
   $('drivePlayer').classList.add('hidden');if(!window.videojs){$('playerNotice').textContent='No se pudo cargar Video.js. Comprueba tu conexión y vuelve a intentarlo.';modal('playerModal');return;}
   if(!state.videojs){state.videojs=window.videojs($('player'),{controls:true,autoplay:false,preload:'auto',responsive:true,fluid:false,fill:true,aspectRatio:'16:9',playbackRates:[0.5,0.75,1,1.25,1.5,1.75,2],controlBar:{children:['playToggle','progressControl','currentTimeDisplay','timeDivider','durationDisplay','volumePanel','playbackRateMenuButton','pictureInPictureToggle','fullscreenToggle','subsCapsButton']},html5:{vhs:{overrideNative:false},nativeAudioTracks:false,nativeVideoTracks:false,nativeTextTracks:true},userActions:{hotkeys:true}});state.videojs.on('error',()=>{
    const err=state.videojs.error();
    diagnostics.record('player.error',{code:err?.code||null,message:err?.message||'Error de reproducción'},'error');
-   if(err?.code===2&&state.playerRetryCount<1&&state.currentSourceUrl){
+   const isPcloudSource=/\\/api\\/pcloud-stream\\?/.test(state.currentSourceUrl);
+   if(err?.code===2&&state.playerRetryCount<(isPcloudSource?3:1)&&state.currentSourceUrl){
     state.playerRetryCount++;
     diagnostics.record('player.retry',{attempt:state.playerRetryCount,reason:'network'},'warning');
-    msg('playerNotice','Se interrumpió la conexión. Reintentando la reproducción una vez…');
+    msg('playerNotice',isPcloudSource?'Se interrumpió la conexión con pCloud. Recuperando la reproducción ('+state.playerRetryCount+'/3)…':'Se interrumpió la conexión. Reintentando la reproducción una vez…');
     if(state.playerRetryTimer)clearTimeout(state.playerRetryTimer);
     state.playerRetryTimer=setTimeout(()=>{
      state.playerRetryTimer=null;
@@ -691,7 +668,7 @@ async function startPlayer(ep,queue,resumeAt=0){
      });
      player.src({src:state.currentSourceUrl,type:state.currentSourceType});
      player.play().catch(()=>msg('playerNotice','No se pudo reanudar automáticamente. Pulsa reproducir para intentarlo.'));
-    },900);
+    },isPcloudSource?Math.min(5000,700*Math.pow(2,state.playerRetryCount-1)):900);
     return;
    }
    if(err)$('playerNotice').textContent='No se pudo reproducir este vídeo: '+(err.message||'fuente no compatible o acceso denegado')+'.';
