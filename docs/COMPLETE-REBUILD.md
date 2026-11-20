@@ -1,0 +1,48 @@
+# Mi Anime — reconstrucción integral
+
+## Objetivo y criterio de migración
+
+La reconstrucción se realiza en una rama separada y conserva el proyecto Supabase actual. No se recrean usuarios, no se cambian contraseñas, no se eliminan tablas ni se reemplazan políticas RLS. Los módulos actuales de catálogo, proveedores y reproducción se mantienen como contratos de compatibilidad durante la sustitución gradual de la interfaz.
+
+## Páginas independientes
+
+La aplicación dispone de rutas profundas independientes para inicio, autenticación, anime, series, películas, lista, historial, ficha, episodios, reproductor, perfil y administración. El router mantiene el estado de navegación con History API y permite abrir enlaces profundos directamente. Los filtros, géneros, orden y carruseles permanecen dentro de la página donde se usan; navegar a otra sección cambia la ruta.
+
+| Página | Ruta | Acceso |
+|---|---|---|
+| Inicio | / | Sesión o invitado |
+| Cuenta | /login | Público |
+| Anime | /anime | Sesión o invitado |
+| Series | /series | Sesión o invitado |
+| Películas | /peliculas | Sesión o invitado |
+| Mi lista | /mi-lista | Cuenta |
+| Historial | /historial | Sesión o invitado |
+| Ficha | /anime/:id | Sesión o invitado |
+| Temporadas/episodios | /episodios/:seriesId | Sesión o invitado |
+| Reproductor | /watch/:episodeId | Sesión o invitado |
+| Perfil | /perfil | Cuenta |
+| Administración | /admin | Administrador |
+
+Cloudflare está configurado con fallback SPA, por lo que estas rutas se sirven desde el mismo despliegue sin crear copias independientes del runtime.
+
+## Subdominios
+
+El mapa futuro se encuentra en `config/subwebs.json`. Los nombres previstos son www, cuenta, anime, series, peliculas, lista, historial, episodios, ver, perfil y admin. No se activan todavía: el dominio personalizado y el acceso DNS no se han confirmado. Además, Supabase JS almacena por defecto la sesión en el almacenamiento del origen; por tanto, una sesión no se comparte automáticamente entre subdominios. Antes de activar DNS se implementará y probará almacenamiento compartido seguro (cookie de dominio con atributos adecuados o un puente de sesión revisado), incluyendo renovación y cierre de sesión.
+
+## Autenticación y persistencia
+
+Se conserva Supabase Auth y el flujo existente de sesión persistente. Las cuentas actuales continúan siendo válidas. El acceso de invitado se mantiene como modo separado, sin crear una cuenta ficticia ni escribir datos personales de invitado en la cuenta de otra persona. Las páginas privadas redirigen a la autenticación si no hay sesión válida.
+
+## Funciones que deben permanecer compatibles
+
+- Catálogo y metadatos AniList/MyAnimeList.
+- Proveedores AllManga, Gogoanime y MangaDex y extracción Blogger habilitada por el Worker.
+- pCloud como una fuente más dentro del reproductor Video.js/HTML5 unificado.
+- Reproducción HLS, selección de calidad cuando esté disponible, subtítulos externos, sincronización CC, pantalla completa, recuperación y reanudación.
+- Temporadas, episodios, lista personal, historial y progreso.
+- Panel de administración, carga de medios, Mux/Cloudinary y diagnósticos.
+- Compatibilidad Android WebView, puente nativo, caché offline y Rust/WASM opcional.
+
+## Despliegue y seguridad
+
+Esta rama no cambia producción. El PR debe pasar las verificaciones de JavaScript, Worker, Rust y contratos multi-lenguaje, además de pruebas manuales de login, rutas profundas y reproducción en navegador y Android. Un merge de GitHub no se considera despliegue; Cloudflare requiere su propio workflow/credenciales. No se ejecutarán migraciones destructivas de base de datos.
