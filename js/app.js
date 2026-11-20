@@ -275,8 +275,8 @@ function restoreAppRoute(){
  if(route.view==='episodes'||(['anime','series','movies'].includes(route.view)&&route.id)){
   state.view=route.view==='episodes'?'home':route.view;render();if(route.id)void openDetails(route.id,{fromRoute:true});return;
  }
- if(route.view==='profile'){if(state.user){history.replaceState({...history.state,miAnimeRoute:'profile',returnView:'home'},'',location.href);if(state.profile){$('profileName').value=state.profile.display_name||'';$('profileAvatar').value=state.profile.avatar_url||'';}modal('profileModal',true);}return;}
- if(route.view==='admin'){if(state.admin){history.replaceState({...history.state,miAnimeRoute:'admin',returnView:'home'},'',location.href);renderAdmin();modal('adminModal',true);}return;}
+ if(route.view==='profile'){if(state.user){history.replaceState({...history.state,miAnimeRoute:'profile',returnView:'home'},'',location.href);if(state.profile){$('profileName').value=state.profile.display_name||'';$('profileAvatar').value=state.profile.avatar_url||'';}modal('profileModal',true);}else if(state.guest){history.replaceState({miAnimeRoute:'home'},'','/');alert('El perfil requiere una cuenta.');}return;}
+ if(route.view==='admin'){if(state.admin){history.replaceState({...history.state,miAnimeRoute:'admin',returnView:'home'},'',location.href);renderAdmin();modal('adminModal',true);}else{history.replaceState({miAnimeRoute:'home'},'','/');}return;}
  const view=route.view;
  if(['home','anime','series','movies','watchlist','history'].includes(view)){
   if(view==='watchlist'&&state.guest){history.replaceState({miAnimeRoute:'home'},'','/');state.view='home';render();alert('Mi lista personal se sincroniza con tu cuenta. Inicia sesión para acceder.');return;}
