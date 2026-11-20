@@ -13,7 +13,7 @@ La aplicación dispone de rutas profundas independientes para inicio, autenticac
 | Inicio | / | Sesión o invitado |
 | Cuenta | /login | Público |
 | Anime | /anime | Sesión o invitado |
-| Series | /series | Sesión o invitado |
+| Series de TV | /series | Sesión o invitado |
 | Películas | /peliculas | Sesión o invitado |
 | Mi lista | /mi-lista | Cuenta |
 | Historial | /historial | Sesión o invitado |
@@ -23,7 +23,7 @@ La aplicación dispone de rutas profundas independientes para inicio, autenticac
 | Perfil | /perfil | Cuenta |
 | Administración | /admin | Administrador |
 
-Cloudflare está configurado con fallback SPA, por lo que estas rutas se sirven desde el mismo despliegue sin crear copias independientes del runtime.
+Cloudflare está configurado con fallback SPA, por lo que estas rutas se sirven desde el mismo despliegue sin crear copias independientes del runtime. La clasificación anime/series se guarda en la columna aditiva `series.media_category`; la migración `database/migrations/20261120_add_media_category.sql` conserva los títulos existentes y clasifica los registros heredados como anime (las películas permanecen como películas). Debe aplicarse en Supabase antes de habilitar el nuevo selector de categoría en administración.
 
 ## Subdominios
 
@@ -35,6 +35,7 @@ Se conserva Supabase Auth y el flujo existente de sesión persistente. Las cuent
 
 ## Funciones que deben permanecer compatibles
 
+- Catálogos separados de anime y series de TV, además de películas, con clasificación persistida y migración aditiva.
 - Catálogo y metadatos AniList/MyAnimeList.
 - Proveedores AllManga, Gogoanime y MangaDex y extracción Blogger habilitada por el Worker.
 - pCloud como una fuente más dentro del reproductor Video.js/HTML5 unificado.
