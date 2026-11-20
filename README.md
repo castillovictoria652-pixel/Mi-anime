@@ -12,6 +12,18 @@ Aplicación privada de streaming y biblioteca de anime. La web y el APK Android 
 - Shell offline con Service Worker y caché versionada.
 - Diseño Midnight 2.0 adaptable a escritorio, tabletas y Android.
 
+
+## Catálogo externo y proveedores (v57)
+
+- La ruta `/api/catalog` consulta AniList, Jikan/MyAnimeList y MangaDex con destinos fijos y parámetros validados; no funciona como proxy abierto.
+- El SDK `anime-sdk` se integra en el Worker mediante `FetchTransport`, evitando el transporte con fallback de `curl` que no corresponde a Cloudflare Workers.
+- Rutas del SDK: `/api/anime/search`, `/api/anime/content`, `/api/anime/stream`, `/api/meta/search`, `/api/meta/browse`, `/api/meta/info`, `/api/meta/stream` y `/api/extract` (Blogger Video).
+- Proveedores habilitados inicialmente: AllManga, Gogoanime y MangaDex; metadatos AniList y MAL.
+- `/api/media-proxy` admite únicamente dominios de proveedores incluidos en una lista permitida, conserva solicitudes Range y reescribe manifiestos HLS. No acepta destinos arbitrarios.
+- pCloud utiliza el mismo elemento de vídeo/Video.js que las demás fuentes; ya no mantiene un segundo elemento de vídeo independiente.
+
+Las fuentes de terceros pueden cambiar, bloquear solicitudes o requerir permisos/cabeceras. La disponibilidad de cada episodio no está garantizada. No se importan enlaces de reproducción a la biblioteca de forma automática.
+
 ## Arquitectura por lenguaje
 - **JavaScript:** runtime de la aplicación y coordinación del reproductor.
 - **TypeScript:** contratos de plataforma y estado integrado, compilados a JavaScript.
