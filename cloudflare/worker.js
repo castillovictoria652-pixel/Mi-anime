@@ -315,6 +315,89 @@ export default {
 
 
 
+
+    // Proxy de reproducción limitado a dominios de proveedores conocidos. No acepta
+    // destinos arbitrarios, IPs privadas ni cabeceras sensibles.
+    if (url.pathname === "/api/media-proxy") {
+      const origin = request.headers.get("Origin") || "";
+      if (origin && origin !== APP_ORIGIN) return json({ error: "Origen no autorizado." }, 403);
+      if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: {
+        "Access-Control-Allow-Origin": APP_ORIGIN, "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
+        "Access-Control-Allow-Headers": "Range, If-Range, Accept", "Access-Control-Expose-Headers": "Accept-Ranges, Content-Length, Content-Range, Content-Type, ETag",
+        "Vary": "Origin"
+      }});
+      if (request.method !== "GET" && request.method !== "HEAD") return json({ error: "Método no permitido." }, 405);
+      const allowedHosts = ["allanime.day","wixstatic.com","wixmp.com","mp4upload.com","fast4speed.rsvp","googlevideo.com","anineko.to","megaplay.buzz","anikototv.to","anikotoapi.site","animeparadise.moe","mangadex.org","uploads.mangadex.org","weebcentral.com","mangapill.com"];
+      const allowed = host => allowedHosts.some(domain => host === domain || host.endsWith("." + domain));
+      const validTarget = value => {
+        try { const target = new URL(value); return target.protocol === "https:" && !target.username && !target.password && (!target.port || target.port === "443") && allowed(target.hostname.toLowerCase()) ? target : null; }
+        catch { return null; }
+      };
+      const target = validTarget(url.searchParams.get("url") || "");
+      if (!target) return json({ error: "El dominio de la fuente no está permitido." }, 403);
+      let customHeaders = {};
+      const encodedHeaders = url.searchParams.get("h") || "";
+      if (encodedHeaders.length > 5000) return json({ error: "Cabeceras demasiado extensas." }, 400);
+      if (encodedHeaders) {
+        try {
+          const bytes = Uint8Array.from(atob(encodedHeaders), char => char.charCodeAt(0));
+          const parsed = JSON.parse(new TextDecoder().decode(bytes));
+          for (const [key, value] of Object.entries(parsed || {})) {
+            const name = key.toLowerCase();
+            if (["referer","origin","user-agent","accept"].includes(name) && typeof value === "string" && value.length <= 1000 && !/[\r\n]/.test(value)) customHeaders[key] = value;
+          }
+        } catch { return json({ error: "Cabeceras codificadas no válidas." }, 400); }
+      }
+      const headers = new Headers(customHeaders);
+      headers.set("Accept", request.headers.get("Accept") || headers.get("Accept") || "*/*");
+      const range = request.headers.get("Range"), ifRange = request.headers.get("If-Range");
+      if (range) headers.set("Range", range);
+      if (ifRange) headers.set("If-Range", ifRange);
+      try {
+        let current = target, upstream;
+        for (let hop = 0; hop < 5; hop++) {
+          upstream = await fetch(current.href, { method: request.method, headers, redirect: "manual", signal: request.signal });
+          if (![301,302,303,307,308].includes(upstream.status)) break;
+          const location = upstream.headers.get("Location");
+          if (!location || hop === 4) return json({ error: "Demasiadas redirecciones de la fuente." }, 502);
+          const next = validTarget(new URL(location, current).href);
+          if (!next) return json({ error: "La fuente redirigió a un dominio no permitido." }, 403);
+          current = next;
+        }
+        if (!upstream || upstream.status >= 500) return json({ error: "El servidor de vídeo no está disponible." }, 502);
+        const responseHeaders = new Headers();
+        for (const name of ["Accept-Ranges","Content-Length","Content-Range","Content-Type","ETag","Last-Modified"]) {
+          const value = upstream.headers.get(name); if (value) responseHeaders.set(name, value);
+        }
+        responseHeaders.set("Access-Control-Allow-Origin", APP_ORIGIN);
+        responseHeaders.set("Access-Control-Expose-Headers", "Accept-Ranges, Content-Length, Content-Range, Content-Type, ETag, Last-Modified");
+        responseHeaders.set("Vary", "Origin");
+        responseHeaders.set("Cache-Control", "no-store");
+        const contentType = upstream.headers.get("Content-Type") || "";
+        const isPlaylist = /\.m3u8(?:$|[?#])/i.test(current.pathname) || /mpegurl/i.test(contentType);
+        if (isPlaylist && request.method !== "HEAD" && upstream.ok) {
+          const manifest = await upstream.text();
+          const h = encodedHeaders ? "&h=" + encodeURIComponent(encodedHeaders) : "";
+          const wrap = value => {
+            try { const absolute = new URL(value, current).href; return "/api/media-proxy?url=" + encodeURIComponent(absolute) + h; }
+            catch { return value; }
+          };
+          const rewritten = manifest.split(/\r?\n/).map(line => {
+            const trimmed = line.trim(); if (!trimmed) return line;
+            if (trimmed.startsWith("#")) return trimmed.replace(/URI=(["'])(.*?)\1/g, (_match, quote, value) => "URI=" + quote + wrap(value) + quote);
+            return wrap(trimmed);
+          }).join("\n");
+          responseHeaders.set("Content-Type", "application/vnd.apple.mpegurl; charset=utf-8");
+          responseHeaders.delete("Content-Length");
+          return new Response(rewritten, { status: upstream.status, headers: responseHeaders });
+        }
+        return new Response(request.method === "HEAD" ? null : upstream.body, { status: upstream.status, headers: responseHeaders });
+      } catch (error) {
+        if (error?.name === "AbortError") return json({ error: "La reproducción fue cancelada." }, 408);
+        return json({ error: "No se pudo obtener la fuente: " + (error?.message || "error desconocido") }, 502);
+      }
+    }
+
     // API unificada del SDK: IDs URN del proveedor, no IDs inventados por el cliente.
     if (url.pathname.startsWith("/api/anime/") || url.pathname.startsWith("/api/meta/") || url.pathname === "/api/extract") {
       if (request.method !== "GET") return json({ error: "Método no permitido." }, 405);
