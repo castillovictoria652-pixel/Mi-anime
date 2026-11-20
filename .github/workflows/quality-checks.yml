@@ -45,6 +45,7 @@ jobs:
           node --input-type=module --check < js/app.js
           node --input-type=module --check < js/rust-engine.js
           node --input-type=module --check < js/diagnostics.js
+          node --input-type=module --check < js/catalog-discovery.js
           node --check js/visual-effects.js
           node scripts/verify_memory_contract.mjs
           node --input-type=module --check < sw.js
@@ -76,6 +77,9 @@ jobs:
           grep -Fq 'const progressWriteAt=new Map()' js/app.js
           grep -Fq 'analyzeDashManifest' js/rust-engine.js
           grep -Fq 'classifyMediaUrlJS' js/app.js
+          grep -Fq 'url.pathname === "/api/catalog"' cloudflare/worker.js
+          grep -Fq 'metadataMangaSearchButton' index.html
+          grep -Fq 'mi-anime-shell-v57' sw.js
           grep -Fq 'const rustKind=classifyMediaUrlJS(u)' js/app.js
           ! grep -Fq 'window.miAnimeRust?.normalizeSearchQuery' js/app.js
           grep -Fq 'fun setImmersiveMode(enabled: Boolean)' android/app/src/main/java/com/mianime/app/MainActivity.kt
