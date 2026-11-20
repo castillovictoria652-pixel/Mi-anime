@@ -267,6 +267,9 @@ function navigateAppView(view,{replace=false}={}){
 function restoreAppRoute(){
  if(isWatchRoute())return;
  const route=appRouteFromLocation();
+ if(route.view!=='profile')modal('profileModal',false);
+ if(route.view!=='admin')modal('adminModal',false);
+ modal('detailModal',false);
  if(route.view==='login'){if(state.user||state.guest)history.replaceState({miAnimeRoute:'home'},'','/');return;}
  if(route.view==='player')return;
  if(route.view==='episodes'||(['anime','series','movies'].includes(route.view)&&route.id)){
