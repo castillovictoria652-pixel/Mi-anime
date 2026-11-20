@@ -125,7 +125,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const msg=(id,text)=>{if($(id))$(id).textContent=text||''};
 const modal=(id,open=true)=>$(id).classList.toggle('open',open);
 const adminOnly=()=>{if(!state.admin){alert('Solo la cuenta administradora puede realizar esta acción.');return false;}return true;};
-const normTitle=r=>({...r,name:r.name||r.titulo||r.title||'Sin título',type:r.type||r.tipo||'series',description:r.description||r.descripcion||'',poster:r.poster||r.portada||'',url:r.url||'',rating:Number(r.rating||0)});
+const normTitle=r=>({...r,name:r.name||r.titulo||r.title||'Sin título',type:r.type||r.tipo||'series',media_category:r.media_category||(r.type==='movie'?'movie':'anime'),description:r.description||r.descripcion||'',poster:r.poster||r.portada||'',url:r.url||'',rating:Number(r.rating||0)});
 const isDrive=u=>/drive\.google\.com/i.test(u||'');
 const driveEmbed=u=>{const m=(u||'').match(/\/d\/([\w-]+)/)|| (u||'').match(/[?&]id=([\w-]+)/);return m?'https://drive.google.com/file/d/'+m[1]+'/preview':u;};
 const isMega=u=>/(?:mega\.nz|mega\.co\.nz)\/(?:file|embed)\//i.test(u||'');
@@ -254,7 +254,7 @@ function appRouteFromLocation(){
  return {view:routes[first]||'home',id:decodeURIComponent(parts[1]||'')};
 }
 function navigateAppView(view,{replace=false}={}){
- if(!['home','series','movies','watchlist','history'].includes(view))return;
+ if(!['home','anime','series','movies','watchlist','history'].includes(view))return;
  if(view==='watchlist'&&state.guest){alert('Mi lista personal se sincroniza con tu cuenta. Inicia sesión para acceder.');return;}
  const url=appRouteUrl(view);
  if(replace)history.replaceState({miAnimeRoute:view},'',url);else if(location.pathname!==new URL(url,location.href).pathname)history.pushState({miAnimeRoute:view},'',url);
@@ -274,8 +274,8 @@ function restoreAppRoute(){
  }
  if(route.view==='profile'){if(state.user){if(state.profile){$('profileName').value=state.profile.display_name||'';$('profileAvatar').value=state.profile.avatar_url||'';}modal('profileModal',true);}return;}
  if(route.view==='admin'){if(state.admin){renderAdmin();modal('adminModal',true);}return;}
- const view=route.view==='anime'?'series':route.view;
- if(['home','series','movies','watchlist','history'].includes(view)){
+ const view=route.view;
+ if(['home','anime','series','movies','watchlist','history'].includes(view)){
   if(view==='watchlist'&&state.guest){history.replaceState({miAnimeRoute:'home'},'','/');state.view='home';render();alert('Mi lista personal se sincroniza con tu cuenta. Inicia sesión para acceder.');return;}
   state.view=view;document.querySelectorAll('[data-view]').forEach(button=>button.classList.toggle('active',button.dataset.view===view));modal('detailModal',false);render();
  }
@@ -467,14 +467,14 @@ function render(){
  $('genreFilter').innerHTML='<option value="">Todos los géneros</option>'+state.genres.map(g=>'<option>'+esc(g)+'</option>').join('');$('genreFilter').value=genre;
  const all=state.titles.filter(t=>(!queryTokens.length||queryTokens.every(token=>(state.searchIndex.get(String(t.id))||normalizeSearchText([t.name,t.description,t.genres].join(' '))).includes(token)))&&(!genre||String(t.genres||'').split(',').map(x=>x.trim()).includes(genre)));
  let items=all;
- if(state.view==='series')items=items.filter(t=>t.type!=='movie');if(state.view==='movies')items=items.filter(t=>t.type==='movie');if(state.view==='watchlist')items=items.filter(t=>state.watchlist.has(String(t.id)));if(state.view==='history')items=items.filter(t=>state.history.some(h=>String(h.series_id)===String(t.id)));
+ if(state.view==='anime')items=items.filter(t=>t.type!=='movie'&&t.media_category==='anime');if(state.view==='series')items=items.filter(t=>t.type!=='movie'&&t.media_category==='series');if(state.view==='movies')items=items.filter(t=>t.type==='movie');if(state.view==='watchlist')items=items.filter(t=>state.watchlist.has(String(t.id)));if(state.view==='history')items=items.filter(t=>state.history.some(h=>String(h.series_id)===String(t.id)));
  if(sort==='az')items.sort((a,b)=>a.name.localeCompare(b.name,'es',{sensitivity:'base'}));
  if(sort==='rating')items.sort((a,b)=>(b.rating||0)-(a.rating||0));
  if(sort==='recent')items.sort((a,b)=>Date.parse(b.created_at||b.updated_at||0)-Date.parse(a.created_at||a.updated_at||0));
  const isHome=state.view==='home'&&!q&&!genre;
  $('homeShelves').classList.toggle('hidden',!isHome);
  $('catalogWrap').classList.toggle('hidden',isHome);
- $('catalogHeading').textContent=({home:'Resultados',series:'Series',movies:'Películas',watchlist:'Mi lista',history:'Seguir viendo'})[state.view];
+ $('catalogHeading').textContent=({home:'Resultados',anime:'Anime',series:'Series',movies:'Películas',watchlist:'Mi lista',history:'Seguir viendo'})[state.view];
  $('catalog').replaceChildren(...items.map(card));$('emptyState').classList.toggle('hidden',items.length>0);
  const count=$('catalogCount');if(count)count.textContent=items.length+' '+(items.length===1?'resultado':'resultados')+(q?' para «'+rawQuery.trim()+'»':'');renderGenreChips();
  const featured=(isHome?[...all].sort((a,b)=>(b.rating||0)-(a.rating||0))[0]:items[0])||state.titles[0];
