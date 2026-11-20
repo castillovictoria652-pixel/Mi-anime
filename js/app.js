@@ -243,6 +243,56 @@ setupMuxUploader();
 function openModal(id){modal(id,true)}
 function isWatchRoute(){return /^\/watch\//.test(location.pathname);}
 function watchRouteForEpisode(id){return '/watch/'+encodeURIComponent(String(id));}
+const MI_ANIME_SUBWEBS=Object.freeze({home:'www',login:'cuenta',anime:'anime',series:'series',movies:'peliculas',watchlist:'lista',history:'historial',detail:'anime',episodes:'episodios',player:'ver',profile:'perfil',admin:'admin'});
+function appBaseDomain(){
+ const host=location.hostname.toLowerCase();
+ if(host.endsWith('.workers.dev')||host==='localhost'||/^\\d+\\.\\d+\\.\\d+\\.\\d+$/.test(host))return '';
+ const labels=host.split('.');
+ const known=new Set(Object.values(MI_ANIME_SUBWEBS));
+ return labels.length>2&&known.has(labels[0])?labels.slice(1).join('.'):host;
+}
+function appRouteUrl(view,id){
+ const paths={home:'/',login:'/login',anime:'/anime',series:'/series',movies:'/peliculas',watchlist:'/mi-lista',history:'/historial',profile:'/perfil',admin:'/admin'};
+ const base=appBaseDomain();
+ const host=MI_ANIME_SUBWEBS[view];
+ if(base&&host)return 'https://'+host+'.'+base+(id?'/'+encodeURIComponent(String(id)):'/'); 
+ const path=paths[view]||'/';
+ return id?path.replace(/\\/$/,'')+'/'+encodeURIComponent(String(id)):path;
+}
+function appRouteFromLocation(){
+ const host=location.hostname.toLowerCase().split('.')[0];
+ const hostViews={cuenta:'login',anime:'anime',series:'series',peliculas:'movies',lista:'watchlist',historial:'history',episodios:'episodes',ver:'player',perfil:'profile',admin:'admin'};
+ if(hostViews[host]&& !location.hostname.endsWith('.workers.dev'))return {view:hostViews[host],id:decodeURIComponent(location.pathname.split('/').filter(Boolean)[0]||'')};
+ const parts=location.pathname.split('/').filter(Boolean),first=parts[0]||'home';
+ const routes={login:'login',anime:'anime',series:'series',peliculas:'movies','mi-lista':'watchlist',historial:'history',episodios:'episodes',watch:'player',perfil:'profile',admin:'admin'};
+ return {view:routes[first]||'home',id:decodeURIComponent(parts[1]||'')};
+}
+function navigateAppView(view,{replace=false}={}){
+ if(!['home','series','movies','watchlist','history'].includes(view))return;
+ const url=appRouteUrl(view);
+ if(replace)history.replaceState({miAnimeRoute:view},'',url);else if(location.pathname!==new URL(url,location.href).pathname)history.pushState({miAnimeRoute:view},'',url);
+ state.view=view;
+ document.querySelectorAll('[data-view]').forEach(button=>button.classList.toggle('active',button.dataset.view===view));
+ modal('detailModal',false);
+ render();
+ window.scrollTo({top:0,behavior:'smooth'});
+}
+function restoreAppRoute(){
+ if(isWatchRoute())return;
+ const route=appRouteFromLocation();
+ if(route.view==='login'){if(state.user||state.guest)history.replaceState({miAnimeRoute:'home'},'','/');return;}
+ if(route.view==='player')return;
+ if(route.view==='detail'||route.view==='episodes'||(route.view==='anime'&&route.id)){
+  state.view='home';render();if(route.id)void openDetails(route.id,{fromRoute:true});return;
+ }
+ if(route.view==='profile'){if(state.user){if(state.profile){$('profileName').value=state.profile.display_name||'';$('profileAvatar').value=state.profile.avatar_url||'';}modal('profileModal',true);}return;}
+ if(route.view==='admin'){if(state.admin){renderAdmin();modal('adminModal',true);}return;}
+ const view=route.view==='anime'?'series':route.view;
+ if(['home','series','movies','watchlist','history'].includes(view)){
+  state.view=view;document.querySelectorAll('[data-view]').forEach(button=>button.classList.toggle('active',button.dataset.view===view));modal('detailModal',false);render();
+ }
+}
+
 function openPlayerModal(){
  const playerPage=$('playerModal');
  if(!playerPage)return;
@@ -326,6 +376,7 @@ window.addEventListener('popstate',()=>{
   if(appView){appView.inert=false;appView.removeAttribute('aria-hidden');}
  }
 });
+if(!isWatchRoute())restoreAppRoute();
 document.querySelectorAll('[data-close="playerModal"]').forEach(button=>{
  button.addEventListener('click',event=>{
   event.preventDefault();
@@ -434,9 +485,9 @@ function render(){
  renderContinue();if(isHome)renderHomeShelves(all);if(state.admin)renderAdmin();
 }
 function renderContinue(){const rows=state.history.filter(h=>h.progress_seconds>0&&(!h.duration_seconds||h.progress_seconds<h.duration_seconds-20)&&titleById(h.series_id)&&state.episodes.some(e=>String(e.id)===String(h.episode_id))).slice(0,10);$('continueSection').classList.toggle('hidden',!rows.length);$('continueList').replaceChildren(...rows.map(h=>{const t=titleById(h.series_id),ep=state.episodes.find(e=>String(e.id)===String(h.episode_id));const b=document.createElement('button');b.className='continue-card';b.innerHTML='<img src="'+esc(poster(t||{}))+'"><span><b>'+esc(t?.name||'Anime')+'</b><small>'+esc(ep?.title||'Continuar')+'</small><i style="width:'+Math.min(100,Math.round(100*h.progress_seconds/Math.max(1,h.duration_seconds||1)))+'%"></i></span>';b.onclick=()=>ep&&playEpisode(ep,Number(h.progress_seconds)||0);return b;}));}
-document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{state.view=b.dataset.view;document.querySelectorAll('[data-view]').forEach(x=>x.classList.toggle('active',x===b));render();window.scrollTo({top:0,behavior:'smooth'});});
+document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>navigateAppView(b.dataset.view));
 let searchRenderTimer=0;$('search').oninput=()=>{clearTimeout(searchRenderTimer);searchRenderTimer=setTimeout(render,90);};$('genreFilter').onchange=render;$('sortFilter').onchange=render;
-async function openDetails(id){const t=titleById(id);if(!t)return;state.selected=t;state.selectedSeason=null;$('detailTitle').textContent=t.name;$('detailDesc').textContent=t.description||'';$('detailType').textContent=(t.type==='movie'?'PELÍCULA':'SERIE')+' · '+(t.genres||'Anime');$('detailHero').style.backgroundImage='linear-gradient(90deg,#101010 0%,rgba(16,16,16,.8) 45%,rgba(16,16,16,.1)),url("'+poster(t).replace(/["\\]/g,'')+'")';$('detailPlay').onclick=()=>{if(t.type==='movie')playTitle(t);else{const first=state.seasons.filter(s=>String(s.series_id)===String(t.id)).sort((a,b)=>a.season_number-b.season_number)[0];const ep=first&&episodesForSeason(first.id)[0];if(ep)playEpisode(ep);else alert('Esta serie todavía no tiene episodios.');}};$('toggleWatchlist').textContent=state.watchlist.has(String(id))?'✓ En mi lista':'＋ Mi lista';$('toggleWatchlist').onclick=()=>toggleWatchlist(id);$('detailEdit').classList.toggle('hidden',!state.admin);$('detailEdit').onclick=()=>editTitle(t);$('addSeason').classList.toggle('hidden',!state.admin||t.type==='movie');$('deleteSeason').classList.toggle('hidden',!state.admin||t.type==='movie'||!state.selectedSeason);$('deleteSeason').onclick=deleteCurrentSeason;$('editSeason').classList.toggle('hidden',!state.admin||t.type==='movie'||!state.selectedSeason);$('editSeason').onclick=editCurrentSeason;$('addEpisode').classList.toggle('hidden',!state.admin||t.type==='movie');const seasons=state.seasons.filter(s=>String(s.series_id)===String(id));$('seasonSelect').innerHTML=seasons.map(s=>'<option value="'+s.id+'">'+esc(s.name||'Temporada '+s.season_number)+'</option>').join('');$('seasonSelect').classList.toggle('hidden',seasons.length<=1);$('seasonSelect').onchange=()=>{state.selectedSeason=$('seasonSelect').value;$('deleteSeason').classList.toggle('hidden',!state.admin||!state.selectedSeason);$('editSeason').classList.toggle('hidden',!state.admin||!state.selectedSeason);renderEpisodes();};state.selectedSeason=seasons[0]?.id||null;$('deleteSeason').classList.toggle('hidden',!state.admin||t.type==='movie'||!state.selectedSeason);renderEpisodes();modal('detailModal');}
+async function openDetails(id,{fromRoute=false}={}){const t=titleById(id);if(!t)return;if(!fromRoute){const url=appRouteUrl('anime',id);history.pushState({miAnimeRoute:'detail',id:String(id)},'',url);}state.selected=t;state.selectedSeason=null;$('detailTitle').textContent=t.name;$('detailDesc').textContent=t.description||'';$('detailType').textContent=(t.type==='movie'?'PELÍCULA':'SERIE')+' · '+(t.genres||'Anime');$('detailHero').style.backgroundImage='linear-gradient(90deg,#101010 0%,rgba(16,16,16,.8) 45%,rgba(16,16,16,.1)),url("'+poster(t).replace(/["\\]/g,'')+'")';$('detailPlay').onclick=()=>{if(t.type==='movie')playTitle(t);else{const first=state.seasons.filter(s=>String(s.series_id)===String(t.id)).sort((a,b)=>a.season_number-b.season_number)[0];const ep=first&&episodesForSeason(first.id)[0];if(ep)playEpisode(ep);else alert('Esta serie todavía no tiene episodios.');}};$('toggleWatchlist').textContent=state.watchlist.has(String(id))?'✓ En mi lista':'＋ Mi lista';$('toggleWatchlist').onclick=()=>toggleWatchlist(id);$('detailEdit').classList.toggle('hidden',!state.admin);$('detailEdit').onclick=()=>editTitle(t);$('addSeason').classList.toggle('hidden',!state.admin||t.type==='movie');$('deleteSeason').classList.toggle('hidden',!state.admin||t.type==='movie'||!state.selectedSeason);$('deleteSeason').onclick=deleteCurrentSeason;$('editSeason').classList.toggle('hidden',!state.admin||t.type==='movie'||!state.selectedSeason);$('editSeason').onclick=editCurrentSeason;$('addEpisode').classList.toggle('hidden',!state.admin||t.type==='movie');const seasons=state.seasons.filter(s=>String(s.series_id)===String(id));$('seasonSelect').innerHTML=seasons.map(s=>'<option value="'+s.id+'">'+esc(s.name||'Temporada '+s.season_number)+'</option>').join('');$('seasonSelect').classList.toggle('hidden',seasons.length<=1);$('seasonSelect').onchange=()=>{state.selectedSeason=$('seasonSelect').value;$('deleteSeason').classList.toggle('hidden',!state.admin||!state.selectedSeason);$('editSeason').classList.toggle('hidden',!state.admin||!state.selectedSeason);renderEpisodes();};state.selectedSeason=seasons[0]?.id||null;$('deleteSeason').classList.toggle('hidden',!state.admin||t.type==='movie'||!state.selectedSeason);renderEpisodes();modal('detailModal');}
 function episodeThumbSources(ep){
  const sources=[],source=ep.source_url||ep.url||'';
  // Los enlaces de vídeo pasan por el Worker de Cloudflare; también contienen code y fileid de pCloud.
@@ -828,7 +879,7 @@ $('nextEpisode').onclick=()=>{const i=state.episodeQueue.findIndex(x=>String(x.i
 $('prevEpisode').onclick=()=>{const i=state.episodeQueue.findIndex(x=>String(x.id)===String(state.activeEpisode?.id));if(i>0)playEpisode(state.episodeQueue[i-1]);};
 $('episodesButton').onclick=()=>{const seriesId=state.activeEpisode?.series_id;if(!seriesId)return;if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});dismissPlayerModal();openDetails(seriesId);};
 async function toggleWatchlist(id){if(state.guest){alert('Inicia sesión para usar Mi lista.');return;}const key=String(id);if(state.watchlist.has(key)){const {error}=await supabase.from('anime_watchlist').delete().eq('user_id',state.user.id).eq('series_id',key);if(error)alert(error.message);else state.watchlist.delete(key);}else{const {error}=await supabase.from('anime_watchlist').insert({user_id:state.user.id,series_id:key});if(error)alert(error.message);else state.watchlist.add(key);}if(state.selected) $('toggleWatchlist').textContent=state.watchlist.has(key)?'✓ En mi lista':'＋ Mi lista';render();}
-$('adminOpen').onclick=()=>{if(!adminOnly())return;renderAdmin();modal('adminModal');};
+$('adminOpen').onclick=()=>{if(!adminOnly())return;renderAdmin();history.pushState({miAnimeRoute:'admin'},'',appRouteUrl('admin'));modal('adminModal');};
 document.querySelectorAll('[data-admin-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-admin-tab]').forEach(x=>x.classList.toggle('active',x===b));['dashboard','content','discovery','cloud','users','diagnostics'].forEach(x=>$('admin'+x[0].toUpperCase()+x.slice(1)).classList.toggle('hidden',x!==b.dataset.adminTab));if(b.dataset.adminTab==='users')loadUsers();if(b.dataset.adminTab==='diagnostics')renderDiagnosticsPanel();});
 function renderAdmin(){$('statTitles').textContent=state.titles.length;$('statSeasons').textContent=state.seasons.length;$('statEpisodes').textContent=state.episodes.length;$('statUsers').textContent='—';$('adminCatalog').replaceChildren(...state.titles.map(t=>{const r=document.createElement('div');r.className='admin-row';r.innerHTML='<span><b>'+esc(t.name)+'</b><small>'+(t.type==='movie'?'Película':'Serie')+'</small></span><button class="secondary">Editar</button><button class="danger">Eliminar</button>';r.querySelector('.secondary').onclick=()=>editTitle(t);r.querySelector('.danger').onclick=()=>deleteTitle(t);return r;}));}
 function renderDiagnosticsPanel(){
@@ -862,7 +913,7 @@ function closeProfileMenu(){ $('profileMenu').classList.add('hidden'); $('profil
 $('profileButton').onclick=event=>{event.stopPropagation();const menu=$('profileMenu'),open=menu.classList.contains('hidden');menu.classList.toggle('hidden',!open);$('profileButton').setAttribute('aria-expanded',String(open));};
 document.addEventListener('click',event=>{if(!$('profileMenu').contains(event.target)&&event.target!==$('profileButton'))closeProfileMenu();});
 document.addEventListener('keydown',event=>{if(event.key==='Escape')closeProfileMenu();});
-$('profileMenuProfile').onclick=()=>{closeProfileMenu();if(!state.user){$('loginView').classList.remove('hidden');$('appView').classList.add('hidden');authMode('login');return;}if(state.profile){$('profileName').value=state.profile.display_name||'';$('profileAvatar').value=state.profile.avatar_url||'';}modal('profileModal');};
+$('profileMenuProfile').onclick=()=>{closeProfileMenu();if(!state.user){$('loginView').classList.remove('hidden');$('appView').classList.add('hidden');authMode('login');return;}if(state.profile){$('profileName').value=state.profile.display_name||'';$('profileAvatar').value=state.profile.avatar_url||'';}history.pushState({miAnimeRoute:'profile'},'',appRouteUrl('profile'));modal('profileModal');};
 $('profileMenuAdmin').onclick=()=>{closeProfileMenu();if(!adminOnly())return;renderAdmin();modal('adminModal');};
 $('profileMenuLogout').onclick=async()=>{closeProfileMenu();await supabase.auth.signOut();};
 $('profileMenuExit').onclick=()=>{closeProfileMenu();state.guest=false;state.user=null;state.admin=false;state.history=[];state.watched=new Set();$('appView').classList.add('hidden');$('loginView').classList.remove('hidden');authMode('login');};
@@ -883,7 +934,7 @@ function restorePlayerRoute(){
  if(ep&&String(state.activeEpisode?.id)!==String(ep.id))playEpisode(ep);
  else if(!ep)msg('playerNotice','No se encontró este episodio. Vuelve al catálogo e inténtalo de nuevo.');
 }
-async function boot(user){const appVisible=!$('appView').classList.contains('hidden');const sameActiveUser=!!user&&state.user?.id===user.id&&appVisible;const sameActiveGuest=!user&&state.guest&&appVisible;applyUser(user);if(sameActiveUser||sameActiveGuest)return;if(!user&&!state.guest){$('appView').classList.add('hidden');$('loginView').classList.remove('hidden');return;}$('loginView').classList.add('hidden');$('appView').classList.remove('hidden');try{await loadData();restorePlayerRoute();}catch(err){diagnostics.record('data.load-error',{message:err.message},'error');console.error(err);$('appView').classList.add('hidden');$('loginView').classList.remove('hidden');msg('loginError','No se pudo cargar tu biblioteca: '+(err?.message||'Error desconocido'));}}
+async function boot(user){const appVisible=!$('appView').classList.contains('hidden');const sameActiveUser=!!user&&state.user?.id===user.id&&appVisible;const sameActiveGuest=!user&&state.guest&&appVisible;applyUser(user);if(sameActiveUser||sameActiveGuest)return;if(!user&&!state.guest){$('appView').classList.add('hidden');$('loginView').classList.remove('hidden');return;}$('loginView').classList.add('hidden');$('appView').classList.remove('hidden');try{await loadData();restoreAppRoute();restorePlayerRoute();}catch(err){diagnostics.record('data.load-error',{message:err.message},'error');console.error(err);$('appView').classList.add('hidden');$('loginView').classList.remove('hidden');msg('loginError','No se pudo cargar tu biblioteca: '+(err?.message||'Error desconocido'));}}
 supabase.auth.onAuthStateChange((_event,session)=>{setTimeout(()=>{void boot(session?.user||null).catch(error=>{diagnostics.record('auth.session-boot-error',{message:error?.message||'error'},'error');msg('loginError','No se pudo restaurar la sesión. Inicia sesión de nuevo.');});},0);});
 try{const {data:{session},error}=await supabase.auth.getSession();if(error)throw error;if(session)await boot(session.user);else{state.guest=false;applyUser(null);authMode('login');}}catch(error){state.guest=false;applyUser(null);authMode('login');msg('loginError','No se pudo comprobar tu sesión. Comprueba tu conexión e inténtalo de nuevo.');diagnostics.record('auth.session-read-error',{message:error?.message||'error'},'warning');}
 initCatalogDiscovery({supabase,canImport:()=>!!state.admin&&!state.guest,onImported:loadData});
