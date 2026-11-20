@@ -1,28 +1,12 @@
 <!doctype html>
 <html lang="es">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#080b16"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="/manifest.webmanifest"><title>Mi Anime</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://vjs.zencdn.net/8.23.4/video-js.min.css"><link rel="stylesheet" href="/css/style.css?v=episode-pcloud-thumb-fix2"><link rel="stylesheet" href="/css/netflix.css?v=player-fullscreen-fill-20261118"><link rel="stylesheet" href="/css/responsive.css?v=visual-catalog-20261116"><link rel="stylesheet" href="/css/player.css?v=player-pcloud-login-stability-20261119"><link rel="stylesheet" href="/css/experience.css?v=grand-update-3-0-20261117"><link rel="stylesheet" href="/css/redesign.css?v=visual-redesign-v1"><link rel="stylesheet" href="/css/complete-rebuild.css?v=complete-rebuild-v1">
 
-<style id="no-zoom-style">
-html,body,#appView,#loginView{touch-action:pan-x pan-y!important;-ms-touch-action:pan-x pan-y!important}
-</style>
-<script>
-(()=>{
- const stop=e=>{if(e.cancelable)e.preventDefault()};
- const blockPinch=e=>{if(e.touches&&e.touches.length>1)stop(e)};
- document.addEventListener('gesturestart',stop,{passive:false});
- document.addEventListener('gesturechange',stop,{passive:false});
- document.addEventListener('gestureend',stop,{passive:false});
- document.addEventListener('touchstart',blockPinch,{passive:false,capture:true});
- document.addEventListener('touchmove',blockPinch,{passive:false,capture:true});
- document.addEventListener('wheel',e=>{if(e.ctrlKey)stop(e)},{passive:false});
- document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&['+','=','-','0'].includes(e.key))stop(e)},{passive:false});
-})();
-</script>
 
 </head>
 <body>
