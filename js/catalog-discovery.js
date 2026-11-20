@@ -194,3 +194,67 @@ export function initCatalogDiscovery({supabase,canImport=()=>false,onImported=()
  async function runMangaSearch(term){const clean=String(term||'').trim();if(clean.length<2){setStatus('Escribe al menos dos caracteres para buscar manga.',true);return;}activeRequestController?.abort();const controller=new AbortController();activeRequestController=controller;searchButton.disabled=true;if(mangaButton)mangaButton.disabled=true;setStatus('Buscando manga en MangaDex…');results.replaceChildren();try{const response=await fetch(CATALOG_ENDPOINT+'?source=mangadex&mode=search&q='+encodeURIComponent(clean),{signal:controller.signal,headers:{accept:'application/json'}});if(!response.ok)throw new Error('HTTP '+response.status);const payload=await response.json();const items=(payload.data||[]).map(entry=>{const attrs=entry.attributes||{},cover=(entry.relationships||[]).find(rel=>rel.type==='cover_art')?.attributes?.fileName;const title=attrs.title?.en||Object.values(attrs.title||{})[0]||'Sin título';return {source:'MangaDex',sourceId:entry.id,name:title,description:attrs.description?.en||'',poster:cover?'https://uploads.mangadex.org/covers/'+entry.id+'/'+cover+'.256.jpg':'',genres:(attrs.tags||[]).map(tag=>tag.attributes?.name?.en).filter(Boolean),rating:0,episodes:null,year:attrs.year||null,format:'MANGA',catalogType:'MANGA'};});render(items);setStatus(items.length+' mangas encontrados en MangaDex.');}catch(error){if(!controller.signal.aborted)setStatus('No se pudo consultar MangaDex: '+error.message,true);}finally{if(activeRequestController===controller){activeRequestController=null;searchButton.disabled=false;if(mangaButton)mangaButton.disabled=false;}}}
  document.querySelectorAll('[data-metadata-browse]').forEach(button=>button.addEventListener('click',()=>browse(button.dataset.metadataBrowse)));
 }
+
+
+function initProviderDiscovery(){
+ const sourceSelect=document.getElementById('providerSource'),searchInput=document.getElementById('metadataSearch'),searchButton=document.getElementById('providerSearchButton'),results=document.getElementById('providerResults'),status=document.getElementById('providerStatus');
+ if(!sourceSelect||!searchInput||!searchButton||!results||!status)return;
+ let controller=null;
+ const set=(message,error=false)=>{status.textContent=message;status.classList.toggle('error',error);};
+ const call=async(path,params)=>{const response=await fetch('/api/'+path+'?'+new URLSearchParams(params),{signal:controller?.signal,headers:{accept:'application/json'}});const payload=await response.json();if(!response.ok)throw new Error(payload.error||'HTTP '+response.status);return payload.data;};
+ const addButton=(parent,label,action)=>{const b=document.createElement('button');b.type='button';b.className='secondary';b.textContent=label;b.addEventListener('click',action);parent.append(b);return b;};
+ searchButton.addEventListener('click',async()=>{
+  const query=searchInput.value.trim(),provider=sourceSelect.value;
+  if(query.length<2){set('Escribe al menos dos caracteres.',true);return;}
+  controller?.abort();controller=new AbortController();searchButton.disabled=true;results.replaceChildren();set('Consultando '+provider+'…');
+  try{
+   const items=await call('anime/search',{provider,q:query});
+   if(!Array.isArray(items)||!items.length){set('No se encontraron títulos.');return;}
+   items.slice(0,20).forEach(item=>{
+    const card=document.createElement('article');card.className='metadata-card';
+    const body=document.createElement('div');body.className='metadata-card-body';
+    const title=document.createElement('h4');title.textContent=item.title||item.name||'Sin título';
+    const meta=document.createElement('p');meta.className='muted';meta.textContent=[item.providerId||provider,item.catalogType,item.year?'Año '+item.year:''].filter(Boolean).join(' · ');
+    body.append(title,meta);
+    addButton(body,'Ver episodios / capítulos',async()=>{
+     const button=body.querySelector('button');button.disabled=true;set('Consultando unidades de '+title.textContent+'…');
+     try{
+      const units=await call('anime/content',{provider,mediaId:item.id});
+      const list=document.createElement('div');list.className='provider-units';
+      (units||[]).slice(0,150).forEach(unit=>{
+       const row=document.createElement('div');row.className='provider-unit-row';
+       const label=document.createElement('span');label.textContent=unit.title||('Unidad '+unit.number);
+       row.append(label);
+       addButton(row,'Resolver fuente',async()=>{
+        const resolve=row.querySelector('button');resolve.disabled=true;set('Resolviendo '+label.textContent+'…');
+        try{
+         const stream=await call('anime/stream',{provider,unitId:unit.id,language:'sub'});
+         const streamList=stream?.type==='video'?stream.streams:[];
+         if(stream?.type==='manga'){set('Capítulo listo: '+(stream.pages?.imageUrls?.length||0)+' páginas.');return;}
+         if(!streamList.length){set('El proveedor no devolvió fuentes para esta unidad.',true);return;}
+         const options=document.createElement('div');options.className='provider-stream-options';
+         streamList.forEach(candidate=>{
+          const host=(()=>{try{return new URL(candidate.sourceUrl).hostname;}catch{return 'Fuente externa';}})();
+          const sourceButton=addButton(options,[candidate.quality||'Auto',candidate.isHLS?'HLS':'Vídeo',host].join(' · '),()=>{
+           window.dispatchEvent(new CustomEvent('mi-anime:play-provider-source',{detail:{url:candidate.sourceUrl,title:title.textContent+' · '+label.textContent,provider,headers:candidate.headers||{}}}));
+          });
+          sourceButton.title=Object.keys(candidate.headers||{}).length?'La fuente requiere cabeceras del proveedor; puede necesitar proxy.':'Abrir en el reproductor de Mi Anime';
+         });
+         row.append(options);set(streamList.length+' fuente(s) encontradas. Comprueba la compatibilidad de cada una.');
+        }catch(error){set('No se pudo resolver la fuente: '+error.message,true);}finally{resolve.disabled=false;}
+       });
+       list.append(row);
+      });
+      if(!units?.length){set('No se encontraron episodios o capítulos.',true);return;}
+      body.append(list);button.textContent='Unidades cargadas';button.disabled=true;set(units.length+' unidades encontradas.');
+     }catch(error){set('No se pudieron cargar las unidades: '+error.message,true);button.disabled=false;}
+    });
+    card.append(body);results.append(card);
+   });
+   set(items.length+' títulos encontrados.');
+  }catch(error){if(error.name!=='AbortError')set('Error al buscar en '+provider+': '+error.message,true);}
+  finally{searchButton.disabled=false;}
+ });
+}
+
+initProviderDiscovery();
