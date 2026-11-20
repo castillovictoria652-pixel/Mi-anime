@@ -40,6 +40,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - name: Install provider SDK and Worker toolchain
+        run: npm install --no-audit --no-fund
+      - name: Bundle Cloudflare Worker in dry-run mode
+        run: npx wrangler deploy --dry-run --outdir /tmp/mi-anime-worker --config wrangler.jsonc
       - name: Validate application modules
         run: |
           node --input-type=module --check < js/app.js
@@ -80,6 +84,9 @@ jobs:
           grep -Fq 'analyzeDashManifest' js/rust-engine.js
           grep -Fq 'classifyMediaUrlJS' js/app.js
           grep -Fq 'url.pathname === "/api/catalog"' cloudflare/worker.js
+          grep -Fq 'new FetchTransport()' cloudflare/worker.js
+          grep -Fq 'url.pathname === "/api/media-proxy"' cloudflare/worker.js
+          grep -Fq 'new BloggerExtractor(sdkHttp)' cloudflare/worker.js
           grep -Fq 'metadataMangaSearchButton' index.html
           grep -Fq 'mi-anime-shell-v57' sw.js
           grep -Fq 'const rustKind=classifyMediaUrlJS(u)' js/app.js
