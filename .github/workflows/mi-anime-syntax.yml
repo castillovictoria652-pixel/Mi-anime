@@ -19,6 +19,7 @@ jobs:
       - name: Check required player and catalog wiring
         run: |
           ! grep -q 'id="pcloudPlayer"' index.html
+          ! grep -Eq 'video-js|vjs-|mux-uploader' index.html
           grep -q 'id="subtitleSyncMinus"' index.html
           grep -q 'id="subtitleSyncPlus"' index.html
           grep -q "mode:'video',kind:'pcloud-native'" js/app.js
