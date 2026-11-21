@@ -1,7 +1,7 @@
 name: Mi Anime syntax checks
 on:
   push:
-    branches: [feature/catalog-player-refresh]
+    branches: ["fix/**", "feature/**"]
   pull_request:
     branches: [main]
 jobs:
@@ -22,6 +22,6 @@ jobs:
           ! grep -Eq 'video-js|vjs-|mux-uploader' index.html
           grep -q 'id="subtitleSyncMinus"' index.html
           grep -q 'id="subtitleSyncPlus"' index.html
-          grep -q "mode:'video',kind:'pcloud-native'" js/app.js
+          grep -q 'MiAnimePlayerV2' js/app.js
           grep -q 'function adjustSubtitleTiming' js/app.js
           grep -q 'initCatalogDiscovery' js/app.js
