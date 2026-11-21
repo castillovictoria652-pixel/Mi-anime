@@ -24,7 +24,7 @@ import org.json.JSONObject
 
 class MainActivity : Activity() {
     companion object {
-        private const val HOME = "https://netflix.castillovictoria652.workers.dev"
+        private const val HOME = "https://mi-anime.castillovictoria652.workers.dev"
         private const val APP_HOST = "netflix.castillovictoria652.workers.dev"
         private const val BRIDGE_VERSION = "1.5.0"
     }
