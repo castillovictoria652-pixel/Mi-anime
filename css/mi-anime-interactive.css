@@ -1,0 +1,91 @@
+/* Mi Anime · interfaz interactiva visual (capa segura sobre la UI existente) */
+:root{
+ --mia-bg:#080a12;--mia-surface:#111522;--mia-surface-2:#191e2d;--mia-line:rgba(255,255,255,.09);
+ --mia-red:#ed1730;--mia-red-dark:#a90920;--mia-text:#f7f7fb;--mia-muted:#a8abba;
+}
+#appView{background:var(--mia-bg);color:var(--mia-text)}
+#appView .topbar{
+ position:sticky;top:0;z-index:80;min-height:72px;padding:10px 22px;
+ background:rgba(8,10,18,.94);border-bottom:1px solid var(--mia-line);
+ backdrop-filter:blur(18px);box-shadow:0 8px 30px #0005;
+}
+#appView .brand{font-weight:900;letter-spacing:-.06em}
+#appView .brand span{color:var(--mia-red)}
+#appView .main-nav{
+ position:fixed;z-index:75;left:0;top:72px;bottom:0;width:184px;
+ display:flex;flex-direction:column;align-items:stretch;gap:6px;
+ padding:24px 12px;background:linear-gradient(180deg,#0d111d,#090b13);
+ border-right:1px solid var(--mia-line);overflow:auto;
+}
+#appView .nav-item{
+ display:flex;align-items:center;justify-content:flex-start;width:100%;min-height:43px;
+ padding:10px 13px;border:0;border-radius:11px;background:transparent;color:#c5c8d3;
+ font-weight:650;text-align:left;transition:background .18s,color .18s,transform .18s;
+}
+#appView .nav-item:hover{background:#ffffff0d;color:white}
+#appView .nav-item.active{background:linear-gradient(100deg,var(--mia-red-dark),#6f0b20);color:white;box-shadow:0 7px 22px #a9092033}
+#appView main{margin-left:184px;padding:22px clamp(16px,2.5vw,38px) 54px;max-width:none}
+#appView .hero{
+ min-height:310px;border:1px solid var(--mia-line);border-radius:17px;overflow:hidden;
+ box-shadow:0 20px 55px #0006;background-color:#171525;
+}
+#appView .hero-inner{padding:clamp(22px,4vw,48px)}
+#appView .hero h1,#appView .hero #featuredTitle{font-size:clamp(30px,4vw,54px);font-weight:900;letter-spacing:-.045em;line-height:1.04;max-width:720px}
+#appView .hero p{max-width:540px;color:#e0e0e8}
+#appView .primary{background:var(--mia-red);border-color:var(--mia-red);color:white;border-radius:999px;font-weight:800}
+#appView .primary:hover{background:#ff2943;box-shadow:0 8px 24px #ed173044}
+#appView .secondary{border-radius:999px}
+#appView .shelf,#appView .catalog-wrap{margin-top:28px}
+#appView .shelf-head h2,#appView .catalog-head h2{font-weight:850;letter-spacing:-.025em}
+#appView .shelf-head h2:before{content:"";display:inline-block;width:4px;height:1em;margin-right:10px;vertical-align:-2px;border-radius:5px;background:var(--mia-red)}
+#appView .poster-row{gap:13px;padding:5px 2px 13px;scrollbar-width:thin;scrollbar-color:#555 #151824}
+#appView .poster-row>*{border-radius:11px;overflow:hidden;transition:transform .2s,box-shadow .2s}
+#appView .poster-row>*:hover{transform:translateY(-4px);box-shadow:0 12px 28px #0008}
+#appView .catalog-grid{gap:17px}
+#appView .catalog-grid>*{border-radius:12px;overflow:hidden;transition:transform .2s,box-shadow .2s}
+#appView .catalog-grid>*:hover{transform:translateY(-3px);box-shadow:0 12px 30px #0008}
+#appView .filters select,#appView .searchbox{border-radius:999px}
+#appView .searchbox{background:#151824;border:1px solid #303548;padding:8px 14px}
+#appView .searchbox input{background:transparent}
+#appView footer{margin-left:184px}
+#playerModal .player-shell{
+ max-width:1280px;border:1px solid #303548;border-radius:16px;overflow:hidden;
+ background:#090c15;box-shadow:0 28px 90px #000b;
+}
+#playerModal .player-top{background:#101522;border-bottom:1px solid var(--mia-line);padding:14px 18px}
+#playerModal .player-stage{background:#000}
+#playerModal .player-tools{
+ display:flex;flex-wrap:wrap;align-items:center;gap:9px;padding:14px;
+ background:linear-gradient(180deg,#111725,#0b0e17);border-top:1px solid var(--mia-line);
+}
+#playerModal .player-tools button,#playerModal .player-tools label{
+ min-height:38px;border-radius:10px;font-weight:650;
+}
+#playerModal #subtitleMenuButton{background:var(--mia-red);color:white;border-color:var(--mia-red)}
+#playerModal .subtitle-sync-value{color:#f1f1f6;font-variant-numeric:tabular-nums}
+#playerModal .player-tools select{background:#202638;border:1px solid #41485c;border-radius:8px;padding:7px}
+#playerModal .vjs-control-bar{background:linear-gradient(transparent,#05070be8)!important}
+#playerModal .vjs-big-play-button{background:var(--mia-red)!important;border:0!important;border-radius:50%!important}
+#playerModal .vjs-play-progress,#playerModal .vjs-volume-level{background:var(--mia-red)!important}
+#playerModal .vjs-menu-button-popup .vjs-menu .vjs-menu-content{background:#151a29}
+#playerModal .vjs-text-track-display>div>div{font-family:Inter,Arial,sans-serif!important;text-shadow:0 2px 5px #000,0 0 8px #000}
+@media(max-width:760px){
+ #appView .topbar{min-height:64px;padding:8px 12px;gap:9px}
+ #appView .main-nav{
+  top:auto;bottom:0;left:0;right:0;width:100%;height:64px;min-height:64px;
+  flex-direction:row;justify-content:space-around;gap:3px;padding:6px 5px;
+  border-right:0;border-top:1px solid var(--mia-line);background:#0c101bf5;
+  backdrop-filter:blur(16px);overflow-x:auto;overflow-y:hidden;
+ }
+ #appView .nav-item{justify-content:center;flex:1 0 auto;width:auto;min-width:52px;min-height:46px;padding:8px 10px;font-size:12px}
+ #appView main{margin-left:0;padding:14px 12px 82px}
+ #appView .hero{min-height:250px}
+ #appView .hero-inner{padding:22px}
+ #appView .hero h1,#appView .hero #featuredTitle{font-size:clamp(27px,8vw,39px)}
+ #appView footer{margin-left:0;padding-bottom:75px}
+ #appView .top-right{gap:7px}
+ #appView .searchbox{max-width:44vw;padding:7px 9px}
+ #playerModal .player-tools{gap:7px;padding:10px}
+ #playerModal .player-tools button,#playerModal .player-tools label{font-size:12px;min-height:36px}
+}
+@media(prefers-reduced-motion:reduce){#appView *,#playerModal *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
