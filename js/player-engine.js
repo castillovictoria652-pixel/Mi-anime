@@ -62,7 +62,7 @@
       }
     }
     function inferType(src){if(/\.m3u8/i.test(src))return'application/x-mpegURL';if(/\.webm/i.test(src))return'video/webm';if(/\.mpd/i.test(src))return'application/dash+xml';return'video/mp4'}
-    ['loadedmetadata','playing','pause','waiting','stalled','ended','timeupdate','durationchange','canplay','seeking','seeked'].forEach(name=>on(name,e=>emit(name,e)));
+    ['loadedmetadata','playing','pause','waiting','stalled','ended','timeupdate','durationchange','canplay','seeking','seeked'].forEach(name=>on(name,e=>emit(name,e)));on('error',()=>emit('error',{fatal:true,code:video.error?.code||4,message:video.error?.message||'Error HTML5'}));
     root?.querySelector('#playerPlayToggle')?.addEventListener('click',()=>video.paused?video.play():video.pause());
     root?.querySelector('#playerMuteToggle')?.addEventListener('click',()=>{video.muted=!video.muted;updateMuteLabel()});
     root?.querySelector('#playerProgress')?.addEventListener('input',e=>{if(Number.isFinite(video.duration))video.currentTime=video.duration*(Number(e.target.value)/1000)});
