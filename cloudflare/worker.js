@@ -4,7 +4,7 @@ import {
   AnilistMeta, MalMeta, MappingClient, BloggerExtractor
 } from "anime-sdk";
 
-const APP_ORIGIN = "https://netflix.castillovictoria652.workers.dev";
+const APP_ORIGIN = "https://mi-anime.castillovictoria652.workers.dev";
 
 
 const sdkHttp = new HttpClient({ timeoutMs: 25000, transport: new FetchTransport() });
