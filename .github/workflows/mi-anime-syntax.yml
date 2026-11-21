@@ -21,6 +21,6 @@ jobs:
           ! grep -q 'id="pcloudPlayer"' index.html
           grep -q 'id="subtitleSyncMinus"' index.html
           grep -q 'id="subtitleSyncPlus"' index.html
-          grep -q "mode:'video',kind:'pcloud-native'" js/app.js
+          grep -q 'createMiAnimePlayer' js/app.js
           grep -q 'function adjustSubtitleTiming' js/app.js
           grep -q 'initCatalogDiscovery' js/app.js
