@@ -6,7 +6,6 @@ const SHELL = [
 ];
 const CDN = [
   'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm',
-  'https://cdn.jsdelivr.net/npm/videojs-hls-quality-selector@1.1.4/dist/videojs-hls-quality-selector.min.js'
 ];
 
 self.addEventListener('install', event => {
