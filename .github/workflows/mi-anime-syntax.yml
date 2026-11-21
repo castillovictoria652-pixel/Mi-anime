@@ -16,10 +16,12 @@ jobs:
         run: |
           node --check js/app.js
           node --check js/catalog-discovery.js
+          node --check js/player-engine.js
       - name: Check required player and catalog wiring
         run: |
           ! grep -q 'id="pcloudPlayer"' index.html
           ! grep -Eq 'video-js|vjs-|mux-uploader' index.html
+          ! grep -Eiq 'video\.js|videojs|mux|cloudinary' js/app.js js/player-engine.js
           grep -q 'id="subtitleSyncMinus"' index.html
           grep -q 'id="subtitleSyncPlus"' index.html
           grep -q 'MiAnimePlayerV2' js/app.js
