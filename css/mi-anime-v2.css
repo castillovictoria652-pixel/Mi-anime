@@ -1,0 +1,51 @@
+/* Mi Anime v2 visual layer — applied over the existing application styles. */
+:root{--bg:#08070d;--bg-2:#0e0c17;--surface:#15121f;--surface-2:#1e1a2d;--line:rgba(255,255,255,.09);--text:#f7f5ff;--muted:#aaa4c6;--pink:#ff2e7e;--orange:#ff8a3d;--yellow:#ffd23f;--cyan:#29d3ff;--violet:#8f5bff;--grad:linear-gradient(120deg,#ff2e7e,#ff8a3d)}
+html,body{background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{background:radial-gradient(900px 500px at 85% -8%,rgba(255,46,126,.22),transparent 60%),radial-gradient(800px 520px at -5% 20%,rgba(41,211,255,.14),transparent 60%),var(--bg)}
+button,input,select,textarea{font:inherit}
+button{transition:transform .18s,background .2s,border-color .2s}
+button:active{transform:scale(.97)}
+.primary{background:#fff!important;color:#0b0912!important;box-shadow:0 10px 30px #ffffff1f}
+.primary:hover{background:var(--yellow)!important}
+.secondary{background:#ffffff12!important;color:var(--text)!important;border:1px solid var(--line)!important;backdrop-filter:blur(8px)}
+.secondary:hover{background:#ffffff22!important}
+.eyebrow{color:var(--orange);letter-spacing:.16em;font-weight:900}
+.brand{font-weight:900;letter-spacing:-.04em}.brand span{background:var(--grad);background-clip:text;-webkit-background-clip:text;color:transparent}
+.topbar{background:linear-gradient(180deg,rgba(8,7,13,.96),rgba(8,7,13,.6));backdrop-filter:blur(18px);border-bottom:1px solid var(--line)}
+.topbar.scrolled{background:#0a0910ed;box-shadow:0 10px 30px #0008}
+.nav-item{border-radius:999px!important}.nav-item.active,.nav-item:hover{background:#ffffff14!important;color:#fff!important}
+.searchbox,.avatar,.profile-menu,.modal-panel,.auth-card,.stat,.admin-row{border:1px solid var(--line)!important;background:rgba(21,18,31,.92)!important;backdrop-filter:blur(16px)}
+.searchbox{border-radius:999px!important}
+.hero{border-radius:0 0 28px 28px;overflow:hidden}
+.hero-shade{background:linear-gradient(90deg,#08070df2 0%,#08070dbb 48%,transparent 100%),linear-gradient(0deg,#08070d 0%,transparent 45%)!important}
+.hero h1{letter-spacing:-.045em}
+.shelf,.catalog-wrap{position:relative}
+.shelf-head h2,.catalog-head h2{letter-spacing:-.035em}
+.anime-card,.poster-card,.episode-card{border:1px solid var(--line)!important;border-radius:14px!important;overflow:hidden;background:var(--surface)!important;transition:transform .22s,border-color .22s,box-shadow .22s}
+.anime-card:hover,.poster-card:hover,.episode-card:hover{transform:translateY(-5px);border-color:#ff2e7e88!important;box-shadow:0 16px 45px #0008}
+.catalog-grid{gap:20px 16px}
+.modal{backdrop-filter:blur(12px)}
+.modal-panel{border-radius:20px!important;box-shadow:0 24px 90px #000b}
+input,select,textarea{border-radius:11px!important}
+input:focus,select:focus,textarea:focus{border-color:var(--violet)!important;box-shadow:0 0 0 3px #8f5bff30!important}
+footer{border-top:1px solid var(--line);color:var(--muted)}
+.menu-toggle{display:none;border:1px solid var(--line);border-radius:10px;background:#ffffff10;color:white;padding:8px 11px}
+#playerModal.player-modal{background:radial-gradient(ellipse at 50% -20%,#252039 0%,#0a0e15 48%,#05070b 100%)!important}
+#playerModal .player-top{background:#090812e8!important;border-bottom:1px solid var(--line)!important}
+#playerModal .player-stage .player-tools{background:linear-gradient(180deg,#21182b,#0d1019)!important;border:1px solid var(--line)!important;border-bottom:0!important;border-radius:16px 16px 0 0!important;gap:8px!important}
+#playerModal .player-tools button{border-radius:10px!important;border:1px solid #ffffff18!important}
+#playerModal .player-tools button.primary{background:var(--grad)!important;color:#fff!important}
+#playerModal .player-tools select{background:#0d1019!important;color:#fff!important;border:1px solid var(--line)!important;border-radius:9px!important}
+#playerModal .video-js .vjs-play-progress,#playerModal .video-js .vjs-volume-level{background:var(--grad)!important}
+#playerModal .video-js .vjs-big-play-button{border:0!important;border-radius:50%!important;background:var(--grad)!important}
+#playerModal .subtitle-sync-value{color:var(--yellow)!important;font-weight:800}
+#playerModal .video-js .vjs-subs-caps-button{display:none!important}
+#playerModal #subtitleMenuButton{display:inline-flex!important}
+.local-subtitle-button{display:inline-flex!important;align-items:center;cursor:pointer}
+.pv2-toast{position:absolute;left:50%;top:18%;transform:translateX(-50%);z-index:1000;padding:10px 16px;border-radius:999px;background:#000c;color:white;font-weight:800;opacity:0;pointer-events:none;transition:opacity .15s}
+.pv2-toast.show{opacity:1}
+.pv2-ripple{position:absolute;top:50%;z-index:50;padding:12px 18px;border-radius:999px;background:#000a;color:white;font-weight:900;pointer-events:none;animation:pv2fade .65s ease forwards}
+.pv2-ripple.left{left:12%}.pv2-ripple.right{right:12%}
+@keyframes pv2fade{0%{opacity:0;transform:translateY(10px)}20%,75%{opacity:1;transform:translateY(0)}100%{opacity:0}}
+@media(max-width:850px){.menu-toggle{display:inline-flex}.main-nav{display:none!important;position:absolute!important;top:calc(var(--topbar-h,72px));left:12px;right:12px;z-index:100;background:#15121ff5!important;border:1px solid var(--line);border-radius:16px;padding:12px;box-shadow:0 18px 45px #000a}.main-nav.open{display:flex!important;flex-direction:column;align-items:stretch}.main-nav .nav-item{text-align:left;padding:12px 14px}.topbar{gap:10px!important}.top-right{margin-left:auto}.searchbox{max-width:38vw}}
+@media(max-width:600px){.hero{min-height:66vh!important}.hero-inner{padding:24px!important}.catalog-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:14px 10px!important}.player-tools{overflow-x:auto;flex-wrap:nowrap!important;justify-content:flex-start!important}.player-tools>*{flex:0 0 auto}.searchbox input{width:100%;min-width:0}}
