@@ -73,6 +73,8 @@ jobs:
           grep -Fq 'id="skipBack"' index.html
           grep -Fq 'js/player-engine.js' index.html
           grep -Fq 'css/player-v2.css' index.html
+          grep -Fq 'createMiAnimePlayer' js/app.js
+          grep -Fq 'mianime-player-controls' css/player-v2.css
           grep -Fq 'id="skipForward"' index.html
           grep -Fq 'css/experience.css' index.html
           grep -Fq 'js/visual-effects.js' index.html
@@ -112,8 +114,6 @@ jobs:
           grep -Fq 'const USER_HISTORY_KEY=' js/app.js
           grep -Fq 'saveCachedUserHistory()' js/app.js
           grep -Fq "p.one('loadedmetadata'" js/app.js
-          grep -Fq '.vjs-subs-caps-button' css/player.css
-          grep -Fq '.subtitle-link-button' css/player.css
 
   rust:
     name: Rust regression tests
