@@ -124,7 +124,7 @@ begin
       coalesce(nullif(ep->>'name',''),nullif(ep->>'title',''),'Episodio '||e_num),
       coalesce(ep->>'description',''),coalesce(v_url,''),v_storage,
       case when v_url like '%drive.google.com%' then 'google_drive'
-           when v_url like '%res.cloudinary.com%' then 'cloudinary' else 'direct' end,
+           when v_url like '%.m3u8%' then 'hls' else 'direct' end,
       coalesce(nullif(ep->>'duration_seconds','')::integer,0))
     on conflict(season_id,episode_number) do nothing;
    end if;
