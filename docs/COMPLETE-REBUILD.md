@@ -42,12 +42,12 @@ Se conserva Supabase Auth y el flujo existente de sesión persistente. Las cuent
 - Catálogo y metadatos AniList/MyAnimeList.
 - Fuentes de episodios de anime intercambiables desde el panel de administración: AllManga, AnimeParadise, Anikoto, MegaPlay y Gogoanime; búsqueda automática paralela o selección manual. La preferencia seleccionada se conserva en el navegador de administración.
 - MangaDex se mantiene como proveedor de manga, no como fuente de vídeo.
-- El catálogo de películas y series de TV conserva sus fuentes de reproducción propias (pCloud, Mux, Cloudinary, enlaces directos y proveedores de almacenamiento ya admitidos). El SDK de anime no aporta proveedores de reproducción de películas/series de TV; para automatizar esos catálogos se requieren servicios con derechos de distribución y sus APIs/credenciales. No se marca como completa una cobertura que no se haya verificado.
+- El catálogo de películas y series de TV conserva sus fuentes de reproducción propias (pCloud, enlaces directos y proveedores de almacenamiento ya admitidos). El SDK de anime no aporta proveedores de reproducción de películas/series de TV; para automatizar esos catálogos se requieren servicios con derechos de distribución y sus APIs/credenciales. No se marca como completa una cobertura que no se haya verificado.
 - Extracción Blogger habilitada por el Worker. La disponibilidad, idioma, doblaje y subtítulos varían por proveedor; la búsqueda automática reúne resultados, no garantiza que todos los episodios de una obra estén disponibles.
-- pCloud como una fuente más dentro del reproductor Video.js/HTML5 unificado.
+- pCloud como una fuente más dentro del Mi Anime Player V2.
 - Reproducción HLS, selección de calidad cuando esté disponible, subtítulos externos, sincronización CC, pantalla completa, recuperación y reanudación.
 - Temporadas, episodios, lista personal, historial y progreso.
-- Panel de administración, carga de medios, Mux/Cloudinary y diagnósticos.
+- Panel de administración, carga de medios por enlaces y diagnósticos.
 - Compatibilidad Android WebView, puente nativo, caché offline y Rust/WASM opcional.
 
 ## Despliegue y seguridad
