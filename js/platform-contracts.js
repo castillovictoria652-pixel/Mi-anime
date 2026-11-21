@@ -57,7 +57,7 @@ export function buildIntegrationStatus(input) {
         database: Object.freeze({ clientInitialized: input.supabaseClientReady, provider: 'supabase' }),
         playback: Object.freeze({
             html5ElementAvailable: input.nativeVideoReady,
-            videoJsAvailable: input.videoJsReady
+            playerV2Available: input.playerEngineReady
         }),
         offline: Object.freeze({ serviceWorkerSupported: input.serviceWorkerSupported }),
         delivery: Object.freeze({ origin: String(input.origin || '').slice(0, 180) })
