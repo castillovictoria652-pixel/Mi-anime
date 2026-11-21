@@ -6,10 +6,6 @@ const SHELL = [
 ];
 const CDN = [
   'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm',
-  'https://cdn.jsdelivr.net/npm/@mux/mux-uploader',
-  'https://vjs.zencdn.net/8.23.4/video.min.js',
-  'https://vjs.zencdn.net/8.23.4/video-js.min.css',
-  'https://cdn.jsdelivr.net/npm/videojs-contrib-quality-levels@4.1.0/dist/videojs-contrib-quality-levels.min.js',
   'https://cdn.jsdelivr.net/npm/videojs-hls-quality-selector@1.1.4/dist/videojs-hls-quality-selector.min.js'
 ];
 
