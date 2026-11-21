@@ -34,7 +34,7 @@ const initialFallback = Object.freeze({
         kind,
         is_http: /^https?:\/\//i.test(String(value ?? '').trim()),
         is_embedded: ['youtube', 'vimeo', 'dailymotion', 'google-drive', 'mega'].includes(kind),
-        requires_manifest: ['mux-hls', 'hls', 'dash'].includes(kind)
+        requires_manifest: ['hls', 'dash'].includes(kind)
       };
     },
   analyzeHlsManifest: () => null,
@@ -92,7 +92,7 @@ export function initRustEngine() {
               kind,
               is_http: /^https?:\/\//i.test(String(value ?? '').trim()),
               is_embedded: ['youtube', 'vimeo', 'dailymotion', 'google-drive', 'mega'].includes(kind),
-              requires_manifest: ['mux-hls', 'hls', 'dash'].includes(kind)
+              requires_manifest: ['hls', 'dash'].includes(kind)
             };
           },
         analyzeHlsManifest: () => null,
