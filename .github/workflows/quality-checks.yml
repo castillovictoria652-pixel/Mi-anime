@@ -113,7 +113,8 @@ jobs:
           grep -Fq 'saveCachedUserHistory()' js/app.js
           grep -Fq "p.one('loadedmetadata'" js/app.js
           grep -Fq '.vjs-subs-caps-button' css/player.css
-          grep -Fq '.subtitle-link-button' css/player.css
+          grep -Fq 'player-v2-stage' css/player-v2.css
+          grep -Fq 'MiAnimePlayerV2' js/player-engine.js
 
   rust:
     name: Rust regression tests
