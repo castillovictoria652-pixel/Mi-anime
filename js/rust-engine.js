@@ -7,7 +7,6 @@ const classifyFallback = value => {
   if (/^blob:/i.test(raw)) return 'blob';
   if (/^data:/i.test(raw)) return 'data';
   const u = raw.toLowerCase();
-  if (/stream\.mux\.com\//.test(u)) return 'mux-hls';
   if (/youtube\.com\/|youtu\.be\//.test(u)) return 'youtube';
   if (/vimeo\.com\//.test(u)) return 'vimeo';
   if (/dailymotion\.com\/|dai\.ly\//.test(u)) return 'dailymotion';
@@ -15,7 +14,6 @@ const classifyFallback = value => {
   if (/mega\.(?:nz|co\.nz)\//.test(u)) return 'mega';
   if (/dropbox(?:usercontent)?\.com\//.test(u)) return 'dropbox';
   if (/pcloud\.(?:com|link)\//.test(u)) return 'pcloud';
-  if (/res\.cloudinary\.com\//.test(u)) return 'cloudinary';
   const path = u.split(/[?#]/, 1)[0];
   if (/\.m3u8$/.test(path)) return 'hls';
   if (/\.mpd$/.test(path)) return 'dash';
