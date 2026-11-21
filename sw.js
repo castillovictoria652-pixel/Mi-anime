@@ -1,15 +1,12 @@
-const CACHE_VERSION = 'mi-anime-shell-v58-rebuild';
+const CACHE_VERSION = 'mi-anime-shell-v60-player-v2';
 const SHELL = [
   '/', '/index.html', '/css/style.css', '/css/netflix.css',
-  '/css/responsive.css', '/css/player.css', '/css/experience.css', '/css/redesign.css', '/css/complete-rebuild.css', '/js/rebuild-ui.js', '/js/app.js', '/js/catalog-discovery.js',
+  '/css/responsive.css', '/css/player.css', '/css/experience.css', '/css/redesign.css', '/css/complete-rebuild.css', '/js/rebuild-ui.js', '/js/app.js', '/js/catalog-discovery.js', '/js/player-engine.js',
   '/js/rust-engine.js', '/js/visual-effects.js', '/js/diagnostics.js', '/js/platform-contracts.js', '/wasm/mi_anime_rust.js', '/wasm/mi_anime_rust_bg.wasm', '/manifest.webmanifest'
 ];
 const CDN = [
   'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm',
-  'https://cdn.jsdelivr.net/npm/@mux/mux-uploader',
-  'https://vjs.zencdn.net/8.23.4/video.min.js',
-  'https://vjs.zencdn.net/8.23.4/video-js.min.css',
-  'https://cdn.jsdelivr.net/npm/videojs-contrib-quality-levels@4.1.0/dist/videojs-contrib-quality-levels.min.js',
+  'https://cdn.jsdelivr.net/npm/hls.js@1.6.2/dist/hls.min.js',
   'https://cdn.jsdelivr.net/npm/videojs-hls-quality-selector@1.1.4/dist/videojs-hls-quality-selector.min.js'
 ];
 
