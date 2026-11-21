@@ -41,7 +41,7 @@ C, C++, Go y C# se ejecutan como herramientas de calidad/release en CI; no son s
 
 ## Despliegue web
 El Worker está configurado en wrangler.jsonc:
-- Nombre: netflix
+- Nombre: mi-anime
 - Entrada: cloudflare/worker.js
 - Assets: raíz del repositorio, binding ASSETS
 - API: /api/* se enruta primero al Worker
