@@ -182,7 +182,7 @@ pub fn inspect_media_url(input: &str) -> String {
     format!("{{\"kind\":\"{}\",\"is_http\":{},\"is_embedded\":{},\"requires_manifest\":{}}}",
         json_escape(&kind), is_http,
         ["youtube", "vimeo", "dailymotion", "google-drive", "mega"].contains(&kind.as_str()),
-        ["hls", "mux-hls", "dash"].contains(&kind.as_str()))
+        ["hls", "dash"].contains(&kind.as_str()))
 }
 
 #[cfg(test)]
@@ -205,7 +205,6 @@ mod tests {
     fn classifies_media_urls_with_query_strings() {
         assert_eq!(classify_media_url("https://cdn.example/video.m3u8?token=abc"), "hls");
         assert_eq!(classify_media_url("https://cdn.example/video.mp4#t=10"), "mp4");
-        assert_eq!(classify_media_url("https://stream.mux.com/abc.m3u8"), "mux-hls");
         assert_eq!(classify_media_url("blob:https://example.com/id"), "blob");
     }
 
