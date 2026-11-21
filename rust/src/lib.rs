@@ -20,7 +20,6 @@ pub fn classify_media_url(input: &str) -> String {
     if value.is_empty() { return "empty".into(); }
     if value.starts_with("blob:") { return "blob".into(); }
     if value.starts_with("data:") { return "data".into(); }
-    if value.contains("stream.mux.com/") { return "mux-hls".into(); }
     if value.contains("youtube.com/") || value.contains("youtu.be/") { return "youtube".into(); }
     if value.contains("youtu.be/") { return "youtube".into(); }
     if value.contains("vimeo.com/") { return "vimeo".into(); }
@@ -29,7 +28,6 @@ pub fn classify_media_url(input: &str) -> String {
     if value.contains("mega.nz/") || value.contains("mega.co.nz/") { return "mega".into(); }
     if value.contains("dropbox.com/") || value.contains("dropboxusercontent.com/") { return "dropbox".into(); }
     if value.contains("pcloud.com/") || value.contains("pcloud.link/") { return "pcloud".into(); }
-    if value.contains("res.cloudinary.com/") { return "cloudinary".into(); }
     let path = path_without_suffix(&value);
     if path.ends_with(".m3u8") { return "hls".into(); }
     if path.ends_with(".mpd") { return "dash".into(); }
