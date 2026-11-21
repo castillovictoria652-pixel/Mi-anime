@@ -1,0 +1,17 @@
+/* Mi Anime Player V2 — UI propia, independiente de Video.js */
+.player-v2-stage{position:relative!important;background:#05070c!important;overflow:hidden}
+.player-v2-stage #player{display:block!important;width:100%!important;height:100%!important;object-fit:contain!important;background:#000!important}
+.player-v2-stage #player::-webkit-media-controls{display:none!important}
+.player-v2-controls{position:absolute;left:16px;right:16px;bottom:16px;z-index:5;padding:10px 12px;border:1px solid rgba(255,255,255,.12);border-radius:16px;background:linear-gradient(180deg,rgba(8,12,20,.52),rgba(8,12,20,.94));backdrop-filter:blur(18px);display:flex;align-items:center;gap:10px;box-shadow:0 14px 50px rgba(0,0,0,.35)}
+.player-v2-controls button{width:38px;height:36px;border:0;border-radius:10px;background:rgba(255,255,255,.08);color:#fff;cursor:pointer}
+.player-v2-controls button:hover{background:rgba(255,255,255,.16)}
+.player-v2-controls .v2-time{font-size:12px;min-width:92px;color:#dfe6f2;text-align:center}
+.player-v2-controls input[type=range]{accent-color:#b6f36b}
+.player-v2-controls #playerProgress{flex:1;min-width:80px}
+.player-v2-controls #playerVolume{width:90px}
+.player-v2-center-play{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:4;width:72px!important;height:72px!important;border-radius:50%!important;border:1px solid rgba(255,255,255,.22)!important;background:rgba(10,14,22,.72)!important;font-size:24px;opacity:0;transition:.18s}
+.player-v2-stage:hover .player-v2-center-play,.player-v2-stage:focus-within .player-v2-center-play{opacity:1}
+.player-v2-center-play.is-playing{opacity:0}
+.player-v2-badge{position:absolute;left:16px;top:16px;z-index:5;padding:7px 10px;border-radius:999px;background:rgba(8,12,20,.72);border:1px solid rgba(255,255,255,.12);font-size:11px;color:#d9e1ef;letter-spacing:.08em;text-transform:uppercase}
+.player-v2-stage iframe{z-index:3}
+@media(max-width:700px){.player-v2-controls{left:8px;right:8px;bottom:8px;padding:8px;gap:6px}.player-v2-controls .v2-time{min-width:72px;font-size:11px}.player-v2-controls #playerVolume{width:60px}.player-v2-center-play{width:58px!important;height:58px!important}}

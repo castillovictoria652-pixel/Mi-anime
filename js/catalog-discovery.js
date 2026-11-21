@@ -270,7 +270,58 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
        list.append(row);
       });
       if(!units?.length){set('No se encontraron episodios o capítulos.',true);return;}
-      body.append(list);button.textContent='Unidades cargadas';button.disabled=true;set(units.length+' unidades encontradas.');
+      body.append(list);
+      const importStructure=addButton(body,'＋ Importar título y '+units.length+' capítulos',async()=>{
+       if(!canImport()){set('Solo un administrador puede importar títulos.',true);return;}
+       importStructure.disabled=true;set('Creando título, temporadas y capítulos…');
+       const titleName=String(item.title||item.name||'').trim();
+       let createdTitleId=null,createdSeasonIds=[];
+       try{
+        const rawId=String(item.id||'').replace(/[^a-zA-Z0-9_-]/g,'-').slice(0,80);
+        const stableId='provider-'+itemProvider+'-'+rawId;
+        const {data:existing,error:lookupError}=await supabase.from('series').select('id').eq('name',titleName).limit(1);
+        if(lookupError)throw lookupError;
+        if(existing?.length)throw new Error('Este título ya existe en tu catálogo.');
+        const titleRow={id:stableId,type:'series',media_category:'anime',name:titleName,titulo:titleName,description:'',poster:item.thumbnailUrl||'',genres:'',rating:0,url:''};
+        const {error:titleError}=await supabase.from('series').insert(titleRow);
+        if(titleError)throw titleError;
+        createdTitleId=stableId;
+        const groups=new Map();
+        (units||[]).forEach((unit,index)=>{
+         const rawSeason=unit.seasonNumber??unit.season_number??unit.season??1;
+         const seasonMatch=String(rawSeason).match(/\d+/);
+         const seasonNumber=Math.max(1,Number(seasonMatch?.[0]||1));
+         if(!groups.has(seasonNumber))groups.set(seasonNumber,[]);
+         const rawNumber=unit.episodeNumber??unit.episode_number??unit.number;
+         const parsed=String(unit.title||'').match(/(?:episode|episodio|ep\.?|cap[ií]tulo)\s*#?0*(\d+)/i);
+         const episodeNumber=Math.max(1,Number(rawNumber||parsed?.[1]||index+1));
+         groups.get(seasonNumber).push({unit,episodeNumber,index});
+        });
+        for(const [seasonNumber,entries] of [...groups.entries()].sort((a,b)=>a[0]-b[0])){
+         const {data:season,error:seasonError}=await supabase.from('anime_seasons').insert({series_id:String(stableId),season_number:seasonNumber,name:'Temporada '+seasonNumber,description:''}).select('id').single();
+         if(seasonError)throw seasonError;
+         createdSeasonIds.push(season.id);
+         const episodeRows=entries.sort((a,b)=>a.episodeNumber-b.episodeNumber).map(({unit,episodeNumber})=>({
+          series_id:String(stableId),season_id:season.id,episode_number:episodeNumber,
+          title:String(unit.title||('Episodio '+episodeNumber)).slice(0,150),description:'',
+          source_url:'',source_type:'direct',duration_seconds:0,subtitle_url:null,subtitle_language:'es'
+         }));
+         const {error:episodesError}=await supabase.from('anime_episodes').insert(episodeRows);
+         if(episodesError)throw episodesError;
+        }
+        importStructure.textContent='Estructura importada ✓';
+        set(titleName+': título, '+groups.size+' temporada(s) y '+units.length+' capítulos añadidos. Los enlaces de vídeo quedan pendientes; esta fuente solo proporcionó la lista.');
+        await onImported();
+       }catch(error){
+        if(createdTitleId){
+         try{await supabase.from('anime_episodes').delete().eq('series_id',String(createdTitleId));}catch(_){}
+         try{await supabase.from('anime_seasons').delete().eq('series_id',String(createdTitleId));}catch(_){}
+         try{await supabase.from('series').delete().eq('id',createdTitleId);}catch(_){}
+        }
+        importStructure.disabled=false;set('No se pudo importar la estructura: '+(error.message||'Error desconocido'),true);
+       }
+      });
+      button.textContent='Unidades cargadas';button.disabled=true;set(units.length+' capítulos encontrados. Puedes importar su estructura; las fuentes de vídeo se resuelven aparte.');
      }catch(error){set('No se pudieron cargar las unidades: '+error.message,true);button.disabled=false;}
     });
     card.append(body);results.append(card);

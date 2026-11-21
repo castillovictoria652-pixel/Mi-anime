@@ -59,7 +59,6 @@ jobs:
           node scripts/verify_memory_contract.mjs
           node --input-type=module --check < sw.js
           node --input-type=module --check < cloudflare/worker.js
-          node --input-type=module --check < cloudflare/mux-api-worker.js
           node -e "JSON.parse(require('fs').readFileSync('wrangler.jsonc', 'utf8'))"
           grep -Fxq '/android/' .assetsignore
           grep -Fxq '/rust/' .assetsignore
@@ -69,8 +68,6 @@ jobs:
           grep -Fxq '/node_modules/' .assetsignore
           grep -Fxq '/package.json' .assetsignore
           grep -Fxq '/*.sql' .assetsignore
-          grep -Fq "muxVideo(url)?'hls'" js/app.js
-          grep -Fq "source_type in ('direct','cloudinary','google_drive','hls')" database/migration-v2.sql
           grep -Fq 'id="profileMenu"' index.html
           grep -Fq 'id="genreChips"' index.html
           grep -Fq 'id="skipBack"' index.html
@@ -101,13 +98,14 @@ jobs:
           grep -Fq 'id="contentCategory"' index.html
           grep -Fq 'media_category' js/app.js
           grep -Fq 'series_media_category_check' database/migrations/20261120_add_media_category.sql
-          grep -Fq 'mi-anime-shell-v58-rebuild' sw.js
+          grep -Fq 'mi-anime-shell-v60-player-v2' sw.js
+          grep -Fq 'MiAnimePlayerV2' js/player-engine.js
+          ! grep -Eiq 'video\.js|videojs|@mux/mux-uploader|Cloudinary|cloudinary|Mux' index.html js/app.js js/player-engine.js
           grep -Fq 'const rustKind=classifyMediaUrlJS(u)' js/app.js
           ! grep -Fq 'window.miAnimeRust?.normalizeSearchQuery' js/app.js
           grep -Fq 'fun setImmersiveMode(enabled: Boolean)' android/app/src/main/java/com/mianime/app/MainActivity.kt
           grep -Fq 'pub fn analyze_dash_manifest' rust/src/lib.rs
           ! grep -Fq 'subtitle_url' database/migration-v2.sql
-          ! grep -Eiq 'ensureSubtitleDirective|SUBTITLE_DIRECTIVE_NAME|generate_subtitles|captions_' cloudflare/mux-api-worker.js
           grep -Fq "addEventListener('pause',flushActiveProgress)" js/app.js
           grep -Fq 'playEpisode(ep,Number(h.progress_seconds)||0)' js/app.js
           grep -Fq "player.retry-resume" js/app.js
@@ -115,7 +113,8 @@ jobs:
           grep -Fq 'saveCachedUserHistory()' js/app.js
           grep -Fq "p.one('loadedmetadata'" js/app.js
           grep -Fq '.vjs-subs-caps-button' css/player.css
-          grep -Fq '.subtitle-link-button' css/player.css
+          grep -Fq 'player-v2-stage' css/player-v2.css
+          grep -Fq 'MiAnimePlayerV2' js/player-engine.js
 
   rust:
     name: Rust regression tests

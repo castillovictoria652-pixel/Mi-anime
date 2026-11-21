@@ -1,0 +1,95 @@
+/* Mi Anime — Home experience redesign v2 */
+:root{--home-ink:#f6f8fc;--home-muted:#9eacc0;--home-accent:#b8f36c;--home-panel:#111b29;--home-line:rgba(193,211,235,.13)}
+#appView{background:radial-gradient(ellipse at 78% 8%,rgba(55,95,136,.14),transparent 28%),#080d15}
+#appView .topbar{height:78px;padding-inline:clamp(18px,5vw,82px);display:flex;align-items:center;gap:clamp(18px,3vw,46px);background:rgba(7,12,20,.9);border-bottom:1px solid var(--home-line);box-shadow:0 10px 40px #0002}
+#appView .brand{font-size:27px;letter-spacing:-1.9px;white-space:nowrap}
+#appView .main-nav{display:flex;align-items:center;gap:5px;flex:1;min-width:0}
+#appView .nav-item{padding:10px 13px;border-radius:9px;color:#aebbd0;font-size:12px;letter-spacing:.02em}
+#appView .nav-item.active{background:rgba(184,243,108,.12);color:var(--home-accent);box-shadow:inset 0 0 0 1px rgba(184,243,108,.14)}
+#appView .top-right{display:flex;align-items:center;gap:10px}
+#appView .searchbox{height:42px;border-radius:22px;background:#111b29;border:1px solid var(--home-line);padding-inline:14px}
+#appView .searchbox span{color:var(--home-accent)}
+#appView .avatar{border:2px solid #d4f6a5;box-shadow:0 0 0 4px #b8f36c18}
+#appView main{max-width:1680px;margin:0 auto}
+#appView .home-spotlight{min-height:clamp(510px,59vw,690px);padding:clamp(40px,7vw,104px) clamp(24px,7vw,110px) 42px;align-items:center;isolation:isolate;border:0;background:radial-gradient(ellipse at 75% 36%,rgba(83,135,183,.32),transparent 33%),radial-gradient(ellipse at 91% 70%,rgba(184,243,108,.12),transparent 26%),linear-gradient(115deg,#15263a 0%,#101b2b 48%,#0b111d 100%)}
+#appView .home-spotlight:before{z-index:-1;background:linear-gradient(90deg,#080d15 0%,rgba(8,13,21,.88) 37%,rgba(8,13,21,.28) 78%),linear-gradient(0deg,#080d15 0%,transparent 43%)}
+#appView .home-spotlight .hero-inner{width:min(720px,72%);position:relative;z-index:2}
+#appView .home-spotlight .eyebrow{display:flex;align-items:center;gap:10px;font-size:10px;letter-spacing:2.4px}
+#appView .live-dot{width:7px;height:7px;border-radius:50%;background:var(--home-accent);box-shadow:0 0 15px var(--home-accent)}
+#appView .spotlight-kicker{margin:34px 0 0;color:#d8e5f5;font-size:11px;font-weight:800;letter-spacing:3px}
+#appView .home-spotlight h1{max-width:760px;margin:14px 0 18px;font-size:clamp(48px,7.5vw,100px);line-height:.92;letter-spacing:-.065em;text-wrap:balance;text-shadow:0 8px 35px #0008}
+#appView .home-spotlight .hero-inner>p:not(.spotlight-kicker){max-width:520px;color:#c1ccda;font-size:clamp(14px,1.35vw,18px);line-height:1.8}
+#appView .home-spotlight .hero-actions{margin-top:30px;gap:12px}
+#appView .home-spotlight .hero-actions button{min-height:51px;padding-inline:22px;border-radius:12px}
+#appView .home-spotlight .primary{background:var(--home-accent);color:#14200b}
+#appView .spotlight-foot{display:flex;gap:18px;flex-wrap:wrap;margin-top:44px;padding-top:17px;border-top:1px solid #ffffff20;color:#b4c3d5;font-size:9px;font-weight:800;letter-spacing:1.8px}
+#appView .spotlight-orbit{position:absolute;z-index:-1;pointer-events:none;border:1px solid #b8f36c25;border-radius:50%;width:min(54vw,720px);aspect-ratio:1;right:4%;top:8%;box-shadow:0 0 0 45px #b8f36c08,0 0 0 100px #b8f36c05}
+#appView .orbit-two{width:min(36vw,480px);right:13%;top:21%;border-color:#8bb8e42b;box-shadow:0 0 0 35px #8bb8e408}
+#appView .home-welcome-strip{display:flex;align-items:center;justify-content:space-between;gap:24px;margin:0 clamp(18px,5vw,76px);padding:26px 30px;border:1px solid var(--home-line);border-radius:18px;background:linear-gradient(110deg,#142131,#101a27);box-shadow:0 18px 50px #0002}
+#appView .home-welcome-strip h2{margin:5px 0;font-size:clamp(20px,2.3vw,29px);letter-spacing:-1px}
+#appView .home-welcome-strip p{margin:0;color:var(--home-muted);font-size:12px}
+#appView .home-shortcuts{display:flex;gap:9px;flex-wrap:wrap}
+#appView .home-shortcuts button{padding:12px 15px;border-radius:10px;background:#1c2b3d;border:1px solid var(--home-line);color:#e9f0f8;font-size:11px}
+#appView .home-shortcuts button span{color:var(--home-accent);margin-left:8px}
+#appView .shelf,#appView .home-shelves,#appView .catalog-wrap{padding:32px clamp(18px,5vw,76px)}
+#appView .home-shelf{padding-top:25px;padding-bottom:20px}
+#appView .shelf-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:17px}
+#appView .shelf-head h2{font-size:clamp(18px,2vw,24px);letter-spacing:-.7px}
+#appView .shelf-more{color:#aab9cb;font-size:10px;letter-spacing:.7px;text-transform:uppercase}
+#appView .poster-row{gap:14px;padding:5px 2px 18px;scroll-snap-type:x proximity}
+#appView .poster-row .anime-card{flex:0 0 clamp(145px,14vw,205px);scroll-snap-align:start;border-radius:13px;background:#111b28;border:1px solid #ffffff12;overflow:hidden}
+#appView .anime-card .card-poster{height:auto;aspect-ratio:2/3;border-radius:0;background:#172333}
+#appView .anime-card .card-poster img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .45s}
+#appView .anime-card:hover .card-poster img{transform:scale(1.06)}
+#appView .anime-card .card-type{background:#08111dcc;border:1px solid #ffffff20;border-radius:6px;padding:5px 7px;font-size:8px}
+#appView .anime-card .card-play{background:var(--home-accent);color:#14200b;box-shadow:0 5px 20px #0007}
+#appView .anime-card .card-meta{padding:11px 12px 13px;gap:6px}
+#appView .anime-card .card-meta b{font-size:12px}
+#appView .anime-card .card-meta small{font-size:10px;color:#a8b6c8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#appView .catalog-wrap{margin:20px clamp(18px,5vw,76px) 40px;padding:30px;border:1px solid var(--home-line);border-radius:20px;background:linear-gradient(145deg,#101a27,#0c141f)}
+#appView .catalog-head h2{font-size:clamp(24px,3vw,34px);letter-spacing:-1.2px}
+#appView .catalog-grid{grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:20px}
+#appView .catalog-grid .anime-card{border-radius:13px}
+#appView .catalog-count{color:#91a3b9;font-size:11px}
+#appView footer{max-width:1680px;margin:auto;padding:28px clamp(18px,5vw,76px);border-color:var(--home-line);color:#73849a}
+#adminModal .catalog-discovery{padding:0}
+#adminModal .discovery-hint{font-size:12px;margin:10px 0 20px}
+#adminModal .discovery-controls{display:flex;gap:9px;flex-wrap:wrap}
+#adminModal .discovery-controls input{flex:1 1 250px;min-width:180px}
+#adminModal #googleTitleSearch{border-color:#7196c7;color:#d9e8ff}
+#adminModal .provider-discovery{margin-top:24px}
+@media(max-width:900px){
+ #appView .topbar{height:auto;min-height:68px;flex-wrap:wrap;padding:12px 18px;gap:10px}
+ #appView .main-nav{order:3;flex:1 0 100%;overflow-x:auto}
+ #appView .top-right{margin-left:auto}
+ #appView .home-spotlight{min-height:500px;padding:42px 25px}
+ #appView .home-spotlight .hero-inner{width:min(700px,95%)}
+ #appView .spotlight-orbit{right:-18%;width:75vw;top:14%}
+ #appView .home-welcome-strip{margin-inline:18px;padding:22px;align-items:flex-start;flex-direction:column}
+ #appView .catalog-wrap{margin-inline:18px;padding:22px}
+}
+@media(max-width:600px){
+ #appView .home-spotlight{min-height:490px;padding:34px 20px 28px}
+ #appView .home-spotlight h1{font-size:clamp(43px,12vw,65px);letter-spacing:-.06em}
+ #appView .spotlight-kicker{margin-top:28px;font-size:9px}
+ #appView .home-spotlight .hero-actions{flex-wrap:wrap}
+ #appView .home-spotlight .hero-actions button{flex:1 1 145px;padding-inline:12px;font-size:12px}
+ #appView .spotlight-foot{margin-top:28px;gap:9px;font-size:8px}
+ #appView .spotlight-orbit{width:95vw;right:-40%;top:20%;opacity:.65}
+ #appView .orbit-two{display:none}
+ #appView .home-shortcuts{width:100%}
+ #appView .home-shortcuts button{flex:1 1 28%;padding:11px 8px;font-size:10px}
+ #appView .shelf,#appView .home-shelves{padding:22px 18px}
+ #appView .poster-row .anime-card{flex-basis:145px}
+ #appView .catalog-wrap{margin-inline:12px;padding:18px 13px}
+ #appView .catalog-head{align-items:flex-start;flex-direction:column}
+ #appView .catalog-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+ #appView .filters{width:100%}
+ #appView .filters select{min-width:0;flex:1}
+}
+@media(prefers-reduced-motion:reduce){#appView .anime-card .card-poster img{transition:none}}
+
+#contentFormModal .title-web-tools{display:flex;gap:9px;flex-wrap:wrap;margin:8px 0}
+#contentFormModal .title-web-tools button{flex:1 1 180px;font-size:12px}
+#contentFormModal .title-import-note{font-size:11px;line-height:1.6;margin:0 0 14px}
+@media(max-width:520px){#contentFormModal .title-web-tools button{flex-basis:100%}}

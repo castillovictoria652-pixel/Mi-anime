@@ -21,7 +21,7 @@ export interface IntegrationStatus {
   typescript: { active: true; role: string };
   rust: { active: boolean; backend: string; fallback: boolean; version: string | null };
   database: { clientInitialized: boolean; provider: 'supabase' };
-  playback: { html5ElementAvailable: boolean; videoJsAvailable: boolean };
+  playback: { html5ElementAvailable: boolean; playerV2Available: boolean };
   offline: { serviceWorkerSupported: boolean };
   delivery: { origin: string };
 }
@@ -68,7 +68,7 @@ export function buildIntegrationStatus(input: {
   rust: RustRuntimeInfo | null;
   supabaseClientReady: boolean;
   serviceWorkerSupported: boolean;
-  videoJsReady: boolean;
+  playerEngineReady: boolean;
   nativeVideoReady: boolean;
   origin: string;
 }): IntegrationStatus {
@@ -92,7 +92,7 @@ export function buildIntegrationStatus(input: {
     database: Object.freeze({ clientInitialized: input.supabaseClientReady, provider: 'supabase' as const }),
     playback: Object.freeze({
       html5ElementAvailable: input.nativeVideoReady,
-      videoJsAvailable: input.videoJsReady
+      playerV2Available: input.playerEngineReady
     }),
     offline: Object.freeze({ serviceWorkerSupported: input.serviceWorkerSupported }),
     delivery: Object.freeze({ origin: String(input.origin || '').slice(0, 180) })

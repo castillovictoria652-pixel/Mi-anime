@@ -7,7 +7,7 @@ Aplicación privada de streaming y biblioteca de anime. La web y el APK Android 
 - Catálogo de series y películas, búsqueda, géneros, filtros y orden.
 - Mi lista, continuar viendo, historial y progreso por episodio.
 - Fichas, temporadas, episodios y panel de administración.
-- Reproductor Video.js/HTML5 con controles compatibles con cada fuente, calidad HLS cuando el proveedor la ofrece y pantalla completa.
+- Reproductor Mi Anime Player V2 (HTML5 + HLS.js) con controles compatibles con cada fuente, calidad HLS cuando el proveedor la ofrece y pantalla completa.
 - Fuentes externas compatibles según sus permisos, CORS y formato; pCloud utiliza las rutas de streaming del Worker.
 - Shell offline con Service Worker y caché versionada.
 - Diseño Midnight 2.0 adaptable a escritorio, tabletas y Android.
@@ -20,7 +20,7 @@ Aplicación privada de streaming y biblioteca de anime. La web y el APK Android 
 - Rutas del SDK: `/api/anime/search`, `/api/anime/content`, `/api/anime/stream`, `/api/meta/search`, `/api/meta/browse`, `/api/meta/info`, `/api/meta/stream` y `/api/extract` (Blogger Video).
 - Proveedores habilitados inicialmente: AllManga, Gogoanime y MangaDex; metadatos AniList y MAL.
 - `/api/media-proxy` admite únicamente dominios de proveedores incluidos en una lista permitida, conserva solicitudes Range y reescribe manifiestos HLS. No acepta destinos arbitrarios.
-- pCloud utiliza el mismo elemento de vídeo/Video.js que las demás fuentes; ya no mantiene un segundo elemento de vídeo independiente.
+- pCloud utiliza el mismo elemento HTML5 del Mi Anime Player V2; no mantiene un segundo elemento de vídeo independiente.
 
 Las fuentes de terceros pueden cambiar, bloquear solicitudes o requerir permisos/cabeceras. La disponibilidad de cada episodio no está garantizada. No se importan enlaces de reproducción a la biblioteca de forma automática.
 
@@ -52,9 +52,8 @@ La publicación requiere desplegar el Worker desde Cloudflare con las credencial
 ## APK Android
 El módulo Android está en android/. La versión de esta actualización es 1.5.0 (versionCode 6). El workflow Build Mi Anime Android APK genera un APK debug como artefacto; no es una versión firmada de producción ni se instala automáticamente en el dispositivo.
 
-## Supabase, Mux y Cloudinary
-Se conserva el esquema, las tablas y las políticas actuales de Supabase. No se ejecutan migraciones ni se alteran datos durante las actualizaciones de frontend.
-La carga de vídeo usa la configuración del administrador para Mux o Cloudinary. Las credenciales privadas deben permanecer como secretos del Worker/proveedor y nunca en HTML o JavaScript público.
+## Vídeo y reproducción
+La carga de vídeo no depende de Mux ni Cloudinary. Los episodios guardan una fuente compatible y Mi Anime Player V2 resuelve vídeo directo, HLS, almacenamiento compatible o reproductores externos según el enlace disponible.
 
 ## Privacidad y seguridad
 - El repositorio debe permanecer privado.
