@@ -52,9 +52,9 @@ La publicación requiere desplegar el Worker desde Cloudflare con las credencial
 ## APK Android
 El módulo Android está en android/. La versión de esta actualización es 1.5.0 (versionCode 6). El workflow Build Mi Anime Android APK genera un APK debug como artefacto; no es una versión firmada de producción ni se instala automáticamente en el dispositivo.
 
-## Supabase, Mux y Cloudinary
+## Supabase y almacenamiento de vídeo
 Se conserva el esquema, las tablas y las políticas actuales de Supabase. No se ejecutan migraciones ni se alteran datos durante las actualizaciones de frontend.
-La carga de vídeo usa la configuración del administrador para Mux o Cloudinary. Las credenciales privadas deben permanecer como secretos del Worker/proveedor y nunca en HTML o JavaScript público.
+La aplicación ya no integra Mux ni Cloudinary. Los episodios guardan URLs de fuentes compatibles y el reproductor Mi Anime V2 las resuelve según su tipo.
 
 ## Privacidad y seguridad
 - El repositorio debe permanecer privado.
