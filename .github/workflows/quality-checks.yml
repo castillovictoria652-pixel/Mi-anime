@@ -75,9 +75,9 @@ jobs:
           grep -Fq 'id="genreChips"' index.html
           grep -Fq 'id="skipBack"' index.html
           grep -Fq 'id="skipForward"' index.html
-          grep -Fq 'css/experience.css' index.html
+          grep -Fq 'css/mi-anime-v2.css' index.html
           grep -Fq 'js/visual-effects.js' index.html
-          grep -Fq 'ma-hero-ambient' css/experience.css
+          grep -Fq '.app-sidebar' css/mi-anime-v2.css
           grep -Fq '/native/' .assetsignore
           grep -Fq '/tools/' .assetsignore
           grep -Fq 'function renderGenreChips()' js/app.js
