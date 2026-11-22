@@ -9,7 +9,7 @@ var apk=Regex.Match(gradle,@"versionName\s+'([^']+)'").Groups[1].Value;
 var bridge=Regex.Match(kotlin,@"BRIDGE_VERSION\s*=\s*""([^""]+)""").Groups[1].Value;
 var cache=Regex.Match(sw,@"CACHE_VERSION\s*=\s*'([^']+)'").Groups[1].Value;
 if(string.IsNullOrWhiteSpace(apk)||apk!=bridge)throw new InvalidOperationException("Android APK and Kotlin bridge versions must match.");
-if(!html.Contains("css/experience.css",StringComparison.Ordinal))throw new InvalidOperationException("New visual stylesheet is not loaded.");
+if(!html.Contains("css/mi-anime-v2.css",StringComparison.Ordinal))throw new InvalidOperationException("New visual stylesheet is not loaded.");
 if(!cache.StartsWith("mi-anime-shell-v",StringComparison.Ordinal))throw new InvalidOperationException("Service Worker cache version is missing.");
 if(!ignored.Contains("/native/",StringComparison.Ordinal)||!ignored.Contains("/tools/",StringComparison.Ordinal))throw new InvalidOperationException("Native/release source must not be public assets.");
 Console.WriteLine($"C# release contract check: OK (Android {apk}, cache {cache})");
