@@ -35,9 +35,23 @@
  </div>
 </section>
 <div id="appView" class="hidden">
-<header class="topbar"><a href="/" class="brand" aria-label="Mi Anime, ir al inicio">MI<span>ANIME</span></a>
-<button id="menuToggle" class="menu-toggle" type="button" aria-label="Abrir menú" aria-expanded="false" aria-controls="mainNav">☰</button><nav id="mainNav" class="main-nav"><button data-view="home" class="nav-item active">Inicio</button><button data-view="anime" class="nav-item">Anime</button><button data-view="series" class="nav-item">Series</button><button data-view="movies" class="nav-item">Películas</button><button data-view="watchlist" class="nav-item">Mi lista</button><button data-view="history" class="nav-item">Seguir viendo</button></nav>
-<div class="top-right"><label class="searchbox"><span>⌕</span><input id="search" placeholder="Buscar anime..."></label><div class="profile-menu-wrap"><button id="profileButton" class="avatar" title="Abrir menú de perfil" aria-haspopup="true" aria-expanded="false">U</button><div id="profileMenu" class="profile-menu hidden" role="menu"><button id="profileMenuProfile" type="button" role="menuitem">Mi perfil</button><button id="profileMenuAdmin" type="button" role="menuitem" class="hidden">Panel de administración</button><button id="profileMenuLogout" type="button" role="menuitem" class="hidden">Cerrar sesión</button><button id="profileMenuExit" type="button" role="menuitem">Salir de invitado</button></div></div><button id="adminOpen" class="admin-button hidden">Administrar</button><button id="logout" class="ghost hidden">Salir</button></div>
+<aside id="appSidebar" class="app-sidebar" aria-label="Navegación principal">
+ <a href="/" class="sidebar-brand" aria-label="Mi Anime, ir al inicio">MI<span>ANIME</span></a>
+ <div class="sidebar-label">MENÚ PRINCIPAL</div>
+ <nav id="mainNav" class="main-nav" aria-label="Secciones">
+  <button data-view="home" class="nav-item active"><span class="nav-icon">⌂</span><span>Inicio</span></button>
+  <button data-view="anime" class="nav-item"><span class="nav-icon">◈</span><span>Anime</span></button>
+  <button data-view="series" class="nav-item"><span class="nav-icon">▤</span><span>Series</span></button>
+  <button data-view="movies" class="nav-item"><span class="nav-icon">▣</span><span>Películas</span></button>
+  <button data-view="watchlist" class="nav-item"><span class="nav-icon">♡</span><span>Mi lista</span></button>
+  <button data-view="history" class="nav-item"><span class="nav-icon">◷</span><span>Seguir viendo</span></button>
+ </nav>
+ <div class="sidebar-premium"><span class="premium-mark">✦</span><b>Tu universo, sin límites</b><p>Descubre nuevas historias y continúa donde lo dejaste.</p><span class="premium-caption">MI ANIME</span></div>
+</aside>
+<header class="topbar">
+ <button id="menuToggle" class="menu-toggle" type="button" aria-label="Abrir menú" aria-expanded="false" aria-controls="mainNav">☰</button>
+ <div class="topbar-context"><span class="eyebrow">TU UNIVERSO ANIME</span><b>Descubre algo increíble</b></div>
+ <div class="top-right"><label class="searchbox"><span>⌕</span><input id="search" placeholder="Buscar anime..."></label><div class="profile-menu-wrap"><button id="profileButton" class="avatar" title="Abrir menú de perfil" aria-haspopup="true" aria-expanded="false">U</button><div id="profileMenu" class="profile-menu hidden" role="menu"><button id="profileMenuProfile" type="button" role="menuitem">Mi perfil</button><button id="profileMenuAdmin" type="button" role="menuitem" class="hidden">Panel de administración</button><button id="profileMenuLogout" type="button" role="menuitem" class="hidden">Cerrar sesión</button><button id="profileMenuExit" type="button" role="menuitem">Salir de invitado</button></div></div><button id="adminOpen" class="admin-button hidden">Administrar</button><button id="logout" class="ghost hidden">Salir</button></div>
 </header>
 <div id="offlineStatus" role="status"></div>
 <main>
