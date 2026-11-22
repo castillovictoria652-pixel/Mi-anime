@@ -493,3 +493,28 @@ body.player-route .player-page{display:flex}
  .player-stage>.player-tools{gap:5px!important;padding:24px 6px 8px!important}
  .player-stage>.player-tools button{font-size:11px}
 }
+
+
+/* Subtítulos más pequeños únicamente cuando el dispositivo está en horizontal. */
+@media (orientation: landscape) {
+  .player-stage.video-is-landscape video::cue,
+  .player-stage.video-is-landscape .video-js .vjs-text-track-cue,
+  .player-stage.video-is-landscape .video-js .vjs-text-track-cue > div {
+    font-size: 80% !important;
+    line-height: 1.2 !important;
+  }
+  .player-shell:fullscreen .player-stage video::cue,
+  .player-shell:-webkit-full-screen .player-stage video::cue,
+  .player-modal.fake-player-fullscreen .player-stage video::cue {
+    font-size: 80% !important;
+  }
+  .player-shell:fullscreen .player-stage .video-js .vjs-text-track-cue,
+  .player-shell:-webkit-full-screen .player-stage .video-js .vjs-text-track-cue,
+  .player-modal.fake-player-fullscreen .player-stage .video-js .vjs-text-track-cue,
+  .player-shell:fullscreen .player-stage .video-js .vjs-text-track-cue > div,
+  .player-shell:-webkit-full-screen .player-stage .video-js .vjs-text-track-cue > div,
+  .player-modal.fake-player-fullscreen .player-stage .video-js .vjs-text-track-cue > div {
+    font-size: 80% !important;
+    line-height: 1.2 !important;
+  }
+}
