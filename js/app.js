@@ -425,8 +425,31 @@ async function loadData(){
   supabase.from('anime_profiles').select('*').eq('id',state.user.id).maybeSingle()
  ]);
  for(const [r,n] of [[titlesRes,'series'],[seasonsRes,'temporadas'],[episodesRes,'episodios'],[watchRes,'lista'],[historyRes,'historial']])if(r.error)throw new Error('Error cargando '+n+': '+r.error.message);
- saveOfflineCatalog(titlesRes.data||[],seasonsRes.data||[],episodesRes.data||[]);state.titles=(titlesRes.data||[]).map(normTitle);rebuildSearchIndex();await Promise.all(state.titles.map(async t=>{if(t.storage_path){const {data,error}=await supabase.storage.from('mi-anime').createSignedUrl(t.storage_path,3600);if(!error)t.url=data.signedUrl;}if(t.poster&&t.poster.startsWith('posters/')){t.posterStoragePath=t.poster;const {data,error}=await supabase.storage.from('mi-anime').createSignedUrl(t.poster,3600);if(!error)t.poster=data.signedUrl;}}));state.seasons=seasonsRes.data||[];state.episodes=episodesRes.data||[];await Promise.all(state.episodes.map(async ep=>{if(ep.storage_path){const {data,error}=await supabase.storage.from('mi-anime').createSignedUrl(ep.storage_path,3600);if(!error)ep.source_url=data.signedUrl;}}));state.watchlist=new Set((watchRes.data||[]).map(x=>String(x.series_id)));state.history=historyRes.data||[];state.watched=new Set(state.history.filter(h=>h.duration_seconds>0&&h.progress_seconds>=h.duration_seconds*.95).map(h=>String(h.episode_id)));saveCachedUserHistory();state.profile=profileRes.data||null;if(!state.profile){const {error:profileError}=await supabase.from('anime_profiles').upsert({id:state.user.id,display_name:(state.user.email||'').split('@')[0]},{onConflict:'id'});if(profileError)console.warn('No se pudo crear perfil',profileError.message);else state.profile={id:state.user.id,display_name:(state.user.email||'').split('@')[0]};}
- const g=[...new Set(state.titles.flatMap(x=>String(x.genres||'').split(',').map(s=>s.trim()).filter(Boolean)))].sort();state.genres=g;render();
+ // Mostrar el catálogo en cuanto Supabase entrega los registros; no esperar a que Storage firme cada archivo.
+ saveOfflineCatalog(titlesRes.data||[],seasonsRes.data||[],episodesRes.data||[]);
+ state.titles=(titlesRes.data||[]).map(normTitle);rebuildSearchIndex();
+ state.seasons=seasonsRes.data||[];state.episodes=episodesRes.data||[];
+ state.watchlist=new Set((watchRes.data||[]).map(x=>String(x.series_id)));
+ state.history=historyRes.data||[];
+ state.watched=new Set(state.history.filter(h=>h.duration_seconds>0&&h.progress_seconds>=h.duration_seconds*.95).map(h=>String(h.episode_id)));
+ saveCachedUserHistory();state.profile=profileRes.data||null;
+ const g=[...new Set(state.titles.flatMap(x=>String(x.genres||'').split(',').map(s=>s.trim()).filter(Boolean)))].sort();state.genres=g;
+ render();
+ const signedUrlTasks=[
+  ...state.titles.map(async t=>{
+   if(t.storage_path){const {data,error}=await supabase.storage.from('mi-anime').createSignedUrl(t.storage_path,3600);if(!error&&data?.signedUrl)t.url=data.signedUrl;}
+   if(t.poster&&t.poster.startsWith('posters/')){t.posterStoragePath=t.poster;const {data,error}=await supabase.storage.from('mi-anime').createSignedUrl(t.poster,3600);if(!error&&data?.signedUrl)t.poster=data.signedUrl;}
+  }),
+  ...state.episodes.map(async ep=>{
+   if(ep.storage_path){const {data,error}=await supabase.storage.from('mi-anime').createSignedUrl(ep.storage_path,3600);if(!error&&data?.signedUrl)ep.source_url=data.signedUrl;}
+  })
+ ];
+ void Promise.all(signedUrlTasks).then(()=>render()).catch(error=>console.warn('No se pudieron actualizar todas las URLs firmadas',error));
+ if(!state.profile){
+  const fallbackProfile={id:state.user.id,display_name:(state.user.email||'').split('@')[0]};
+  state.profile=fallbackProfile;
+  void supabase.from('anime_profiles').upsert(fallbackProfile,{onConflict:'id'}).then(({error})=>{if(error)console.warn('No se pudo crear perfil',error.message);});
+ }
 }
 function titleById(id){return state.titles.find(t=>String(t.id)===String(id));}
 function seasonById(id){return state.seasons.find(s=>String(s.id)===String(id));}
