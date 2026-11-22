@@ -1,7 +1,6 @@
-const CACHE_VERSION = 'mi-anime-shell-v61-sidebar-hub';
+const CACHE_VERSION = 'mi-anime-shell-v62-single-visual-system';
 const SHELL = [
-  '/', '/index.html', '/css/style.css', '/css/netflix.css',
-  '/css/responsive.css', '/css/player.css', '/css/experience.css', '/css/redesign.css', '/css/complete-rebuild.css', '/css/player-redesign.css', '/css/auth-fix.css', '/css/mi-anime-v2.css', '/js/rebuild-ui.js', '/js/app.js', '/js/ui-v2.js', '/js/player-v2.js', '/js/catalog-discovery.js',
+  '/', '/index.html', '/css/player.css', '/css/player-redesign.css', '/css/auth-fix.css', '/css/mi-anime-v2.css', '/js/rebuild-ui.js', '/js/app.js', '/js/ui-v2.js', '/js/player-v2.js', '/js/catalog-discovery.js',
   '/js/rust-engine.js', '/js/visual-effects.js', '/js/diagnostics.js', '/js/platform-contracts.js', '/wasm/mi_anime_rust.js', '/wasm/mi_anime_rust_bg.wasm', '/manifest.webmanifest'
 ];
 const CDN = [
