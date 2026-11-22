@@ -364,3 +364,33 @@ footer{padding:28px!important;border-top:1px solid #252525!important;background:
 @media(min-width:761px) and (max-width:1100px){
  #appView .catalog-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important}
 }
+
+
+/* MI ANIME — hard separation of authentication and application shells.
+   These ID-level rules are intentionally last to defeat legacy !important layout rules. */
+html body #loginView.hidden,
+html body #appView.hidden {
+  display: none !important;
+}
+html body #loginView:not(.hidden) {
+  display: grid !important;
+  position: relative !important;
+  z-index: 1000 !important;
+  width: 100% !important;
+  min-height: 100vh !important;
+  min-height: 100svh !important;
+}
+html body #loginView:not(.hidden) ~ #appView {
+  display: none !important;
+}
+html body #appView:not(.hidden) {
+  display: block !important;
+}
+html body #appView:not(.hidden) ~ #loginView {
+  display: none !important;
+}
+/* The catalog remaster owns the full app canvas; no legacy horizontal shell may leak in. */
+html body #appView:not(.hidden) {
+  overflow: clip !important;
+  isolation: isolate !important;
+}
