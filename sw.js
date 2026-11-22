@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'mi-anime-shell-v59-fast-first-render';
+const CACHE_VERSION = 'mi-anime-shell-v60-final-redesign';
 const SHELL = [
   '/', '/index.html', '/css/style.css', '/css/netflix.css',
   '/css/responsive.css', '/css/player.css', '/css/experience.css', '/css/redesign.css', '/css/complete-rebuild.css', '/css/player-redesign.css', '/css/auth-fix.css', '/css/mi-anime-v2.css', '/js/rebuild-ui.js', '/js/app.js', '/js/ui-v2.js', '/js/player-v2.js', '/js/catalog-discovery.js',
@@ -75,7 +75,7 @@ self.addEventListener('fetch', event => {
     }
     if (url.pathname.endsWith('.css') || url.pathname.endsWith('.js') ||
         url.pathname.endsWith('.wasm') || url.pathname.endsWith('.webmanifest')) {
-      event.respondWith(staleWhileRevalidate(request));
+      event.respondWith(networkFirst(request));
       return;
     }
     if (SHELL.includes(url.pathname)) {
