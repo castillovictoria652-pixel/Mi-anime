@@ -211,3 +211,21 @@ footer{padding:28px!important;border-top:1px solid #252525!important;background:
  .episode-row,.netflix-episode{grid-template-columns:96px minmax(0,1fr)!important}
 }
 @media(hover:none){.card-play,.episode-art-play{opacity:1!important;transform:none!important}}
+
+
+/* Latest episode rail on home */
+.episode-shelf-row .latest-episode-card{
+ flex:0 0 clamp(245px,27vw,340px)!important;width:clamp(245px,27vw,340px)!important;
+ display:grid!important;grid-template-columns:132px minmax(0,1fr)!important;align-items:center!important;gap:12px!important;
+ padding:9px!important;text-align:left!important;border:1px solid #ffffff18!important;border-radius:9px!important;
+ background:#171717!important;color:#fff!important;scroll-snap-align:start!important;
+}
+.latest-episode-card:hover{border-color:#e5091480!important;background:#202020!important;transform:translateY(-3px)!important}
+.latest-episode-art{position:relative!important;display:block!important;aspect-ratio:16/9!important;overflow:hidden!important;border-radius:6px!important;background:#292929!important}
+.latest-episode-art img{width:100%!important;height:100%!important;object-fit:cover!important}
+.latest-episode-art i{position:absolute!important;inset:0!important;display:grid!important;place-items:center!important;background:#0005!important;color:#fff!important;font-size:23px!important;font-style:normal!important;opacity:0!important;transition:opacity .18s!important}
+.latest-episode-card:hover .latest-episode-art i{opacity:1!important}
+.latest-episode-copy{display:grid!important;gap:7px!important;min-width:0!important}
+.latest-episode-copy b{font-size:12px!important;font-weight:850!important;white-space:normal!important}
+.latest-episode-copy small{font-size:10px!important;line-height:1.45!important;color:#aaa!important;display:-webkit-box!important;-webkit-line-clamp:2!important;-webkit-box-orient:vertical!important;overflow:hidden!important}
+@media(max-width:760px){.episode-shelf-row .latest-episode-card{flex-basis:250px!important;width:250px!important;grid-template-columns:105px minmax(0,1fr)!important;gap:9px!important}.latest-episode-copy b{font-size:11px!important}}
