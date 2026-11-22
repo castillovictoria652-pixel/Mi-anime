@@ -112,6 +112,9 @@ jobs:
           grep -Fq "p.one('loadedmetadata'" js/app.js
           node --input-type=module --check < js/native-player.js
           grep -Fq 'createNativePlayer' js/app.js
+          ! grep -Eiq 'videojs|Video\\.js|player-v2' js/app.js
+          grep -Fq 'nativePlayerAvailable: input.nativePlayerReady' js/platform-contracts.js
+          grep -Fq 'nativePlayerReady: boolean' src/platform-contracts.ts
           grep -Fq 'mi-anime-shell-v63-native-player' sw.js
           ! grep -Eiq 'mux-uploader|vjs.zencdn.net|videojs' index.html
           grep -Fq '.vjs-subs-caps-button' css/player.css
