@@ -669,7 +669,7 @@ async function startPlayer(ep,queue,resumeAt=0){
    }
    if(err){$('playerNotice').textContent='No se pudo reproducir este vídeo: '+(err.message||'fuente no compatible o acceso denegado')+'.';$('playerRetryButton')?.classList.remove('hidden');}
   });state.videojs.on('loadedmetadata',updateQualityOptions);state.videojs.on('playing',()=>{$('playerRetryButton')?.classList.add('hidden');if(/\/api\/pcloud-stream\?/.test(state.currentSourceUrl)){state.playerRetryCount=0;msg('playerNotice','');}});['waiting','stalled','playing','loadedmetadata','ended'].forEach(name=>state.videojs.on(name,()=>diagnostics.record('player.'+name,{source:state.activeEpisode?.id?'episode':'movie'})));if(typeof state.videojs.hlsQualitySelector==='function')state.videojs.hlsQualitySelector({displayCurrentQuality:true});}
-  const p=state.videojs;p.off('useractive',updateSubtitleLinkButton);p.off('userinactive',updateSubtitleLinkButton);p.on('useractive',updateSubtitleLinkButton);p.on('userinactive',updateSubtitleLinkButton);p.el().classList.remove('hidden');p.reset();bindMediaEvents(mediaEl());updateSubtitleLinkButton();if(source.mode==='video'&&/(?:\.m3u8)(?:$|[?#])/i.test(url))void inspectHlsWithRust(url);if(source.mode==='video'&&url.toLowerCase().split(/[?#]/,1)[0].endsWith('.mpd'))void inspectDashWithRust(url);const type=/\.m3u8($|\?)/i.test(url)||/[?&]format=hls(?:&|$)/i.test(url)?'application/x-mpegURL':/\.webm($|\?)/i.test(url)?'video/webm':/\.mpd($|\?)/i.test(url)?'application/dash+xml':'video/mp4';state.currentSourceUrl=url;state.currentSourceType=type;if(state.resumeAt>0){const resumeAt=state.resumeAt;p.one('loadedmetadata',()=>{const duration=Number(p.duration())||resumeAt;const target=Math.min(resumeAt,Math.max(0,duration-3));if(target>0)p.currentTime(target);state.resumeAt=0;diagnostics.record('player.resume',{seconds:Math.floor(target)});});}p.src({src:url,type});p.playbackRate(Number($('playbackRate').value)||1);if(ep?.subtitle_url)void loadEpisodeSubtitle(ep).catch(error=>diagnostics.record('player.subtitle-load-unhandled',{message:error?.message||'error'},'warning'));else clearExternalSubtitle();
+  const p=state.videojs;p.off('useractive',updateSubtitleLinkButton);p.off('userinactive',updateSubtitleLinkButton);p.on('useractive',updateSubtitleLinkButton);p.on('userinactive',updateSubtitleLinkButton);p.el().classList.remove('hidden');p.reset();bindMediaEvents(mediaEl());keepOnlyExternalSubtitle();updateSubtitleLinkButton();if(source.mode==='video'&&/(?:\.m3u8)(?:$|[?#])/i.test(url))void inspectHlsWithRust(url);if(source.mode==='video'&&url.toLowerCase().split(/[?#]/,1)[0].endsWith('.mpd'))void inspectDashWithRust(url);const type=/\.m3u8($|\?)/i.test(url)||/[?&]format=hls(?:&|$)/i.test(url)?'application/x-mpegURL':/\.webm($|\?)/i.test(url)?'video/webm':/\.mpd($|\?)/i.test(url)?'application/dash+xml':'video/mp4';state.currentSourceUrl=url;state.currentSourceType=type;if(state.resumeAt>0){const resumeAt=state.resumeAt;p.one('loadedmetadata',()=>{const duration=Number(p.duration())||resumeAt;const target=Math.min(resumeAt,Math.max(0,duration-3));if(target>0)p.currentTime(target);state.resumeAt=0;diagnostics.record('player.resume',{seconds:Math.floor(target)});});}p.src({src:url,type});p.playbackRate(Number($('playbackRate').value)||1);if(ep?.subtitle_url)void loadEpisodeSubtitle(ep).catch(error=>diagnostics.record('player.subtitle-load-unhandled',{message:error?.message||'error'},'warning'));else clearExternalSubtitle();
   
   $('playerNotice').textContent='Video.js + HTML5 activo.';
  }
@@ -725,6 +725,16 @@ function shiftSubtitleTiming(source,offsetMs=500){
   return prefix+stamp(parse(start)-offsetMs)+arrow+stamp(parse(end)-offsetMs);
  });
 }
+function keepOnlyExternalSubtitle(){
+ const button=$('subtitleLinkButton'),video=mediaEl();
+ if(!video?.textTracks)return;
+ const selected=button?._subtitleTextTrack||button?._subtitleTrackElement?.track||null;
+ for(let i=0;i<video.textTracks.length;i++){
+  const track=video.textTracks[i];
+  track.mode=selected&&track===selected?'showing':'disabled';
+ }
+ if(selected)selected.mode='showing';
+}
 function installExternalSubtitle(text,language='es',originalUrl='',provider='external'){
  const button=$('subtitleLinkButton');
  clearExternalSubtitle();
@@ -734,9 +744,14 @@ function installExternalSubtitle(text,language='es',originalUrl='',provider='ext
  const native=mediaEl();
  if(native){
   const trackElement=document.createElement('track');
-  trackElement.kind='subtitles';trackElement.label='Subtítulos';trackElement.srclang=language||'es';trackElement.src=blobUrl;trackElement.default=true;
+  trackElement.kind='subtitles';trackElement.label='Subtítulos pequeños';trackElement.srclang=language||'es';trackElement.src=blobUrl;trackElement.default=false;
   native.appendChild(trackElement);button._subtitleTrackElement=trackElement;track=trackElement.track;
-  trackElement.addEventListener('load',()=>{const loadedTrack=trackElement.track;if(loadedTrack){loadedTrack.mode='showing';button._subtitleTextTrack=loadedTrack;}},{once:true});
+  button._subtitleTextTrack=track;
+  trackElement.addEventListener('load',()=>{const loadedTrack=trackElement.track;if(loadedTrack){button._subtitleTextTrack=loadedTrack;keepOnlyExternalSubtitle();}},{once:true});
+  keepOnlyExternalSubtitle();
+  native.textTracks?.addEventListener?.('addtrack',keepOnlyExternalSubtitle);
+  native.textTracks?.addEventListener?.('change',keepOnlyExternalSubtitle);
+  native.addEventListener('loadedmetadata',keepOnlyExternalSubtitle);
  }else{
   const p=state.videojs;if(!p)throw new Error('El reproductor no está listo para recibir subtítulos.');
   const remote=p.addRemoteTextTrack({kind:'subtitles',src:blobUrl,srclang:language||'es',label:'Subtítulos',default:true},false);
@@ -783,7 +798,7 @@ function adjustSubtitleTiming(deltaMs){
 async function loadEpisodeSubtitle(ep){if(ep?.subtitle_url)await addSubtitleFromLink(ep.subtitle_url,ep.subtitle_language||'es');}
 function toggleSubtitleTrack(){
  const button=$('subtitleLinkButton'),track=button?._subtitleTextTrack||button?._subtitleTrackElement?.track;
- if(track){const enabled=track.mode!=='showing';track.mode=enabled?'showing':'disabled';button.dataset.subtitleEnabled=String(enabled);button.setAttribute('aria-pressed',String(enabled));button.textContent=enabled?'CC ✓':'CC';button.title=enabled?'Desactivar subtítulos':'Activar subtítulos';return;}
+ if(track){const enabled=track.mode!=='showing';track.mode=enabled?'showing':'disabled';if(enabled)keepOnlyExternalSubtitle();button.dataset.subtitleEnabled=String(enabled);button.setAttribute('aria-pressed',String(enabled));button.textContent=enabled?'CC ✓':'CC';button.title=enabled?'Desactivar subtítulos':'Activar subtítulos';return;}
  void addSubtitleFromLink();
 }
 function updateSubtitleLinkButton(){
