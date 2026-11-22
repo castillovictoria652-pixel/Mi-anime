@@ -33,4 +33,4 @@ La misma interfaz HTML/CSS/JavaScript se entrega en la web y dentro del APK Andr
 - Se conserva el panel administrativo y el acceso de usuarios existentes.
 - Los episodios pueden guardar un enlace público de subtítulos externos (.srt o .vtt) alojados en pCloud; el reproductor los carga mediante el Worker y permite activarlos o desactivarlos. No se generan subtítulos automáticamente.
 - No se ejecutan SQL, borrados, cambios de esquema ni operaciones destructivas en Supabase.
-- Ningún secreto de Supabase, Cloudinary, Mux o Cloudflare debe quedar en código frontend.
+- Ningún secreto de Supabase o Cloudflare debe quedar en código frontend.
