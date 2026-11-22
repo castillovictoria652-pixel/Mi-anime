@@ -3,7 +3,7 @@
 #playerModal .player-shell,#playerModal .player-stage{background:#050505!important}
 #playerModal .mi-native-video{display:block!important;position:relative!important;width:100%!important;height:auto!important;max-height:calc(100dvh - 220px)!important;min-height:220px!important;aspect-ratio:16/9!important;object-fit:contain!important;background:#000!important;border:0!important;border-radius:8px!important}
 #playerModal .player-stage #drivePlayer{position:relative!important;width:100%!important;min-height:240px!important;flex:1 1 auto!important;border:0!important;background:#000!important}
-#playerModal .player-tools{position:relative!important;z-index:5!important;display:flex!important;align-items:center!important;gap:8px!important;flex-wrap:wrap!important;padding:14px!important;background:#101010!important;border-top:1px solid #ffffff18!important}
+#playerModal .player-tools{position:relative!important;top:auto!important;bottom:auto!important;left:auto!important;right:auto!important;z-index:5!important;display:flex!important;align-items:center!important;gap:8px!important;flex-wrap:wrap!important;padding:14px!important;background:#101010!important;border-top:1px solid #ffffff18!important}
 #playerModal .player-tools button,#playerModal .player-tools select{min-height:40px!important;border-radius:7px!important}
 #playerModal .player-tools button.primary{background:#e50914!important;color:white!important}
 #playerModal .player-tools select{background:#151515!important;color:#fff!important;border:1px solid #444!important;padding:8px 10px!important}
