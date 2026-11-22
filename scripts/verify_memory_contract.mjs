@@ -26,6 +26,9 @@ assert.match(app, /createNativePlayer\(\$\('player'\)\)/);
 assert.doesNotMatch(app, /overrideNative|window\.videojs|state\.videojs/);
 assert.match(app, /isPcloudStream\s*=\s*u=>/);
 assert.match(app, /rustKind==='pcloud'.*mode:'pcloud'/);
+const pcloudConversion = app.indexOf("if(source.mode==='pcloud')");
+const directControls = app.indexOf('const directControls=source.mode');
+assert.ok(pcloudConversion >= 0 && directControls > pcloudConversion, 'pCloud must be converted to native video before player controls are selected');
 
 // Preserve sequential pCloud host fallback; parallel races previously caused regressions.
 assert.match(worker, /for\s*\(const candidate of candidates\)[\s\S]*?for\s*\(const host of candidate\.hosts\)/);
