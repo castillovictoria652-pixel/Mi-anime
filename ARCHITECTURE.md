@@ -5,7 +5,7 @@ La misma interfaz HTML/CSS/JavaScript se entrega en la web y dentro del APK Andr
 
 ## Responsabilidades por tecnología
 - HTML5 + CSS: estructura semántica, diseño visual, responsive, navegación, fichas, catálogo, administración y reproductor.
-- JavaScript: runtime principal del producto: navegación, catálogo, filtros, búsqueda, perfiles, autenticación Supabase, historial, selección de fuentes, coordinación Video.js/HTML5, reintentos y diagnóstico.
+- JavaScript: runtime principal del producto: navegación, catálogo, filtros, búsqueda, perfiles, autenticación Supabase, historial, selección de fuentes, coordinación del motor HTML5 nativo con HLS.js/DASH.js y reintentos, reintentos y diagnóstico.
 - TypeScript: contratos tipados entre JavaScript, el puente Android y el estado de los motores. Se compila a js/platform-contracts.js, consumido realmente por la app.
 - Kotlin: ciclo de vida Android/WebView, orientación, modo inmersivo, pantalla activa, navegación atrás y puente nativo con capacidades verificadas.
 - Rust + WebAssembly: análisis intensivo de manifiestos HLS/DASH y metadatos multimedia voluminosos. No decodifica ni reproduce vídeo y no interviene en operaciones ligeras.
@@ -22,7 +22,7 @@ La misma interfaz HTML/CSS/JavaScript se entrega en la web y dentro del APK Andr
 2. TypeScript valida el contrato del puente Kotlin y expone el estado integrado.
 3. Kotlin ejecuta capacidades Android; en navegador web se utiliza el fallback web.
 4. Rust analiza manifiestos complejos cuando los datos y CORS lo permiten; JavaScript mantiene la alternativa.
-5. Video.js/HTML5 reproducen el medio. C y C++ aportan utilidades nativas de validación y planificación, compiladas y probadas en CI.
+5. El motor HTML5 nativo reproduce el medio; HLS.js y DASH.js adaptan los manifiestos cuando el navegador lo necesita. C y C++ aportan utilidades nativas de validación y planificación, compiladas y probadas en CI.
 6. Go valida la configuración de entrega del Worker; C# valida el paquete/versión Android; Python valida límites arquitectónicos.
 7. Service Worker v36 invalida la caché anterior y precarga la nueva hoja visual, contratos TypeScript y runtime WASM.
 
