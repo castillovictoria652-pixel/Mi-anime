@@ -59,7 +59,6 @@ jobs:
           node scripts/verify_memory_contract.mjs
           node --input-type=module --check < sw.js
           node --input-type=module --check < cloudflare/worker.js
-          node --input-type=module --check < cloudflare/mux-api-worker.js
           node -e "JSON.parse(require('fs').readFileSync('wrangler.jsonc', 'utf8'))"
           grep -Fxq '/android/' .assetsignore
           grep -Fxq '/rust/' .assetsignore
@@ -69,7 +68,6 @@ jobs:
           grep -Fxq '/node_modules/' .assetsignore
           grep -Fxq '/package.json' .assetsignore
           grep -Fxq '/*.sql' .assetsignore
-          grep -Fq "muxVideo(url)?'hls'" js/app.js
           grep -Fq "source_type in ('direct','cloudinary','google_drive','hls')" database/migration-v2.sql
           grep -Fq 'id="profileMenu"' index.html
           grep -Fq 'id="genreChips"' index.html
@@ -106,13 +104,16 @@ jobs:
           grep -Fq 'fun setImmersiveMode(enabled: Boolean)' android/app/src/main/java/com/mianime/app/MainActivity.kt
           grep -Fq 'pub fn analyze_dash_manifest' rust/src/lib.rs
           ! grep -Fq 'subtitle_url' database/migration-v2.sql
-          ! grep -Eiq 'ensureSubtitleDirective|SUBTITLE_DIRECTIVE_NAME|generate_subtitles|captions_' cloudflare/mux-api-worker.js
           grep -Fq "addEventListener('pause',flushActiveProgress)" js/app.js
           grep -Fq 'playEpisode(ep,Number(h.progress_seconds)||0)' js/app.js
           grep -Fq "player.retry-resume" js/app.js
           grep -Fq 'const USER_HISTORY_KEY=' js/app.js
           grep -Fq 'saveCachedUserHistory()' js/app.js
           grep -Fq "p.one('loadedmetadata'" js/app.js
+          node --input-type=module --check < js/native-player.js
+          grep -Fq 'createNativePlayer' js/app.js
+          grep -Fq 'mi-anime-shell-v63-native-player' sw.js
+          ! grep -Eiq 'mux-uploader|vjs.zencdn.net|videojs' index.html
           grep -Fq '.vjs-subs-caps-button' css/player.css
           grep -Fq '.subtitle-link-button' css/player.css
 
