@@ -439,21 +439,34 @@ function renderHomeShelves(all){
  const add=(title,list)=>{const unique=[...new Map(list.map(t=>[String(t.id),t])).values()];if(unique.length)rows.push({title,items:unique.slice(0,14)});};
  const recent=[...all].sort((a,b)=>String(b.created_at||'').localeCompare(String(a.created_at||'')));
  const rated=[...all].sort((a,b)=>(b.rating||0)-(a.rating||0));
- add('Mejor valorados',rated);
+ add('Tendencias',rated);
  add('Añadidos recientemente',recent);
- if(state.history.length){const ids=[...new Set(state.history.map(h=>String(h.series_id)))];add('Continúa explorando',ids.map(id=>titleById(id)).filter(Boolean));}
+ if(state.history.length){const ids=[...new Set(state.history.map(h=>String(h.series_id)))];add('Continúa viendo',ids.map(id=>titleById(id)).filter(Boolean));}
+ const latestEpisodes=[...state.episodes].sort((a,b)=>Date.parse(b.created_at||b.updated_at||0)-Date.parse(a.created_at||a.updated_at||0)||((Number(b.season_number)||0)-(Number(a.season_number)||0))||((Number(b.episode_number)||0)-(Number(a.episode_number)||0))).slice(0,14);
+ if(latestEpisodes.length)rows.push({title:'Últimos episodios',episodes:latestEpisodes});
  add('Series de anime',all.filter(t=>t.type!=='movie'));
  add('Películas destacadas',all.filter(t=>t.type==='movie').sort((a,b)=>(b.rating||0)-(a.rating||0)));
- add('Series destacadas',all.filter(t=>t.type!=='movie').sort((a,b)=>(b.rating||0)-(a.rating||0)));
- const episodeCounts=new Map();state.episodes.forEach(ep=>episodeCounts.set(String(ep.series_id),(episodeCounts.get(String(ep.series_id))||0)+1));
- add('Para maratonear',all.filter(t=>t.type!=='movie'&&(episodeCounts.get(String(t.id))||0)>0).sort((a,b)=>(episodeCounts.get(String(b.id))||0)-(episodeCounts.get(String(a.id))||0)));
+ add('Para maratonear',all.filter(t=>t.type!=='movie'&&state.episodes.some(ep=>String(ep.series_id)===String(t.id))));
  state.genres.slice(0,8).forEach(g=>add(g,all.filter(t=>String(t.genres||'').split(',').map(x=>x.trim()).includes(g))));
  host.replaceChildren(...rows.map(row=>{
   const section=document.createElement('section');section.className='shelf home-shelf';
   const head=document.createElement('div');head.className='shelf-head';head.innerHTML='<h2>'+esc(row.title)+'</h2><span class="shelf-more">Explorar ›</span>';
   const rail=document.createElement('div');rail.className='poster-row netflix-row';
-  rail.replaceChildren(...row.items.map(card));section.append(head,rail);return section;
- }));
+  if(row.episodes){
+   rail.classList.add('episode-shelf-row');
+   rail.replaceChildren(...row.episodes.map(ep=>{
+    const title=titleById(ep.series_id);if(!title)return null;
+    const item=document.createElement('button');item.type='button';item.className='latest-episode-card';
+    const image=episodeThumbSources(ep)[0]||poster(title);
+    item.innerHTML='<span class="latest-episode-art"><img loading="lazy" alt="" src="'+esc(image)+'"><i>▶</i></span><span class="latest-episode-copy"><b>'+esc(title.name)+'</b><small>E'+String(ep.episode_number||'—').padStart(2,'0')+' · '+esc(ep.title||'Nuevo episodio')+'</small></span>';
+    const img=item.querySelector('img');img.onerror=()=>{img.onerror=null;img.src=poster(title);};
+    item.onclick=()=>playEpisode(ep);
+    return item;
+   }).filter(Boolean));
+  }else rail.replaceChildren(...row.items.map(card));
+  if(rail.children.length)section.append(head,rail);
+  return section;
+ }).filter(section=>section.children.length));
 }
 function renderGenreChips(){
  const host=$('genreChips');if(!host)return;
