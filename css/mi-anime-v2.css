@@ -386,7 +386,7 @@ html body #loginView:not(.hidden) ~ #appView {
 html body #appView:not(.hidden) {
   display: block !important;
 }
-html body #appView:not(.hidden) ~ #loginView {
+html body:has(#appView:not(.hidden)) #loginView {
   display: none !important;
 }
 /* The catalog remaster owns the full app canvas; no legacy horizontal shell may leak in. */
