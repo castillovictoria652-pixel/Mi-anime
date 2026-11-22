@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'mi-anime-shell-v60-final-redesign';
+const CACHE_VERSION = 'mi-anime-shell-v61-sidebar-hub';
 const SHELL = [
   '/', '/index.html', '/css/style.css', '/css/netflix.css',
   '/css/responsive.css', '/css/player.css', '/css/experience.css', '/css/redesign.css', '/css/complete-rebuild.css', '/css/player-redesign.css', '/css/auth-fix.css', '/css/mi-anime-v2.css', '/js/rebuild-ui.js', '/js/app.js', '/js/ui-v2.js', '/js/player-v2.js', '/js/catalog-discovery.js',
