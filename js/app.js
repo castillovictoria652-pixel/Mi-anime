@@ -3,6 +3,7 @@ import { initRustEngine } from './rust-engine.js';
 import { createDiagnostics } from './diagnostics.js';
 import { initCatalogDiscovery } from './catalog-discovery.js';
 import { readNativePlatform, buildIntegrationStatus } from './platform-contracts.js';
+import { createNativePlayer } from './native-player.js';
 
 // Rust se reserva para análisis costosos de manifiestos; las operaciones ligeras permanecen en JavaScript.
 const rustEngineReady = initRustEngine();
@@ -23,10 +24,9 @@ if(document.readyState==='complete')registerMiAnimeServiceWorker();else window.a
 function syncNativePlayback(active){try{androidNative?.setKeepScreenOn?.(!!active);}catch(error){console.info('Puente Android no disponible:',error);}}
 function syncNativeOrientation(mode){try{if(window.MiAnimePlatform.native)androidNative?.setOrientation?.(mode);}catch(error){console.info('Orientación nativa no disponible:',error);}}
 function syncNativeImmersive(enabled){try{if(window.MiAnimePlatform.native)androidNative?.setImmersiveMode?.(!!enabled);}catch(error){console.info('Modo inmersivo nativo no disponible:',error);}}
-// Video.js traslada el id "player" a su <div> contenedor y deja el <video> real con id "player_html5_api".
-// mediaEl() devuelve siempre el <video> real, tanto antes como después de iniciar Video.js.
+// El motor usa directamente el elemento <video> HTML5; no envuelve ni sustituye el nodo.
 let subtitleTimingAdjustmentMs=0;
-function mediaEl(){const el=$('player');if(!el)return null;if(el.tagName==='VIDEO')return el;return $('player_html5_api')||el.querySelector('video');}
+function mediaEl(){return $('player')||null;}
 function mediaDuration(){const value=Number(mediaEl()?.duration);return Number.isFinite(value)&&value>0?value:0;}
 function onMediaPlaying(){syncNativePlayback(true);}
 function onMediaStopped(){syncNativePlayback(false);}
@@ -71,7 +71,8 @@ function saveGuestProgress(ep,seconds,duration){
 function restoreOfflineCatalog(){try{const saved=JSON.parse(localStorage.getItem(OFFLINE_KEY)||'null');if(!saved?.titles)return false;state.titles=saved.titles.map(normTitle);rebuildSearchIndex();state.seasons=saved.seasons||[];state.episodes=saved.episodes||[];state.watchlist=new Set();if(state.guest)loadGuestHistory();else loadCachedUserHistory();state.profile=null;state.genres=[...new Set(state.titles.flatMap(x=>String(x.genres||'').split(',').map(s=>s.trim()).filter(Boolean)))].sort();render();return true;}catch(e){console.warn('No se pudo recuperar el catálogo local',e);return false;}}
 function saveOfflineCatalog(titles,seasons,episodes){try{localStorage.setItem(OFFLINE_KEY,JSON.stringify({savedAt:Date.now(),titles,seasons,episodes}));}catch(e){console.warn('No hay espacio para guardar el catálogo local',e);}}
 
-const state={user:null,admin:false,guest:false,titles:[],seasons:[],episodes:[],genres:[],watchlist:new Set(),history:[],watched:new Set(),selected:null,selectedSeason:null,activeEpisode:null,episodeQueue:[],hls:null,plyr:null,videojs:null,view:'home',cloud:{name:'',preset:''},profile:null,searchIndex:new Map(),playerRetryCount:0,playerRetryTimer:null,currentSourceUrl:'',currentSourceType:'video/mp4',resumeAt:0};
+const state={user:null,admin:false,guest:false,titles:[],seasons:[],episodes:[],genres:[],watchlist:new Set(),history:[],watched:new Set(),selected:null,selectedSeason:null,activeEpisode:null,episodeQueue:[],playerEngine:null,view:'home',profile:null,searchIndex:new Map(),playerRetryCount:0,playerRetryTimer:null,currentSourceUrl:'',currentSourceType:'video/mp4',resumeAt:0};
+try{localStorage.removeItem('miAnimeMuxApiUrl');localStorage.removeItem('miAnimeCloudinary');}catch{}
 const normalizeSearchText=value=>String(value??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
 function classifyMediaUrlJS(value){
  const raw=String(value??'').trim();if(!raw)return 'empty';
@@ -100,7 +101,7 @@ window.MiAnimeIntegrationStatus=()=>buildIntegrationStatus({
  rust:window.MiAnimeRuntime||null,
  supabaseClientReady:!!supabase,
  serviceWorkerSupported:'serviceWorker'in navigator,
- videoJsReady:typeof window.videojs==='function',
+ nativePlayerReady:typeof createNativePlayer==='function',
  nativeVideoReady:!!$('player'),
  origin:location.origin
 });
@@ -114,7 +115,7 @@ window.MiAnimeDiagnostics=()=>diagnostics.snapshot({
  device:{cores:navigator.hardwareConcurrency||null,memoryGb:navigator.deviceMemory||null},
  network:{effectiveType:navigator.connection?.effectiveType||null,downlink:navigator.connection?.downlink||null},
  memory:performance.memory?{usedHeapMb:Math.round(performance.memory.usedJSHeapSize/1048576),totalHeapMb:Math.round(performance.memory.totalJSHeapSize/1048576),limitHeapMb:Math.round(performance.memory.jsHeapSizeLimit/1048576)}:null,
- player:{active:!!state.activeEpisode,paused:mediaEl()?.paused??true,readyState:mediaEl()?.readyState??0,videoJs:!!state.videojs}
+ player:{active:!!state.activeEpisode,paused:mediaEl()?.paused??true,readyState:mediaEl()?.readyState??0,native:!!state.playerEngine}
 });
 diagnostics.record('app.initialized',{platform:window.MiAnimePlatform?.platform||'web',contractVersion:'1.0.0'});
 window.addEventListener('mianime:rust-ready',event=>diagnostics.record('rust.ready',event.detail||{}));
@@ -195,49 +196,6 @@ async function inspectDashWithRust(url){
   return null;
  }
 }
-let activeMuxUploadId=null;
-async function setupMuxUploader(){
- const uploader=$('muxUploader');if(!uploader)return;
- uploader.endpoint=async()=>{
-  const {data:{session}}=await supabase.auth.getSession();
-  if(!session?.access_token)throw new Error('Inicia sesión para subir vídeos.');
-  const base=(localStorage.getItem('miAnimeMuxApiUrl')||'').trim().replace(/\/$/,'');
-  if(!base)throw new Error('Primero conecta el Worker de Mux en Administración > Vídeos / Mux + Cloudinary.');
-  const response=await fetch(base+'/create-upload',{method:'POST',headers:{Authorization:'Bearer '+session.access_token}});
-  const payload=await response.json().catch(()=>({}));
-  if(!response.ok)throw new Error(payload.error||'No se pudo iniciar la carga en Mux.');
-  activeMuxUploadId=payload.upload_id;
-  msg('episodeUploadStatus','Conectado con Mux. Iniciando subida…');
-  return payload.upload_url;
- };
- uploader.addEventListener('uploadstart',()=>msg('episodeUploadStatus','Subiendo vídeo a Mux…'));
- uploader.addEventListener('progress',e=>{const pct=Number(e.detail);if(Number.isFinite(pct))msg('episodeUploadStatus','Subiendo vídeo a Mux: '+Math.round(pct)+'%');});
- uploader.addEventListener('uploaderror',e=>msg('episodeUploadStatus','Error al subir a Mux: '+(e.detail?.message||'Intenta nuevamente.')));
- uploader.addEventListener('success',()=>completeMuxUpload().catch(err=>{msg('episodeUploadStatus',err.message);alert(err.message);}));
-}
-async function completeMuxUpload(){
- if(!activeMuxUploadId)throw new Error('No se encontró el identificador de la carga. Vuelve a seleccionar el vídeo.');
- const {data:{session}}=await supabase.auth.getSession();if(!session?.access_token)throw new Error('La sesión expiró. Inicia sesión nuevamente.');
- const deadline=Date.now()+12*60*1000;
- while(Date.now()<deadline){
-  const base=(localStorage.getItem('miAnimeMuxApiUrl')||'').trim().replace(/\/$/,'');
-  if(!base)throw new Error('Primero conecta el Worker de Mux en Administración > Vídeos / Mux + Cloudinary.');
-  const response=await fetch(base+'/upload-status?upload_id='+encodeURIComponent(activeMuxUploadId),{headers:{Authorization:'Bearer '+session.access_token}});
-  const payload=await response.json().catch(()=>({}));
-  if(!response.ok)throw new Error(payload.error||'No se pudo consultar el procesamiento de Mux.');
-  if(payload.status==='ready'){
-   $('episodeUrl').value=payload.playback_url;
-   if(payload.duration)$('episodeDuration').value=Math.round(payload.duration);
-   msg('episodeUploadStatus','¡Vídeo listo en Mux! El enlace se añadió al episodio. Ahora pulsa “Guardar episodio”.');
-   activeMuxUploadId=null;return;
-  }
-  if(payload.status==='error')throw new Error(payload.error||'Mux no pudo procesar el vídeo.');
-  msg('episodeUploadStatus',payload.status==='processing'?'Subida completa. Mux está preparando el vídeo…':'Subida completa. Esperando a que Mux registre el archivo…');
-  await new Promise(resolve=>setTimeout(resolve,5000));
- }
- throw new Error('Mux sigue procesando el vídeo. Espera un poco y vuelve a intentarlo; no cierres el formulario todavía.');
-}
-setupMuxUploader();
 // Rust/WASM aporta normalización y clasificación compartidas; JavaScript conserva el fallback.
 // Reproductor HTML5 nativo: se elimina Plyr para evitar que reaparezca la interfaz anterior.
 function openModal(id){modal(id,true)}
@@ -383,7 +341,7 @@ document.querySelectorAll('[data-close="playerModal"]').forEach(button=>{
   window.location.replace('/');
  });
 });
-function closeAllPlayer(){clearExternalSubtitle();updateSubtitleLinkButton(false);document.body.classList.remove('player-route');modal('playerModal',false);flushActiveProgress();subtitleTimingAdjustmentMs=0;if($('subtitleSyncValue'))$('subtitleSyncValue').textContent='−0.5 s';if(state.playerRetryTimer){clearTimeout(state.playerRetryTimer);state.playerRetryTimer=null;}state.currentSourceUrl='';state.playerRetryCount=0;$('playerRetryButton')?.classList.add('hidden');syncNativePlayback(false);syncNativeOrientation('auto');try{if(screen.orientation?.unlock)screen.orientation.unlock();}catch(e){}if(document.fullscreenElement&&$('playerShell')?.contains(document.fullscreenElement))document.exitFullscreen?.().catch(()=>{});if(state.videojs){try{state.videojs.pause();state.videojs.reset();}catch(e){console.warn('No se pudo reiniciar Video.js',e);}}$('playerModal')?.classList.remove('fake-player-fullscreen');document.body.classList.remove('fake-player-open');if(state.hls){state.hls.destroy();state.hls=null;}const video=mediaEl();if(video){video.pause();video.querySelectorAll('track').forEach(track=>track.remove());video.removeAttribute('src');video.load();}const oldFrame=$('drivePlayer');if(oldFrame){const freshFrame=oldFrame.cloneNode(false);freshFrame.removeAttribute('src');freshFrame.classList.add('hidden');oldFrame.replaceWith(freshFrame);}state.videojs?.el()?.classList.add('hidden');}
+function closeAllPlayer(){clearExternalSubtitle();updateSubtitleLinkButton(false);document.body.classList.remove('player-route');modal('playerModal',false);flushActiveProgress();subtitleTimingAdjustmentMs=0;if($('subtitleSyncValue'))$('subtitleSyncValue').textContent='−0.5 s';if(state.playerRetryTimer){clearTimeout(state.playerRetryTimer);state.playerRetryTimer=null;}state.currentSourceUrl='';state.playerRetryCount=0;$('playerRetryButton')?.classList.add('hidden');syncNativePlayback(false);syncNativeOrientation('auto');try{if(screen.orientation?.unlock)screen.orientation.unlock();}catch(e){}if(document.fullscreenElement&&$('playerShell')?.contains(document.fullscreenElement))document.exitFullscreen?.().catch(()=>{});if(state.playerEngine){try{state.playerEngine.pause();state.playerEngine.reset();}catch(e){console.warn('No se pudo reiniciar el reproductor nativo',e);}}$('playerModal')?.classList.remove('fake-player-fullscreen');document.body.classList.remove('fake-player-open');const video=mediaEl();if(video){video.pause();video.querySelectorAll('track').forEach(track=>track.remove());video.removeAttribute('src');video.load();}const oldFrame=$('drivePlayer');if(oldFrame){const freshFrame=oldFrame.cloneNode(false);freshFrame.removeAttribute('src');freshFrame.classList.add('hidden');oldFrame.replaceWith(freshFrame);}state.playerEngine?.el()?.classList.add('hidden');}
 document.querySelectorAll('[data-close]:not([data-close="playerModal"])').forEach(b=>b.addEventListener('click',()=>{
  const target=b.dataset.close;modal(target,false);if(target==='detailModal')setPageRouteClass(state.view);else if(target==='profileModal'||target==='adminModal')setPageRouteClass(history.state?.returnView||'home');
  if(['detailModal','profileModal','adminModal'].includes(target)){
@@ -557,44 +515,8 @@ $('seasonSelect').onchange=()=>{state.selectedSeason=$('seasonSelect').value;$('
 $('addSeason').onclick=()=>{if(!adminOnly())return;const nums=state.seasons.filter(s=>String(s.series_id)===String(state.selected.id)).map(s=>s.season_number);$('seasonForm').reset();$('seasonId').value='';$('seasonNumber').value=Math.max(0,...nums)+1;$('seasonName').value='Temporada '+$('seasonNumber').value;modal('seasonFormModal');};
 $('seasonForm').onsubmit=async e=>{e.preventDefault();if(!adminOnly())return;const row={series_id:String(state.selected.id),season_number:Number($('seasonNumber').value),name:$('seasonName').value.trim(),description:$('seasonDescription').value.trim()};const sid=$('seasonId').value;const result=sid?await supabase.from('anime_seasons').update(row).eq('id',sid):await supabase.from('anime_seasons').insert(row);if(result.error){alert(result.error.message);return;}modal('seasonFormModal',false);await loadData();await openDetails(state.selected.id);};
 $('addEpisode').onclick=()=>{if(!adminOnly())return;const seasons=state.seasons.filter(s=>String(s.series_id)===String(state.selected.id));if(!seasons.length){alert('Crea primero una temporada.');return;}$('episodeSeasonSelect').innerHTML=seasons.map(s=>'<option value="'+s.id+'">'+esc(s.name||'Temporada '+s.season_number)+'</option>').join('');$('episodeForm').reset();$('episodeId').value='';$('episodeNumber').value=episodesForSeason(seasons[0].id).length+1;modal('episodeFormModal');};
-async function uploadCloudinary(file,folder,statusId){
- const cloud=state.cloud.name,preset=state.cloud.preset;
- if(!cloud||!preset)throw new Error('Configura Cloud name y Upload preset unsigned en Administración > Vídeos / Cloudinary.');
- if(!file)throw new Error('Selecciona un vídeo.');
- const fd=new FormData();
- fd.append('file',file);
- fd.append('upload_preset',preset);
- fd.append('folder',folder);
- const endpoint='https://api.cloudinary.com/v1_1/'+encodeURIComponent(cloud)+'/video/upload';
- msg(statusId,'Preparando vídeo ('+(file.size/1048576).toFixed(1)+' MB)…');
- return await new Promise((resolve,reject)=>{
-  const xhr=new XMLHttpRequest();
-  xhr.open('POST',endpoint,true);
-  xhr.upload.onprogress=e=>{
-   if(e.lengthComputable){
-    const pct=Math.round(e.loaded/e.total*100);
-    msg(statusId,'Subiendo vídeo: '+pct+'% ('+(e.loaded/1048576).toFixed(1)+' / '+(e.total/1048576).toFixed(1)+' MB)');
-   }else msg(statusId,'Subiendo vídeo a Cloudinary…');
-  };
-  xhr.onload=()=>{
-   let data={};
-   try{data=JSON.parse(xhr.responseText||'{}');}catch(_){}
-   if(xhr.status>=200&&xhr.status<300&&data.secure_url){
-    msg(statusId,'Vídeo subido. Guardando…');
-    resolve({url:data.secure_url,public_id:data.public_id,duration:data.duration||0});
-   }else{
-    const detail=data.error&&data.error.message?data.error.message:'Cloudinary respondió HTTP '+xhr.status+'.';
-    reject(new Error(detail));
-   }
-  };
-  xhr.onerror=()=>reject(new Error('Se interrumpió la conexión durante la subida. Comprueba tu internet e inténtalo otra vez; mantén esta pantalla abierta.'));
-  xhr.onabort=()=>reject(new Error('La subida fue cancelada antes de terminar.'));
-  xhr.ontimeout=()=>reject(new Error('La conexión tardó demasiado. Intenta de nuevo con una conexión estable.'));
-  xhr.send(fd);
- });
-}
-$('episodeForm').onsubmit=async e=>{e.preventDefault();if(!adminOnly())return;const btn=$('saveEpisode');btn.disabled=true;try{let url=$('episodeUrl').value.trim(),public_id=null,duration=Number($('episodeDuration').value)||0;const file=$('episodeFile').files[0];if(file){const up=await uploadCloudinary(file,'mi-anime/series/'+state.selected.id+'/temporadas/'+$('episodeSeasonSelect').selectedOptions[0].text,'episodeUploadStatus');url=up.url;public_id=up.public_id;duration=duration||up.duration;}if(!url)throw new Error('Pega un enlace de vídeo o selecciona un archivo.');const subtitleUrl=$('episodeSubtitleUrl').value.trim();if(subtitleUrl){let parsedSubtitle;try{parsedSubtitle=new URL(subtitleUrl);if(!['http:','https:'].includes(parsedSubtitle.protocol))throw new Error();}catch{throw new Error('El enlace del subtítulo no es válido. Usa un enlace público HTTP o HTTPS de pCloud.');}}const row={series_id:String(state.selected.id),season_id:$('episodeSeasonSelect').value,episode_number:Number($('episodeNumber').value),title:$('episodeName').value.trim(),description:$('episodeDescription').value.trim(),source_url:url,source_type:isDrive(url)?'google_drive':cloudVideo(url)?'cloudinary':muxVideo(url)?'hls':'direct',cloudinary_public_id:public_id,duration_seconds:duration,subtitle_url:subtitleUrl||null,subtitle_language:$('episodeSubtitleLanguage').value||'es'};const episodeId=$('episodeId').value;const result=episodeId?await supabase.from('anime_episodes').update(row).eq('id',episodeId):await supabase.from('anime_episodes').insert(row);if(result.error)throw result.error;modal('episodeFormModal',false);await loadData();await openDetails(state.selected.id);}catch(err){msg('episodeUploadStatus',err.message);alert(err.message);}finally{btn.disabled=false;}};
-function editEpisode(ep){$('episodeForm').reset();activeMuxUploadId=null;msg('episodeUploadStatus','');$('episodeId').value=ep.id;$('episodeSeasonSelect').innerHTML=state.seasons.filter(s=>String(s.series_id)===String(state.selected.id)).map(s=>'<option value="'+s.id+'">'+esc(s.name||'Temporada '+s.season_number)+'</option>').join('');$('episodeSeasonSelect').value=ep.season_id;$('episodeNumber').value=ep.episode_number;$('episodeName').value=ep.title;$('episodeDescription').value=ep.description||'';$('episodeUrl').value=ep.source_url||'';$('episodeSubtitleUrl').value=ep.subtitle_url||'';$('episodeSubtitleLanguage').value=ep.subtitle_language||'es';$('episodeDuration').value=ep.duration_seconds||'';modal('episodeFormModal');}
+$('episodeForm').onsubmit=async e=>{e.preventDefault();if(!adminOnly())return;const btn=$('saveEpisode');btn.disabled=true;try{const url=$('episodeUrl').value.trim(),duration=Number($('episodeDuration').value)||0;if(!url)throw new Error('Pega un enlace de vídeo o una fuente compatible.');const subtitleUrl=$('episodeSubtitleUrl').value.trim();if(subtitleUrl){let parsedSubtitle;try{parsedSubtitle=new URL(subtitleUrl);if(!['http:','https:'].includes(parsedSubtitle.protocol))throw new Error();}catch{throw new Error('El enlace del subtítulo no es válido. Usa un enlace público HTTP o HTTPS de pCloud.');}}const row={series_id:String(state.selected.id),season_id:$('episodeSeasonSelect').value,episode_number:Number($('episodeNumber').value),title:$('episodeName').value.trim(),description:$('episodeDescription').value.trim(),source_url:url,source_type:isDrive(url)?'google_drive':muxVideo(url)?'hls':'direct',duration_seconds:duration,subtitle_url:subtitleUrl||null,subtitle_language:$('episodeSubtitleLanguage').value||'es'};const episodeId=$('episodeId').value;const result=episodeId?await supabase.from('anime_episodes').update(row).eq('id',episodeId):await supabase.from('anime_episodes').insert(row);if(result.error)throw result.error;modal('episodeFormModal',false);await loadData();await openDetails(state.selected.id);}catch(err){msg('episodeUploadStatus',err.message);alert(err.message);}finally{btn.disabled=false;}};
+function editEpisode(ep){$('episodeForm').reset();msg('episodeUploadStatus','');$('episodeId').value=ep.id;$('episodeSeasonSelect').innerHTML=state.seasons.filter(s=>String(s.series_id)===String(state.selected.id)).map(s=>'<option value="'+s.id+'">'+esc(s.name||'Temporada '+s.season_number)+'</option>').join('');$('episodeSeasonSelect').value=ep.season_id;$('episodeNumber').value=ep.episode_number;$('episodeName').value=ep.title;$('episodeDescription').value=ep.description||'';$('episodeUrl').value=ep.source_url||'';$('episodeSubtitleUrl').value=ep.subtitle_url||'';$('episodeSubtitleLanguage').value=ep.subtitle_language||'es';$('episodeDuration').value=ep.duration_seconds||'';modal('episodeFormModal');}
 function editCurrentSeason(){const s=seasonById(state.selectedSeason);if(!s)return;$('seasonId').value=s.id;$('seasonName').value=s.name||'';$('seasonNumber').value=s.season_number;$('seasonDescription').value=s.description||'';modal('seasonFormModal');}
 async function deleteCurrentSeason(){if(!adminOnly()||!state.selectedSeason)return;if(!confirm('Eliminar esta temporada y todos sus episodios?'))return;const id=state.selectedSeason;const {error}=await supabase.from('anime_seasons').delete().eq('id',id);if(error){alert(error.message);return;}await loadData();await openDetails(state.selected.id);}
 async function deleteEpisode(ep){if(!confirm('¿Eliminar este episodio?'))return;const {error}=await supabase.from('anime_episodes').delete().eq('id',ep.id);if(error)alert(error.message);else{await loadData();await openDetails(state.selected.id);}}
@@ -624,14 +546,14 @@ function refreshPlayerGeometry(){
  const update=()=>requestAnimationFrame(()=>{
   const shell=$('playerShell'),stage=$('playerStage'),video=$('player');
   if(stage&&video){
-   const w=Number(video.videoWidth||state.videojs?.videoWidth?.()||0);
-   const h=Number(video.videoHeight||state.videojs?.videoHeight?.()||0);
+   const w=Number(video.videoWidth||state.playerEngine?.videoWidth?.()||0);
+   const h=Number(video.videoHeight||state.playerEngine?.videoHeight?.()||0);
    const known=w>0&&h>0;
    stage.classList.toggle('video-is-portrait',known&&h>w);
    stage.classList.toggle('video-is-landscape',known&&w>=h);
    stage.classList.toggle('video-aspect-unknown',!known);
   }
-  if(state.videojs){try{state.videojs.trigger('resize');}catch(e){}}
+  if(state.playerEngine){try{state.playerEngine.trigger('resize');}catch(e){}}
  });
  update();setTimeout(update,120);setTimeout(update,350);
 }
@@ -672,57 +594,54 @@ async function startPlayer(ep,queue,resumeAt=0){
  state.activeEpisode=ep;const seasonNo=ep.season_number??ep.season??'';const episodeNo=ep.episode_number??ep.number??'';const episodeLabel=(seasonNo!==''&&episodeNo!=='')?`S${String(seasonNo).padStart(2,'0')} E${String(episodeNo).padStart(2,'0')} · `:'';$('playerTitle').textContent=episodeLabel+(ep.title||ep.name||'Reproduciendo');
  const originalUrl=ep.source_url||ep.url;let source=resolveSource(originalUrl),url=source.url;
  diagnostics.record('player.start',{source:source.kind,mode:source.mode});
- const directControls=source.mode==='video';$('skipBack').classList.toggle('hidden',!directControls);$('skipForward').classList.toggle('hidden',!directControls);$('playbackRate').closest('label').classList.toggle('hidden',!directControls);$('qualitySelect').closest('label').classList.toggle('hidden',source.mode!=='video');
  $('playerNotice').textContent='';
  if(source.mode==='pcloud'){try{const share=parsePcloudShare(originalUrl);if(!share.code)throw new Error('Formato no reconocido. Usa un enlace público pCloud con ?code=… o #code=….');const streamUrl=new URL('/api/pcloud-stream',location.origin);streamUrl.searchParams.set('code',share.code);if(share.fileid)streamUrl.searchParams.set('fileid',share.fileid);url=streamUrl.toString();source={url,mode:'video',kind:'pcloud-native'};}catch(error){$('playerNotice').textContent='No se pudo preparar el vídeo de pCloud: '+error.message;openPlayerModal();return;}}
- if(source.mode==='iframe'){if(state.videojs)state.videojs.el().classList.add('hidden');else $('player').classList.add('hidden');$('drivePlayer').classList.remove('hidden');$('drivePlayer').src=url;updateSubtitleLinkButton();$('playerNotice').textContent=/youtube\.com\/embed\//i.test(url)?'Reproductor oficial de YouTube.':'Contenido abierto mediante el reproductor externo del proveedor.';}
- else{
-  $('drivePlayer').classList.add('hidden');if(!window.videojs){$('playerNotice').textContent='No se pudo cargar Video.js. Comprueba tu conexión y vuelve a intentarlo.';modal('playerModal');return;}
-  if(!state.videojs){state.videojs=window.videojs($('player'),{controls:true,autoplay:false,preload:'auto',responsive:true,fluid:false,fill:true,aspectRatio:'16:9',playbackRates:[0.5,0.75,1,1.25,1.5,1.75,2],controlBar:{children:['playToggle','progressControl','currentTimeDisplay','timeDivider','durationDisplay','volumePanel','playbackRateMenuButton','pictureInPictureToggle','fullscreenToggle','subsCapsButton']},html5:{vhs:{overrideNative:false},nativeAudioTracks:false,nativeVideoTracks:false,nativeTextTracks:true},userActions:{hotkeys:true}});state.videojs.on('error',()=>{
-   const err=state.videojs.error();
-   diagnostics.record('player.error',{code:err?.code||null,message:err?.message||'Error de reproducción'},'error');
-   const isPcloudSource=/\/api\/pcloud-stream\?/.test(state.currentSourceUrl);
-   if((err?.code===2||(isPcloudSource&&err?.code===3))&&state.playerRetryCount<(isPcloudSource?3:1)&&state.currentSourceUrl){
-    state.playerRetryCount++;
-    diagnostics.record('player.retry',{attempt:state.playerRetryCount,reason:'network'},'warning');
-    msg('playerNotice',isPcloudSource?'Se interrumpió la conexión con pCloud. Recuperando la reproducción ('+state.playerRetryCount+'/3)…':'Se interrumpió la conexión. Reintentando la reproducción una vez…');
-    if(state.playerRetryTimer)clearTimeout(state.playerRetryTimer);
-    state.playerRetryTimer=setTimeout(()=>{
-     state.playerRetryTimer=null;
-     const player=state.videojs;
-     if(!player||!state.activeEpisode)return;
-     const resumeAt=Math.max(0,Number(player.currentTime())||0);
-     if(resumeAt>0)player.one('loadedmetadata',()=>{
-      const duration=Number(player.duration())||resumeAt;
-      const target=Math.min(resumeAt,Math.max(0,duration-3));
-      if(target>0)player.currentTime(target);
-      diagnostics.record('player.retry-resume',{seconds:Math.floor(target)});
-     });
-     player.src({src:state.currentSourceUrl,type:state.currentSourceType});
-     player.play().catch(()=>msg('playerNotice','No se pudo reanudar automáticamente. Pulsa reproducir para intentarlo.'));
-    },isPcloudSource?Math.min(5000,700*Math.pow(2,state.playerRetryCount-1)):900);
-    return;
-   }
-   if(err){$('playerNotice').textContent='No se pudo reproducir este vídeo: '+(err.message||'fuente no compatible o acceso denegado')+'.';$('playerRetryButton')?.classList.remove('hidden');}
-  });state.videojs.on('loadedmetadata',updateQualityOptions);state.videojs.on('playing',()=>{$('playerRetryButton')?.classList.add('hidden');if(/\/api\/pcloud-stream\?/.test(state.currentSourceUrl)){state.playerRetryCount=0;msg('playerNotice','');}});['waiting','stalled','playing','loadedmetadata','ended'].forEach(name=>state.videojs.on(name,()=>diagnostics.record('player.'+name,{source:state.activeEpisode?.id?'episode':'movie'})));if(typeof state.videojs.hlsQualitySelector==='function')state.videojs.hlsQualitySelector({displayCurrentQuality:true});}
-  const p=state.videojs;p.off('useractive',updateSubtitleLinkButton);p.off('userinactive',updateSubtitleLinkButton);p.on('useractive',updateSubtitleLinkButton);p.on('userinactive',updateSubtitleLinkButton);p.el().classList.remove('hidden');p.reset();bindMediaEvents(mediaEl());keepOnlyExternalSubtitle();updateSubtitleLinkButton();if(source.mode==='video'&&/(?:\.m3u8)(?:$|[?#])/i.test(url))void inspectHlsWithRust(url);if(source.mode==='video'&&url.toLowerCase().split(/[?#]/,1)[0].endsWith('.mpd'))void inspectDashWithRust(url);const type=/\.m3u8($|\?)/i.test(url)||/[?&]format=hls(?:&|$)/i.test(url)?'application/x-mpegURL':/\.webm($|\?)/i.test(url)?'video/webm':/\.mpd($|\?)/i.test(url)?'application/dash+xml':'video/mp4';state.currentSourceUrl=url;state.currentSourceType=type;if(state.resumeAt>0){const resumeAt=state.resumeAt;p.one('loadedmetadata',()=>{const duration=Number(p.duration())||resumeAt;const target=Math.min(resumeAt,Math.max(0,duration-3));if(target>0)p.currentTime(target);state.resumeAt=0;diagnostics.record('player.resume',{seconds:Math.floor(target)});});}p.src({src:url,type});p.playbackRate(Number($('playbackRate').value)||1);if(ep?.subtitle_url)void loadEpisodeSubtitle(ep).catch(error=>diagnostics.record('player.subtitle-load-unhandled',{message:error?.message||'error'},'warning'));else clearExternalSubtitle();
-  
-  $('playerNotice').textContent='Video.js + HTML5 activo.';
+ const directControls=source.mode==='video';$('skipBack').classList.toggle('hidden',!directControls);$('skipForward').classList.toggle('hidden',!directControls);$('playbackRate').closest('label').classList.toggle('hidden',!directControls);$('qualitySelect').closest('label').classList.toggle('hidden',!directControls);
+ if(source.mode==='iframe'){
+  state.playerEngine?.reset();$('player').classList.add('hidden');$('drivePlayer').classList.remove('hidden');$('drivePlayer').src=url;updateSubtitleLinkButton();$('playerNotice').textContent=/youtube\.com\/embed\//i.test(url)?'Reproductor oficial de YouTube.':'Contenido abierto mediante el reproductor externo del proveedor.';
+ }else{
+  $('drivePlayer').classList.add('hidden');$('player').classList.remove('hidden');
+  if(!state.playerEngine){
+   state.playerEngine=createNativePlayer($('player'));
+   state.playerEngine.on('error',()=>{
+    const err=state.playerEngine.error();diagnostics.record('player.error',{code:err?.code||null,message:err?.message||'Error de reproducción'},'error');
+    const isPcloudSource=/\/api\/pcloud-stream\?/.test(state.currentSourceUrl);
+    if((err?.code===2||(isPcloudSource&&err?.code===3))&&state.playerRetryCount<(isPcloudSource?3:1)&&state.currentSourceUrl){
+     state.playerRetryCount++;diagnostics.record('player.retry',{attempt:state.playerRetryCount,reason:'network'},'warning');
+     msg('playerNotice',isPcloudSource?'Se interrumpió la conexión con pCloud. Recuperando la reproducción ('+state.playerRetryCount+'/3)…':'Se interrumpió la conexión. Reintentando la reproducción una vez…');
+     if(state.playerRetryTimer)clearTimeout(state.playerRetryTimer);
+     state.playerRetryTimer=setTimeout(()=>{state.playerRetryTimer=null;const player=state.playerEngine;if(!player||!state.activeEpisode)return;const resumeAt=Math.max(0,Number(player.currentTime())||0);if(resumeAt>0)player.one('loadedmetadata',()=>{const duration=Number(player.duration())||resumeAt;const target=Math.min(resumeAt,Math.max(0,duration-3));if(target>0)player.currentTime(target);diagnostics.record('player.retry-resume',{seconds:Math.floor(target)});});player.src({src:state.currentSourceUrl,type:state.currentSourceType});player.play().catch(()=>msg('playerNotice','No se pudo reanudar automáticamente. Pulsa reproducir para intentarlo.'));},isPcloudSource?Math.min(5000,700*Math.pow(2,state.playerRetryCount-1)):900);return;
+    }
+    if(err){$('playerNotice').textContent='No se pudo reproducir este vídeo: '+(err.message||'fuente no compatible o acceso denegado')+'.';$('playerRetryButton')?.classList.remove('hidden');}
+   });
+   state.playerEngine.on('loadedmetadata',updateQualityOptions);
+   state.playerEngine.on('playing',()=>{$('playerRetryButton')?.classList.add('hidden');if(/\/api\/pcloud-stream\?/.test(state.currentSourceUrl)){state.playerRetryCount=0;msg('playerNotice','');}});
+   ['waiting','stalled','playing','loadedmetadata','ended'].forEach(name=>state.playerEngine.on(name,()=>diagnostics.record('player.'+name,{source:state.activeEpisode?.id?'episode':'movie'})));
+  }
+  const p=state.playerEngine;p.el().classList.remove('hidden');p.reset();bindMediaEvents(mediaEl());keepOnlyExternalSubtitle();updateSubtitleLinkButton();
+  if(source.mode==='video'&&/(?:\.m3u8)(?:$|[?#])/i.test(url))void inspectHlsWithRust(url);
+  if(source.mode==='video'&&url.toLowerCase().split(/[?#]/,1)[0].endsWith('.mpd'))void inspectDashWithRust(url);
+  const type=/\.m3u8($|\?)/i.test(url)||/[?&]format=hls(?:&|$)/i.test(url)?'application/x-mpegURL':/\.webm($|\?)/i.test(url)?'video/webm':/\.mpd($|\?)/i.test(url)?'application/dash+xml':'video/mp4';
+  state.currentSourceUrl=url;state.currentSourceType=type;
+  if(state.resumeAt>0){const resumeAt=state.resumeAt;p.one('loadedmetadata',()=>{const duration=Number(p.duration())||resumeAt;const target=Math.min(resumeAt,Math.max(0,duration-3));if(target>0)p.currentTime(target);state.resumeAt=0;diagnostics.record('player.resume',{seconds:Math.floor(target)});});}
+  p.src({src:url,type});p.playbackRate(Number($('playbackRate').value)||1);
+  if(ep?.subtitle_url)void loadEpisodeSubtitle(ep).catch(error=>diagnostics.record('player.subtitle-load-unhandled',{message:error?.message||'error'},'warning'));else clearExternalSubtitle();
+  $('playerNotice').textContent='Reproductor nativo Mi Anime activo.';
+  p.play().catch(()=>msg('playerNotice','Pulsa reproducir si el navegador bloqueó el inicio automático.'));
  }
- if(source.mode==='video')state.videojs.play().catch(()=>msg('playerNotice','Pulsa reproducir si el navegador bloqueó el inicio automático.'));
- updateQualityOptions();syncEpisodeButtons();
+
 }
-function updateQualityOptions(){const s=$('qualitySelect');if(!s)return;s.innerHTML='<option value="auto">Automática</option>';const levels=state.videojs?.qualityLevels?.();if(levels?.length){for(let i=0;i<levels.length;i++){const l=levels[i],o=document.createElement('option');o.value=String(i);o.textContent=(l.height||'')+'p';s.append(o);}}s.onchange=()=>{if(state.hls)state.hls.currentLevel=s.value==='auto'?-1:Number(s.value);else if(levels?.length){for(let i=0;i<levels.length;i++)levels[i].enabled=s.value==='auto'||Number(s.value)===i;}};}
-$('playbackRate').onchange=()=>{const rate=Number($('playbackRate').value);if(state.videojs)state.videojs.playbackRate(rate);};
-function retryCurrentSource(){const player=state.videojs,url=state.currentSourceUrl;if(!player||!url)return;const resume=Math.max(0,Number(player.currentTime())||0);state.playerRetryCount=0;$('playerRetryButton')?.classList.add('hidden');msg('playerNotice','Reconectando con la fuente…');player.reset();player.src({src:url,type:state.currentSourceType});player.one('loadedmetadata',()=>{const duration=Number(player.duration())||resume;const target=resume>0?Math.min(resume,Math.max(0,duration-2)):0;if(target>0)player.currentTime(target);});player.play().catch(()=>msg('playerNotice','La fuente está lista. Pulsa reproducir para continuar.'));}
-function seekPlayer(delta){const video=mediaEl();if(!video||$('drivePlayer').classList.contains('hidden')===false)return;const useVideoJs=!!state.videojs;const current=useVideoJs?state.videojs.currentTime():video.currentTime;const duration=useVideoJs?state.videojs.duration():video.duration;if(!Number.isFinite(current))return;const next=Math.max(0,Math.min(Number.isFinite(duration)?duration:Infinity,current+delta));if(useVideoJs)state.videojs.currentTime(next);else video.currentTime=next;diagnostics.record('player.seek',{deltaSeconds:delta,targetSeconds:Math.round(next),engine:'videojs'});}
+function updateQualityOptions(){const s=$('qualitySelect');if(!s)return;s.innerHTML='<option value="auto">Automática</option>';const levels=state.playerEngine?.qualityLevels?.();if(levels?.length){for(let i=0;i<levels.length;i++){const l=levels[i],o=document.createElement('option');o.value=String(i);o.textContent=(l.height||'')+'p';s.append(o);}}s.onchange=()=>state.playerEngine?.setQuality?.(s.value);}
+$('playbackRate').onchange=()=>{const rate=Number($('playbackRate').value);if(state.playerEngine)state.playerEngine.playbackRate(rate);};
+function retryCurrentSource(){const player=state.playerEngine,url=state.currentSourceUrl;if(!player||!url)return;const resume=Math.max(0,Number(player.currentTime())||0);state.playerRetryCount=0;$('playerRetryButton')?.classList.add('hidden');msg('playerNotice','Reconectando con la fuente…');player.reset();player.src({src:url,type:state.currentSourceType});player.one('loadedmetadata',()=>{const duration=Number(player.duration())||resume;const target=resume>0?Math.min(resume,Math.max(0,duration-2)):0;if(target>0)player.currentTime(target);});player.play().catch(()=>msg('playerNotice','La fuente está lista. Pulsa reproducir para continuar.'));}
+function seekPlayer(delta){const video=mediaEl();if(!video||$('drivePlayer').classList.contains('hidden')===false)return;const useNative=!!state.playerEngine;const current=useNative?state.playerEngine.currentTime():video.currentTime;const duration=useNative?state.playerEngine.duration():video.duration;if(!Number.isFinite(current))return;const next=Math.max(0,Math.min(Number.isFinite(duration)?duration:Infinity,current+delta));if(useNative)state.playerEngine.currentTime(next);else video.currentTime=next;diagnostics.record('player.seek',{deltaSeconds:delta,targetSeconds:Math.round(next),engine:'native-html5'});}
 $('playerRetryButton').onclick=retryCurrentSource;
  $('skipBack').onclick=()=>seekPlayer(-10);$('skipForward').onclick=()=>seekPlayer(10);
 function clearExternalSubtitle(){
  const button=$('subtitleLinkButton');if(!button)return;
  const hadNativeTrack=!!button._subtitleTrackElement;
  if(hadNativeTrack){button._subtitleTrackElement.remove();button._subtitleTrackElement=null;}
- if(button._subtitleTextTrack&&state.videojs&&!hadNativeTrack){try{state.videojs.removeRemoteTextTrack(button._subtitleTextTrack);}catch(error){console.info('No se pudo retirar la pista externa:',error);}}
+ if(button._subtitleTextTrack&&state.playerEngine&&!hadNativeTrack){try{state.playerEngine.removeRemoteTextTrack(button._subtitleTextTrack);}catch(error){console.info('No se pudo retirar la pista externa:',error);}}
  if(button._subtitleBlobUrl)URL.revokeObjectURL(button._subtitleBlobUrl);
  button._subtitleTextTrack=null;button._subtitleBlobUrl='';button._subtitleOriginalText='';button._subtitleLanguage='es';button._subtitleUrl='';button.dataset.subtitleUrl='';button.dataset.subtitleEnabled='false';button.setAttribute('aria-pressed','false');button.textContent='CC';button.title='Activar subtítulos';
 }
@@ -789,7 +708,7 @@ function installExternalSubtitle(text,language='es',originalUrl='',provider='ext
   native.textTracks?.addEventListener?.('change',keepOnlyExternalSubtitle);
   native.addEventListener('loadedmetadata',keepOnlyExternalSubtitle);
  }else{
-  const p=state.videojs;if(!p)throw new Error('El reproductor no está listo para recibir subtítulos.');
+  const p=state.playerEngine;if(!p)throw new Error('El reproductor no está listo para recibir subtítulos.');
   const remote=p.addRemoteTextTrack({kind:'subtitles',src:blobUrl,srclang:language||'es',label:'Subtítulos',default:true},false);
   track=remote?.track||remote;
   if(remote?.addEventListener)remote.addEventListener('load',()=>{if(track)track.mode='showing';},{once:true});
@@ -803,7 +722,7 @@ function installExternalSubtitle(text,language='es',originalUrl='',provider='ext
  diagnostics.record('player.subtitle-link-added',{provider,offsetMs:totalOffset,format:'vtt'});
 }
 async function addSubtitleFromLink(linkValue,language='es'){
- if(!state.videojs||$('drivePlayer')?.classList.contains('hidden')===false){alert('Los subtítulos están disponibles para vídeos directos.');return;}
+ if(!state.playerEngine||$('drivePlayer')?.classList.contains('hidden')===false){alert('Los subtítulos están disponibles para vídeos directos.');return;}
  const link=linkValue||prompt('Pega el enlace público de pCloud del subtítulo (.srt, .vtt o .ass):');if(!link)return;
  let url;try{url=new URL(String(link).trim());if(!['http:','https:'].includes(url.protocol))throw new Error('Protocolo no permitido');}catch(error){alert('El enlace no es válido. Usa un enlace público de pCloud.');return;}
  const button=$('subtitleLinkButton');button.disabled=true;button.textContent='…';
@@ -833,13 +752,15 @@ function adjustSubtitleTiming(deltaMs){
 }
 async function loadEpisodeSubtitle(ep){if(ep?.subtitle_url)await addSubtitleFromLink(ep.subtitle_url,ep.subtitle_language||'es');}
 function toggleSubtitleTrack(){
- const button=$('subtitleLinkButton'),track=button?._subtitleTextTrack||button?._subtitleTrackElement?.track;
- if(track){const enabled=track.mode!=='showing';track.mode=enabled?'showing':'disabled';if(enabled)keepOnlyExternalSubtitle();button.dataset.subtitleEnabled=String(enabled);button.setAttribute('aria-pressed',String(enabled));button.textContent=enabled?'CC ✓':'CC';button.title=enabled?'Desactivar subtítulos':'Activar subtítulos';return;}
+ const button=$('subtitleLinkButton'),video=mediaEl(),external=button?._subtitleTextTrack||button?._subtitleTrackElement?.track;
+ const tracks=video?.textTracks;
+ const track=external||Array.from({length:tracks?.length||0},(_,i)=>tracks[i]).find(item=>item.kind==='subtitles'||item.kind==='captions');
+ if(track){const enabled=track.mode!=='showing';for(let i=0;i<(tracks?.length||0);i++)tracks[i].mode=tracks[i]===track&&enabled?'showing':'disabled';if(button){button.dataset.subtitleEnabled=String(enabled);button.setAttribute('aria-pressed',String(enabled));button.textContent=enabled?'CC ✓':'CC';button.title=enabled?'Desactivar subtítulos':'Activar subtítulos';}return;}
  void addSubtitleFromLink();
 }
 function updateSubtitleLinkButton(){
  const button=$('subtitleLinkButton');if(!button)return;
- const direct=!!state.videojs&&$('drivePlayer')?.classList.contains('hidden')!==false;
+ const direct=!!state.playerEngine&&$('drivePlayer')?.classList.contains('hidden')!==false;
  button.classList.toggle('visible',direct);button.setAttribute('aria-hidden',String(!direct));
 }
 function setFakeFullscreen(enabled){
@@ -849,7 +770,7 @@ function setFakeFullscreen(enabled){
  $('fullscreenButton').textContent=enabled?'⛶ Salir de pantalla completa':'⛶ Pantalla completa';
  syncNativeOrientation(enabled?'landscape':'auto');
   syncNativeImmersive(enabled);
- state.videojs?.userActive(true);updateSubtitleLinkButton(enabled);
+ state.playerEngine?.userActive(true);updateSubtitleLinkButton(enabled);
  msg('playerNotice',enabled?'Modo de pantalla completa adaptado para esta APK.':'');
 }
 function fullscreenError(error){
@@ -867,14 +788,14 @@ function togglePlayerFullscreen(){
 
 
 $('fullscreenButton').onclick=togglePlayerFullscreen;
-$('subtitleMenuButton').onclick=()=>{const control=state.videojs?.el()?.querySelector('.vjs-subs-caps-button');if(control)control.click();else msg('playerNotice','No hay pistas de subtítulos disponibles para este vídeo.');};$('subtitleSyncMinus').onclick=()=>adjustSubtitleTiming(-500);$('subtitleSyncPlus').onclick=()=>adjustSubtitleTiming(500);
+$('subtitleMenuButton').onclick=()=>toggleSubtitleTrack();$('subtitleSyncMinus').onclick=()=>adjustSubtitleTiming(-500);$('subtitleSyncPlus').onclick=()=>adjustSubtitleTiming(500);
 function syncFullscreenButton(){
  const active=!!(document.fullscreenElement||document.webkitFullscreenElement);
  if(!$('playerModal').classList.contains('fake-player-fullscreen'))$('fullscreenButton').textContent=active?'⛶ Salir de pantalla completa':'⛶ Pantalla completa';
 }
-document.addEventListener('fullscreenchange',()=>{syncFullscreenButton();if(document.fullscreenElement)state.videojs?.userActive(true);updateSubtitleLinkButton();});
-document.addEventListener('webkitfullscreenchange',()=>{syncFullscreenButton();if(document.webkitFullscreenElement)state.videojs?.userActive(true);updateSubtitleLinkButton();});
-function onWebkitBeginFullscreen(){$('fullscreenButton').textContent='⛶ Salir de pantalla completa';state.videojs?.userActive(true);updateSubtitleLinkButton();}
+document.addEventListener('fullscreenchange',()=>{syncFullscreenButton();if(document.fullscreenElement)state.playerEngine?.userActive(true);updateSubtitleLinkButton();});
+document.addEventListener('webkitfullscreenchange',()=>{syncFullscreenButton();if(document.webkitFullscreenElement)state.playerEngine?.userActive(true);updateSubtitleLinkButton();});
+function onWebkitBeginFullscreen(){$('fullscreenButton').textContent='⛶ Salir de pantalla completa';state.playerEngine?.userActive(true);updateSubtitleLinkButton();}
 function onWebkitEndFullscreen(){$('fullscreenButton').textContent='⛶ Pantalla completa';updateSubtitleLinkButton(false);}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('playerModal').classList.contains('fake-player-fullscreen'))setFakeFullscreen(false);});
 function onMediaTimeUpdate(){const ep=state.activeEpisode,video=mediaEl();if(ep?.id&&video&&mediaDuration())saveProgress(ep,video.currentTime);}
@@ -919,7 +840,7 @@ async function markEpisodeWatched(ep){
 function syncEpisodeButtons(){const i=state.episodeQueue.findIndex(x=>String(x.id)===String(state.activeEpisode?.id));$('prevEpisode').disabled=i<=0;$('nextEpisode').disabled=i<0||i>=state.episodeQueue.length-1;$('nextEpisode').textContent='Siguiente episodio ⏭';$('episodesButton').classList.toggle('hidden',!state.activeEpisode?.series_id);}
 async function onMediaEnded(){const finished=state.activeEpisode;await markEpisodeWatched(finished);const i=state.episodeQueue.findIndex(x=>String(x.id)===String(finished?.id));if(i>=0&&state.episodeQueue[i+1])playEpisode(state.episodeQueue[i+1]);else $('playerNotice').textContent='¡Has terminado esta serie por ahora!';}
 // Registra los eventos en el <video> real. Con las mismas funciones, repetir la llamada no duplica listeners;
-// se vuelve a llamar tras iniciar/reiniciar Video.js porque en iOS sustituye el <video> por un clon.
+// se vuelve a llamar tras restablecer la reproducción para mantener los eventos en el <video> real.
 function bindMediaEvents(video){
  if(!video||typeof video.addEventListener!=='function')return;
  video.addEventListener('playing',onMediaPlaying);video.addEventListener('pause',onMediaStopped);video.addEventListener('ended',onMediaStopped);video.addEventListener('emptied',onMediaStopped);
@@ -956,13 +877,8 @@ function editTitle(t){$('contentId').value=t.id;$('contentType').value=t.type;$(
 $('adminAddSeries').onclick=()=>newTitle('series');$('adminAddMovie').onclick=()=>newTitle('movie');
 $('contentType').addEventListener('change',()=>{const movie=$('contentType').value==='movie';$('contentCategory').disabled=movie;if(movie)$('contentCategory').value='movie';else if($('contentCategory').value==='movie')$('contentCategory').value='anime';});
 function newTitle(type){$('contentForm').reset();$('contentId').value='';$('contentPosterPath').value='';$('contentType').value=type;$('contentCategory').value=type==='movie'?'movie':'anime';$('contentCategory').disabled=type==='movie';$('contentFormTitle').textContent=type==='movie'?'Añadir película':'Crear serie';modal('adminModal',false);modal('contentFormModal');}
-$('contentForm').onsubmit=async e=>{e.preventDefault();if(!adminOnly())return;const btn=$('saveContent');btn.disabled=true;try{let url=$('contentVideo').value.trim(),cloudinary_public_id=null;const file=$('contentFile').files[0];if(file){const up=await uploadCloudinary(file,'mi-anime/'+($('contentType').value==='movie'?'peliculas':'series'),'contentUploadStatus');url=up.url;cloudinary_public_id=up.public_id;}let posterValue=$('contentPoster').value.trim()||$('contentPosterPath').value.trim();const imageFile=$('contentPosterFile').files[0];if(imageFile){if(!imageFile.type.startsWith('image/'))throw new Error('Selecciona un archivo de imagen.');if(imageFile.size>8*1024*1024)throw new Error('La portada no puede superar 8 MB.');msg('contentUploadStatus','Subiendo portada…');const ext=(imageFile.name.split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'')||'jpg';const path='posters/'+crypto.randomUUID()+'.'+ext;const {error:posterError}=await supabase.storage.from('mi-anime').upload(path,imageFile,{cacheControl:'3600',upsert:false,contentType:imageFile.type});if(posterError)throw posterError;posterValue=path;}const row={type:$('contentType').value,media_category:$('contentCategory').value,name:$('contentName').value.trim(),titulo:$('contentName').value.trim(),description:$('contentDescription').value.trim(),poster:posterValue,genres:$('contentGenres').value.trim(),rating:Number($('contentRating').value)||0,url};let res;if($('contentId').value)res=await supabase.from('series').update(row).eq('id',$('contentId').value);else res=await supabase.from('series').insert(row);if(res.error)throw res.error;modal('contentFormModal',false);await loadData();}catch(err){alert('No se pudo guardar: '+err.message);msg('contentUploadStatus',err.message);}finally{btn.disabled=false;}};
+$('contentForm').onsubmit=async e=>{e.preventDefault();if(!adminOnly())return;const btn=$('saveContent');btn.disabled=true;try{const url=$('contentVideo').value.trim();let posterValue=$('contentPoster').value.trim()||$('contentPosterPath').value.trim();const imageFile=$('contentPosterFile').files[0];if(imageFile){if(!imageFile.type.startsWith('image/'))throw new Error('Selecciona un archivo de imagen.');if(imageFile.size>8*1024*1024)throw new Error('La portada no puede superar 8 MB.');msg('contentUploadStatus','Subiendo portada…');const ext=(imageFile.name.split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'')||'jpg';const path='posters/'+crypto.randomUUID()+'.'+ext;const {error:posterError}=await supabase.storage.from('mi-anime').upload(path,imageFile,{cacheControl:'3600',upsert:false,contentType:imageFile.type});if(posterError)throw posterError;posterValue=path;}const row={type:$('contentType').value,media_category:$('contentCategory').value,name:$('contentName').value.trim(),titulo:$('contentName').value.trim(),description:$('contentDescription').value.trim(),poster:posterValue,genres:$('contentGenres').value.trim(),rating:Number($('contentRating').value)||0,url};let res;if($('contentId').value)res=await supabase.from('series').update(row).eq('id',$('contentId').value);else res=await supabase.from('series').insert(row);if(res.error)throw res.error;modal('contentFormModal',false);await loadData();}catch(err){alert('No se pudo guardar: '+err.message);msg('contentUploadStatus',err.message);}finally{btn.disabled=false;}};
 async function deleteTitle(t){if(!confirm('Se eliminará el título y sus temporadas/episodios. ¿Continuar?'))return;for(const table of ['anime_episodes','anime_seasons']){const {error}=await supabase.from(table).delete().eq('series_id',String(t.id));if(error){alert(error.message);return;}}const {error}=await supabase.from('series').delete().eq('id',t.id);if(error)alert(error.message);else await loadData();}
-$('saveCloudConfig').onclick=()=>{state.cloud={name:$('cloudName').value.trim(),preset:$('cloudPreset').value.trim()};localStorage.setItem('miAnimeCloudinary',JSON.stringify(state.cloud));msg('cloudConfigStatus','Configuración guardada en este dispositivo.');};
-$('saveMuxConfig').onclick=()=>{const value=$('muxWorkerUrl').value.trim().replace(/\/$/,'');if(value&&!/^https:\/\/[a-z0-9.-]+\.workers\.dev$/i.test(value)){msg('muxConfigStatus','Usa la dirección HTTPS del Worker Mux que termina en workers.dev.');return;}if(!value){localStorage.removeItem('miAnimeMuxApiUrl');msg('muxConfigStatus','Conexión Mux eliminada de este dispositivo.');return;}localStorage.setItem('miAnimeMuxApiUrl',value);msg('muxConfigStatus','Dirección del Worker Mux guardada en este dispositivo.');};
-$('muxWorkerUrl').value=localStorage.getItem('miAnimeMuxApiUrl')||'';
-msg('muxConfigStatus',$('muxWorkerUrl').value?'Worker Mux configurado en este dispositivo.':'Falta conectar el Worker Mux para habilitar las subidas.');
-try{state.cloud=JSON.parse(localStorage.getItem('miAnimeCloudinary')||'{}');}catch{}$('cloudName').value=state.cloud.name||'';$('cloudPreset').value=state.cloud.preset||'';
 async function loadUsers(){const {data,error}=await supabase.from('anime_profiles').select('id,display_name,created_at').order('created_at',{ascending:false}).limit(100);if(error){$('userList').textContent=error.message;return;}$('statUsers').textContent=data.length;$('userList').replaceChildren(...data.map(u=>{const r=document.createElement('div');r.className='admin-row';r.innerHTML='<span><b>'+esc(u.display_name||'Usuario')+'</b><small>'+esc(u.id)+'</small></span>';return r;}));}
 function closeProfileMenu(){ $('profileMenu').classList.add('hidden'); $('profileButton').setAttribute('aria-expanded','false'); }
 $('profileButton').onclick=event=>{event.stopPropagation();const menu=$('profileMenu'),open=menu.classList.contains('hidden');menu.classList.toggle('hidden',!open);$('profileButton').setAttribute('aria-expanded',String(open));};

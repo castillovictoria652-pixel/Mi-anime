@@ -19,12 +19,16 @@ assert.match(css, /body\.ma-low-power/);
 assert.match(css, /backdrop-filter:\s*none\s*!important/);
 assert.match(css, /will-change:\s*auto\s*!important/);
 
-// Playback contract: keep the Android-compatible native MP4 path unchanged.
+// Playback contract: the new native HTML5 engine keeps Android-compatible MP4 and avoids Video.js wrappers.
 assert.match(html, /<video[^>]*preload="auto"/i);
 assert.doesNotMatch(html, /<video[^>]*\bcrossorigin\s*=/i);
-assert.match(app, /overrideNative:\s*false/);
+assert.match(app, /createNativePlayer\(\$\('player'\)\)/);
+assert.doesNotMatch(app, /overrideNative|window\.videojs|state\.videojs/);
 assert.match(app, /isPcloudStream\s*=\s*u=>/);
 assert.match(app, /rustKind==='pcloud'.*mode:'pcloud'/);
+const pcloudConversion = app.indexOf("if(source.mode==='pcloud')");
+const directControls = app.indexOf('const directControls=source.mode');
+assert.ok(pcloudConversion >= 0 && directControls > pcloudConversion, 'pCloud must be converted to native video before player controls are selected');
 
 // Preserve sequential pCloud host fallback; parallel races previously caused regressions.
 assert.match(worker, /for\s*\(const candidate of candidates\)[\s\S]*?for\s*\(const host of candidate\.hosts\)/);

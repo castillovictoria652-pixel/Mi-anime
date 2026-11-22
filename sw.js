@@ -1,15 +1,12 @@
-const CACHE_VERSION = 'mi-anime-shell-v62-single-visual-system';
+const CACHE_VERSION = 'mi-anime-shell-v63-native-player';
 const SHELL = [
-  '/', '/index.html', '/css/player.css', '/css/player-redesign.css', '/css/auth-fix.css', '/css/mi-anime-v2.css', '/js/rebuild-ui.js', '/js/app.js', '/js/ui-v2.js', '/js/player-v2.js', '/js/catalog-discovery.js',
+  '/', '/index.html', '/css/player.css', '/css/player-v3.css', '/css/auth-fix.css', '/css/mi-anime-v2.css', '/js/rebuild-ui.js', '/js/app.js', '/js/ui-v2.js', '/js/native-player.js', '/js/catalog-discovery.js',
   '/js/rust-engine.js', '/js/visual-effects.js', '/js/diagnostics.js', '/js/platform-contracts.js', '/wasm/mi_anime_rust.js', '/wasm/mi_anime_rust_bg.wasm', '/manifest.webmanifest'
 ];
 const CDN = [
   'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm',
-  'https://cdn.jsdelivr.net/npm/@mux/mux-uploader',
-  'https://vjs.zencdn.net/8.23.4/video.min.js',
-  'https://vjs.zencdn.net/8.23.4/video-js.min.css',
-  'https://cdn.jsdelivr.net/npm/videojs-contrib-quality-levels@4.1.0/dist/videojs-contrib-quality-levels.min.js',
-  'https://cdn.jsdelivr.net/npm/videojs-hls-quality-selector@1.1.4/dist/videojs-hls-quality-selector.min.js'
+  'https://cdn.jsdelivr.net/npm/hls.js@1.6.13/dist/hls.min.js',
+  'https://cdn.dashjs.org/v4.7.4/dash.all.min.js'
 ];
 
 self.addEventListener('install', event => {
