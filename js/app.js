@@ -594,9 +594,9 @@ async function startPlayer(ep,queue,resumeAt=0){
  state.activeEpisode=ep;const seasonNo=ep.season_number??ep.season??'';const episodeNo=ep.episode_number??ep.number??'';const episodeLabel=(seasonNo!==''&&episodeNo!=='')?`S${String(seasonNo).padStart(2,'0')} E${String(episodeNo).padStart(2,'0')} · `:'';$('playerTitle').textContent=episodeLabel+(ep.title||ep.name||'Reproduciendo');
  const originalUrl=ep.source_url||ep.url;let source=resolveSource(originalUrl),url=source.url;
  diagnostics.record('player.start',{source:source.kind,mode:source.mode});
- const directControls=source.mode==='video';$('skipBack').classList.toggle('hidden',!directControls);$('skipForward').classList.toggle('hidden',!directControls);$('playbackRate').closest('label').classList.toggle('hidden',!directControls);$('qualitySelect').closest('label').classList.toggle('hidden',source.mode!=='video');
  $('playerNotice').textContent='';
  if(source.mode==='pcloud'){try{const share=parsePcloudShare(originalUrl);if(!share.code)throw new Error('Formato no reconocido. Usa un enlace público pCloud con ?code=… o #code=….');const streamUrl=new URL('/api/pcloud-stream',location.origin);streamUrl.searchParams.set('code',share.code);if(share.fileid)streamUrl.searchParams.set('fileid',share.fileid);url=streamUrl.toString();source={url,mode:'video',kind:'pcloud-native'};}catch(error){$('playerNotice').textContent='No se pudo preparar el vídeo de pCloud: '+error.message;openPlayerModal();return;}}
+ const directControls=source.mode==='video';$('skipBack').classList.toggle('hidden',!directControls);$('skipForward').classList.toggle('hidden',!directControls);$('playbackRate').closest('label').classList.toggle('hidden',!directControls);$('qualitySelect').closest('label').classList.toggle('hidden',!directControls);
  if(source.mode==='iframe'){
   state.playerEngine?.reset();$('player').classList.add('hidden');$('drivePlayer').classList.remove('hidden');$('drivePlayer').src=url;updateSubtitleLinkButton();$('playerNotice').textContent=/youtube\.com\/embed\//i.test(url)?'Reproductor oficial de YouTube.':'Contenido abierto mediante el reproductor externo del proveedor.';
  }else{
