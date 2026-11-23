@@ -92,6 +92,16 @@ window.addEventListener('message',event=>{
  const frame=document.getElementById('streamhubFrame');
  if(!frame||event.source!==frame.contentWindow)return;
  if(event.data?.type==='MIANIME_STREAMHUB_CATALOG_REQUEST')publishStreamHubCatalog();
+ if(event.data?.type==='MIANIME_ADMIN_EDIT_EPISODE'){
+  if(!adminOnly())return;
+  const episode=state.episodes.find(item=>String(item.id)===String(event.data.episodeId));
+  if(!episode){alert('No se encontró este episodio en el catálogo.');return;}
+  const owner=titleById(episode.series_id);
+  if(!owner){alert('No se encontró el anime al que pertenece este episodio.');return;}
+  state.selected=owner;state.selectedSeason=episode.season_id;
+  history.pushState({miAnimeRoute:'admin',returnView:state.view,editEpisodeId:String(episode.id)},'',appRouteUrl('admin'));
+  setPageRouteClass('admin');renderAdmin();modal('adminModal',true);editEpisode(episode);
+ }
 });
 
 try{localStorage.removeItem('miAnimeMuxApiUrl');localStorage.removeItem('miAnimeCloudinary');}catch{}
@@ -578,7 +588,7 @@ $('episodeForm').onsubmit=async e=>{
   if(episodeId)row.id=episodeId;
   const result=$('episodeId').value?await supabase.from('anime_episodes').update(row).eq('id',episodeId):await supabase.from('anime_episodes').insert(row);
   if(result.error)throw result.error;
-  modal('episodeFormModal',false);await loadData();await openDetails(state.selected.id);
+  modal('episodeFormModal',false);await loadData();if(appRouteFromLocation().view==='admin'){renderAdmin();publishStreamHubCatalog();}else await openDetails(state.selected.id);
  }catch(err){msg('episodeUploadStatus',err.message);alert(err.message);}
  finally{btn.disabled=false;}
 };
