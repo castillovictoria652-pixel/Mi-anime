@@ -30,6 +30,7 @@ if (authForm && email) {
   const appView = document.getElementById('appView');
   if (!appView) return;
 
+  let host = null;
   const mount = () => {
     if (document.getElementById('streamhubFrame')) return;
     const style = document.createElement('style');
@@ -51,7 +52,7 @@ if (authForm && email) {
     `;
     document.head.appendChild(style);
 
-    const host = document.createElement('div');
+    host = document.createElement('div');
     host.id = 'streamhubHost';
     const frame = document.createElement('iframe');
     frame.id = 'streamhubFrame';
