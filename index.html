@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="/css/player.css?v=landscape-subtitle-size-20261121"><link rel="stylesheet" href="/css/player-v3.css">
 
 
-<link rel="stylesheet" href="/css/auth-fix.css?v=auth-subpage-hidden-20261122"><link rel="stylesheet" href="/css/mi-anime-v2.css?v=catalog-remaster-v2-20261122">
+<link rel="stylesheet" href="/css/auth-fix.css?v=auth-subpage-hidden-20261122"><link rel="stylesheet" href="/css/mi-anime-v2.css?v=catalog-remaster-v3-20261122">
 </head>
 <body>
 <section id="loginView" class="login-screen">
@@ -57,7 +57,15 @@
 <main>
 <section id="hero" class="hero"><div class="hero-shade"></div><div class="hero-inner"><span class="eyebrow">TU UNIVERSO ANIME</span><h1 id="featuredTitle">Descubre tu próxima historia</h1><p id="featuredDescription">Miles de aventuras te esperan.</p><div class="hero-actions"><button id="featuredPlay" class="primary">▶ Reproducir</button><button id="featuredInfo" class="secondary">ⓘ Más información</button></div></div></section>
 <section id="continueSection" class="shelf hidden"><div class="shelf-head"><h2>Continuar viendo</h2></div><div id="continueList" class="poster-row"></div></section>
-<div id="homeShelves" class="home-shelves"></div><section id="catalogWrap" class="catalog-wrap"><div class="catalog-head"><div><span class="eyebrow">EXPLORA</span><h2 id="catalogHeading">Todo el catálogo</h2></div><div class="filters"><select id="genreFilter"><option value="">Todos los géneros</option></select><select id="sortFilter"><option value="recent">Más recientes</option><option value="az">Nombre A-Z</option><option value="rating">Mejor valorados</option></select></div></div><div id="genreChips" class="genre-chips" aria-label="Filtrar por género"></div><p id="catalogCount" class="catalog-count" aria-live="polite"></p><div id="catalog" class="catalog-grid"></div><p id="emptyState" class="empty-state hidden">No encontramos contenido con esos filtros.</p></section>
+<div id="homeShelves" class="home-shelves"></div>
+<section id="catalogResults" class="catalog-results hidden" aria-label="Resultados del catálogo">
+ <div class="catalog-results-head"><div><span class="eyebrow">EXPLORA</span><h2 id="catalogHeading">Anime</h2></div>
+ <div class="filters"><select id="genreFilter"><option value="">Todos los géneros</option></select><select id="sortFilter"><option value="recent">Más recientes</option><option value="az">Nombre A-Z</option><option value="rating">Mejor valorados</option></select></div></div>
+ <div id="genreChips" class="genre-chips" aria-label="Filtrar por género"></div>
+ <p id="catalogCount" class="catalog-count" aria-live="polite"></p>
+ <div id="catalog" class="catalog-grid"></div>
+ <p id="emptyState" class="empty-state hidden">No encontramos contenido con esos filtros.</p>
+</section>
 </main>
 <footer>MI ANIME <span>·</span> Tu biblioteca, tus historias.</footer>
 </div>
