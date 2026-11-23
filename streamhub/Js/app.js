@@ -59,17 +59,14 @@ function showDetails(item){
  $("homeSeasonSelect").value="";renderHomeEpisodes();
 }
 function hideDetails(){$("detailPanel").classList.remove("open");$("detailPanel").setAttribute("aria-hidden","true");}
-function playEpisode(ep){
- activeEpisode=ep;const resolved=resolveSource(ep.source_url||ep.url||"");if(resolved.mode==="none"){alert("Este episodio no tiene una fuente configurada.");return;}
- $("playerTitle").textContent=(selected?.title||"Anime")+" · "+(ep.title||"Episodio "+ep.episode_number);
- const old=$("externalPlayer");if(old)old.remove();video.pause();
- if(resolved.mode==="iframe"){video.el().style.display="none";const frame=document.createElement("iframe");frame.id="externalPlayer";frame.src=resolved.src;frame.allow="autoplay; fullscreen; picture-in-picture; encrypted-media";frame.allowFullscreen=true;frame.referrerPolicy="strict-origin-when-cross-origin";frame.style.cssText="width:100%;height:100%;border:0;background:#000";video.el().parentElement.insertBefore(frame,video.el().nextSibling);}
- else{video.el().style.display="";video.src({src:resolved.src,type:resolved.type});video.play().catch(()=>{});}
- const tracks=video.remoteTextTracks();while(tracks.length)video.removeRemoteTextTrack(tracks[0]);$("subs").innerHTML='<option value="off">Desactivados</option>';
- if(ep.subtitle_url){const lang=ep.subtitle_language||"es";$("subs").innerHTML+='<option value="'+lang+'">Subtítulos · '+lang.toUpperCase()+'</option>';video.addRemoteTextTrack({kind:"subtitles",src:ep.subtitle_url,srclang:lang,label:"Subtítulos"},false);}
- applyPlayerSettings();
+function launchStandalonePlayer(item,episode){
+ const handoff={item:{title:item?.title||"Anime",type:item?.type||"series",src:item?.src||item?.source_url||item?.url||""},episode:episode||null,returnUrl:location.href,createdAt:Date.now()};
+ try{sessionStorage.setItem("miAnimeStreamHubHandoff",JSON.stringify(handoff));localStorage.setItem("miAnimeStreamHubHandoff",JSON.stringify(handoff));}catch(error){alert("No se pudo preparar el reproductor en esta sesión.");return;}
+ const target=new URL("/streamhub/player.html",location.origin);
+ try{window.top.location.assign(target.href);}catch{location.assign(target.href);}
 }
-function open(item){selected=item;activeEpisode=null;playerView.classList.add("open");playerView.setAttribute("aria-hidden","false");if(item.type==="movie"){const old=$("externalPlayer");if(old)old.remove();const resolved=resolveSource(item.src||"");if(resolved.mode==="iframe"){video.el().style.display="none";const frame=document.createElement("iframe");frame.id="externalPlayer";frame.src=resolved.src;frame.allow="autoplay; fullscreen; picture-in-picture; encrypted-media";frame.allowFullscreen=true;frame.style.cssText="width:100%;height:100%;border:0;background:#000";video.el().parentElement.insertBefore(frame,video.el().nextSibling);}else if(resolved.mode==="video"){video.el().style.display="";video.src({src:resolved.src,type:resolved.type});video.play().catch(()=>{});}}}
+function playEpisode(ep){activeEpisode=ep;launchStandalonePlayer(selected,ep);}
+function open(item){selected=item;activeEpisode=null;launchStandalonePlayer(item,null);}
 function close(){video.pause();const frame=$("externalPlayer");if(frame)frame.remove();video.el().style.display="";playerView.classList.remove("open");playerView.setAttribute("aria-hidden","true");$("settingsDrawer").classList.remove("open");}
 $("heroPlay").onclick=()=>{if(selected){if(selected.type==="movie")open(selected);else{const eps=orderedEpisodes();if(eps.length)playEpisode(eps[0]);else showDetails(selected);}}};$("heroInfo").onclick=()=>{if(selected)showDetails(selected);};$("detailClose").onclick=hideDetails;$("homeSeasonSelect").onchange=renderHomeEpisodes;$("btnBack").onclick=close;$("btnSettings").onclick=()=>$("settingsDrawer").classList.toggle("open");$("settingsClose").onclick=()=>$("settingsDrawer").classList.remove("open");$("search").oninput=e=>render(e.target.value);
 $("speed").onchange=e=>{playerSettings.speed=e.target.value;video.playbackRate(Number(e.target.value));savePlayerSettings();};
