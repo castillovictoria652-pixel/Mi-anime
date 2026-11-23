@@ -37,7 +37,7 @@ if (authForm && email) {
       adminStyle = document.createElement('style');
       adminStyle.id = 'mi-anime-admin-page-style';
       adminStyle.textContent = [
-        'body.admin-standalone,body.admin-standalone html{min-height:100%;height:auto!important;overflow-x:hidden!important;overflow-y:auto!important;background:#080b16!important}',
+        'html.admin-page-root,html.admin-page-root body{min-height:100%!important;height:auto!important;overflow-x:hidden!important;overflow-y:auto!important;background:#080b16!important}',
         'body.admin-standalone #appView{display:block!important;position:relative!important;min-height:100vh!important;height:auto!important;max-height:none!important;overflow:visible!important;padding:76px clamp(12px,3vw,34px) 48px!important}',
         'body.admin-standalone #appView>aside,body.admin-standalone #appView>header,body.admin-standalone #appView>#offlineStatus,body.admin-standalone #appView>main,body.admin-standalone #appView>footer,body.admin-standalone #streamhubHost{display:none!important}',
         'body.admin-standalone #appView>.modal:not(#adminModal){display:none!important}',
@@ -96,6 +96,7 @@ if (authForm && email) {
   const syncRouteMode = () => {
     const admin = isAdminRoute();
     document.body.classList.toggle('admin-standalone', admin);
+    document.documentElement.classList.toggle('admin-page-root', admin);
     if (admin) {
       ensureAdminPage();
       if (host) host.classList.add('admin-mode');
