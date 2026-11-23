@@ -14,8 +14,8 @@ jobs:
           node-version: 22
       - name: Check JavaScript syntax
         run: |
-          node --check js/app.js
-          node --check js/catalog-discovery.js
+          node --input-type=module --check < js/app.js
+          node --input-type=module --check < js/catalog-discovery.js
       - name: Check required player and catalog wiring
         run: |
           ! grep -q 'id="pcloudPlayer"' index.html
