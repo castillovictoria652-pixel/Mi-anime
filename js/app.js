@@ -6,7 +6,18 @@ const $=id=>document.getElementById(id);
 const show=(id,visible)=>$(id)?.classList.toggle('hidden',!visible);
 const message=value=>{const node=$('loginError');if(node)node.textContent=value||'';};
 function authMode(mode='login'){const register=mode==='register';$('authHeading').textContent=register?'Crear cuenta':'Iniciar sesión';$('authSubtitle').textContent=register?'Regístrate para usar Mi Anime.':'Entra para continuar en Mi Anime.';$('authSubmit').textContent=register?'Crear cuenta':'Iniciar sesión';$('authSwitchText').textContent=register?'¿Ya tienes cuenta?':'¿No tienes cuenta?';$('authSwitch').textContent=register?'Iniciar sesión':'Crear cuenta';show('forgotPassword',!register);$('authForm').dataset.mode=mode;$('authPassword').autocomplete=register?'new-password':'current-password';message('');}
-function applySession(user,guest=false){show('loginView',!user&&!guest);show('appView',!!user||guest);show('logout',!!user);show('guestExit',guest);}
+let streamHubMounted=false;
+function applySession(user,guest=false){
+  show('loginView',!user&&!guest);show('appView',!!user||guest);show('logout',!!user);show('guestExit',guest);
+  if((user||guest)&&!streamHubMounted){
+    const main=$('appView')?.querySelector('.app-main');
+    if(main){
+      main.innerHTML='<iframe title="Mi Anime — catálogo y reproductor" src="/streamhub/index.html" style="display:block;width:100%;height:calc(100dvh - 112px);min-height:600px;border:0;border-radius:12px;background:#080b16"></iframe>';
+      main.style.cssText='width:100%;max-width:none;margin:0;padding:0;text-align:left';
+      streamHubMounted=true;
+    }
+  }
+}
 $('guestExit').addEventListener('click',()=>{applySession(null,false);authMode('login');});
 $('logout').addEventListener('click',async()=>{const {error}=await supabase.auth.signOut();if(error)message(error.message);});
 $('authSwitch').addEventListener('click',()=>authMode($('authForm').dataset.mode==='register'?'login':'register'));
