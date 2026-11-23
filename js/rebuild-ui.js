@@ -47,7 +47,7 @@ if (authForm && email) {
         'body.admin-standalone #adminModal .modal-x{display:none!important}',
         'body.admin-standalone #adminModal .admin-panel{padding:clamp(16px,3vw,34px)!important}',
         'body.admin-standalone .form-panel{width:min(820px,100%)!important}',
-        'body.admin-standalone .admin-route-bar{position:sticky;z-index:20000;inset:0 0 auto 0;min-height:60px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px clamp(12px,3vw,34px);background:#0b1020f5;border-bottom:1px solid #ffffff18;backdrop-filter:blur(16px)}',
+        'body.admin-standalone .admin-route-bar{position:fixed;z-index:20000;inset:0 0 auto 0;min-height:60px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px clamp(12px,3vw,34px);background:#0b1020f5;border-bottom:1px solid #ffffff18;backdrop-filter:blur(16px)}',
         'body.admin-standalone .admin-route-brand{color:#fff;font-weight:900;letter-spacing:.04em}',
         'body.admin-standalone .admin-route-brand span{color:#f04452}',
         'body.admin-standalone .admin-route-actions{display:flex;gap:8px;flex-wrap:wrap}',
@@ -62,11 +62,8 @@ if (authForm && email) {
       adminBar.className = 'admin-route-bar';
       adminBar.innerHTML = '<div class="admin-route-brand">MI<span>ANIME</span> · ADMINISTRACIÓN</div><div class="admin-route-actions"><button type="button" data-admin-return>Volver al catálogo</button><button type="button" class="primary" data-admin-home>Ir al inicio</button></div>';
       document.body.appendChild(adminBar);
-      adminBar.querySelector('[data-admin-return]').addEventListener('click', () => {
-        const entry = document.getElementById('profileMenuAdmin');
-        if (entry && !entry.classList.contains('hidden')) entry.click();
-      });
-      adminBar.querySelector('[data-admin-home]').addEventListener('click', () => location.assign('/'));
+      adminBar.querySelector('[data-admin-return]').addEventListener('click', () => location.assign('/'));
+      adminBar.querySelector('[data-admin-home]').addEventListener('click', () => location.reload());
     }
   };
 
