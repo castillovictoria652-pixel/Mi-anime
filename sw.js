@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'mi-anime-shell-v71-ass-same-origin-worker';
+const CACHE_VERSION = 'mi-anime-shell-v72-ass-default-font-cache-fix';
 const SHELL = [
   '/', '/index.html', '/css/player.css', '/css/player-v3.css', '/css/auth-fix.css', '/css/mi-anime-v2.css', '/js/rebuild-ui.js', '/js/app.js', '/js/ui-v2.js', '/js/native-player.js', '/js/catalog-discovery.js',
   '/js/rust-engine.js', '/js/visual-effects.js', '/js/diagnostics.js', '/js/platform-contracts.js', '/streamhub/index.html', '/streamhub/Js/app.js', '/wasm/mi_anime_rust.js', '/wasm/mi_anime_rust_bg.wasm', '/manifest.webmanifest'
