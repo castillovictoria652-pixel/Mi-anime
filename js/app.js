@@ -29,10 +29,20 @@ let subtitleTimingAdjustmentMs=0;
 let assSubtitleRenderer=null,assSubtitleModulePromise=null;
 async function renderAssSubtitle(source,language='es',originalUrl=''){
  const button=$('subtitleLinkButton'),video=mediaEl();if(!video)throw new Error('No se encontró el vídeo.');clearExternalSubtitle();
- assSubtitleModulePromise ||= import('https://cdn.jsdelivr.net/npm/@scrpr/jassub@2.5.14-zimuzoo.2/+esm');
- const mod=await assSubtitleModulePromise,JASSUB=mod.default||mod.JASSUB||mod,base='/jassub-assets/';
- assSubtitleRenderer=new JASSUB({video,subContent:source,workerUrl:base+'worker.js',wasmUrl:base+'jassub-worker.wasm',modernWasmUrl:base+'jassub-worker-modern.wasm',defaultFont:'Arial'});await assSubtitleRenderer.ready;
- button._subtitleOriginalText=source;button._subtitleLanguage=language;button._subtitleUrl=originalUrl;button.dataset.subtitleEnabled='true';button.setAttribute('aria-pressed','true');button.textContent='CC ✓';button.title='Desactivar subtítulos ASS';msg('playerNotice','Subtítulos ASS activos con estilos originales.');
+ try{
+  assSubtitleModulePromise ||= import('https://cdn.jsdelivr.net/npm/@scrpr/jassub@2.5.14-zimuzoo.2/+esm');
+  const mod=await assSubtitleModulePromise,JASSUB=mod.default||mod.JASSUB||mod,base='/jassub-assets/';
+  assSubtitleRenderer=new JASSUB({video,subContent:source,workerUrl:base+'worker.js',wasmUrl:base+'jassub-worker.wasm',modernWasmUrl:base+'jassub-worker-modern.wasm',defaultFont:'Arial'});
+  await assSubtitleRenderer.ready;
+  button._subtitleOriginalText=source;button._subtitleLanguage=language;button._subtitleUrl=originalUrl;button.dataset.subtitleEnabled='true';button.setAttribute('aria-pressed','true');button.textContent='CC ✓';button.title='Desactivar subtítulos ASS';msg('playerNotice','Subtítulos ASS activos con estilos originales.');
+ }catch(error){
+  try{assSubtitleRenderer?.destroy?.();assSubtitleRenderer?.dispose?.();}catch{}
+  assSubtitleRenderer=null;assSubtitleModulePromise=null;
+  const compatibleVtt=convertAssSubtitleToVtt(String(source||''));
+  installExternalSubtitle(compatibleVtt,language,originalUrl,'ass-native-fallback');
+  msg('playerNotice','Subtítulos ASS activos en modo compatible. Los estilos avanzados pueden variar.');
+  diagnostics?.record?.('player.ass-native-fallback',{reason:error?.message||'JASSUB no disponible'},'warning');
+ }
 }
 function mediaEl(){return $('player')||null;}
 function mediaDuration(){const value=Number(mediaEl()?.duration);return Number.isFinite(value)&&value>0?value:0;}
