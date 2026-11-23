@@ -537,9 +537,52 @@ function renderEpisodes(){
 $('seasonSelect').onchange=()=>{state.selectedSeason=$('seasonSelect').value;$('deleteSeason').classList.toggle('hidden',!state.admin||!state.selectedSeason);$('editSeason').classList.toggle('hidden',!state.admin||!state.selectedSeason);renderEpisodes();};
 $('addSeason').onclick=()=>{if(!adminOnly())return;const nums=state.seasons.filter(s=>String(s.series_id)===String(state.selected.id)).map(s=>s.season_number);$('seasonForm').reset();$('seasonId').value='';$('seasonNumber').value=Math.max(0,...nums)+1;$('seasonName').value='Temporada '+$('seasonNumber').value;modal('seasonFormModal');};
 $('seasonForm').onsubmit=async e=>{e.preventDefault();if(!adminOnly())return;const row={series_id:String(state.selected.id),season_number:Number($('seasonNumber').value),name:$('seasonName').value.trim(),description:$('seasonDescription').value.trim()};const sid=$('seasonId').value;const result=sid?await supabase.from('anime_seasons').update(row).eq('id',sid):await supabase.from('anime_seasons').insert(row);if(result.error){alert(result.error.message);return;}modal('seasonFormModal',false);await loadData();await openDetails(state.selected.id);};
+function subtitleFileToVtt(source,filename){
+ const ext=String(filename||'').split('.').pop().toLowerCase();
+ source=String(source||'').replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n');
+ if(ext==='vtt'||/^WEBVTT(?:\s|$)/i.test(source.trimStart()))return source.trimStart().startsWith('WEBVTT')?source:'WEBVTT\n\n'+source;
+ if(ext==='ass'||ext==='ssa'||/^\s*\[Script Info\]/i.test(source)){
+  const lines=source.split('\n');let format=[],cues=[];
+  const stamp=value=>{const m=String(value||'').trim().match(/^(\d+):(\d{2}):(\d{2})[.](\d{2,3})$/);if(!m)return '';const ms=m[4].length===2?Number(m[4])*10:Number(m[4]);return String(m[1]).padStart(2,'0')+':'+m[2]+':'+m[3]+'.'+String(ms).padStart(3,'0')};
+  for(const line of lines){if(/^\s*Format\s*:/i.test(line)){format=line.slice(line.indexOf(':')+1).split(',').map(x=>x.trim().toLowerCase());continue}if(!/^\s*Dialogue\s*:/i.test(line)||!format.length)continue;let rest=line.slice(line.indexOf(':')+1),fields=[];for(let i=0;i<format.length-1;i++){const comma=rest.indexOf(',');if(comma<0)break;fields.push(rest.slice(0,comma));rest=rest.slice(comma+1)}fields.push(rest);if(fields.length!==format.length)continue;const row=Object.fromEntries(format.map((key,i)=>[key,fields[i]])),begin=stamp(row.start),finish=stamp(row.end);const text=String(row.text||'').replace(/\{[^}]*\}/g,'').replace(/\\[Nn]/g,'\n').replace(/\\h/g,' ').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').trim();if(begin&&finish&&text)cues.push(begin+' --> '+finish+'\n'+text)}
+  if(!cues.length)throw new Error('El archivo ASS/SSA no contiene diálogos compatibles.');return 'WEBVTT\n\n'+cues.join('\n\n')+'\n';
+ }
+ if(!/-->/.test(source))throw new Error('El archivo no parece ser VTT, SRT o ASS.');
+ return 'WEBVTT\n\n'+source.replace(/(\d{1,2}:\d{2}:\d{2}),(\d{1,3})/g,(_,time,ms)=>time+'.'+String(ms).padEnd(3,'0').slice(0,3));
+}
 $('addEpisode').onclick=()=>{if(!adminOnly())return;const seasons=state.seasons.filter(s=>String(s.series_id)===String(state.selected.id));if(!seasons.length){alert('Crea primero una temporada.');return;}$('episodeSeasonSelect').innerHTML=seasons.map(s=>'<option value="'+s.id+'">'+esc(s.name||'Temporada '+s.season_number)+'</option>').join('');$('episodeForm').reset();$('episodeId').value='';$('episodeNumber').value=episodesForSeason(seasons[0].id).length+1;modal('episodeFormModal');};
-$('episodeForm').onsubmit=async e=>{e.preventDefault();if(!adminOnly())return;const btn=$('saveEpisode');btn.disabled=true;try{const url=$('episodeUrl').value.trim(),duration=Number($('episodeDuration').value)||0;if(!url)throw new Error('Pega un enlace de vídeo o una fuente compatible.');const subtitleUrl=$('episodeSubtitleUrl').value.trim();if(subtitleUrl){let parsedSubtitle;try{parsedSubtitle=new URL(subtitleUrl);if(!['http:','https:'].includes(parsedSubtitle.protocol))throw new Error();}catch{throw new Error('El enlace del subtítulo no es válido. Usa un enlace público HTTP o HTTPS de pCloud.');}}const row={series_id:String(state.selected.id),season_id:$('episodeSeasonSelect').value,episode_number:Number($('episodeNumber').value),title:$('episodeName').value.trim(),description:$('episodeDescription').value.trim(),source_url:url,source_type:isDrive(url)?'google_drive':muxVideo(url)?'hls':'direct',duration_seconds:duration,subtitle_url:subtitleUrl||null,subtitle_language:$('episodeSubtitleLanguage').value||'es'};const episodeId=$('episodeId').value;const result=episodeId?await supabase.from('anime_episodes').update(row).eq('id',episodeId):await supabase.from('anime_episodes').insert(row);if(result.error)throw result.error;modal('episodeFormModal',false);await loadData();await openDetails(state.selected.id);}catch(err){msg('episodeUploadStatus',err.message);alert(err.message);}finally{btn.disabled=false;}};
-function editEpisode(ep){$('episodeForm').reset();msg('episodeUploadStatus','');$('episodeId').value=ep.id;$('episodeSeasonSelect').innerHTML=state.seasons.filter(s=>String(s.series_id)===String(state.selected.id)).map(s=>'<option value="'+s.id+'">'+esc(s.name||'Temporada '+s.season_number)+'</option>').join('');$('episodeSeasonSelect').value=ep.season_id;$('episodeNumber').value=ep.episode_number;$('episodeName').value=ep.title;$('episodeDescription').value=ep.description||'';$('episodeUrl').value=ep.source_url||'';$('episodeSubtitleUrl').value=ep.subtitle_url||'';$('episodeSubtitleLanguage').value=ep.subtitle_language||'es';$('episodeDuration').value=ep.duration_seconds||'';modal('episodeFormModal');}
+$('episodeForm').onsubmit=async e=>{
+ e.preventDefault();if(!adminOnly())return;const btn=$('saveEpisode');btn.disabled=true;
+ try{
+  const url=$('episodeUrl').value.trim(),duration=Number($('episodeDuration').value)||0;
+  if(!url)throw new Error('Pega un enlace de vídeo o una fuente compatible.');
+  let subtitleUrl=$('episodeSubtitleUrl').value.trim();
+  if(subtitleUrl){let parsed;try{parsed=new URL(subtitleUrl);if(!['http:','https:'].includes(parsed.protocol))throw new Error()}catch{throw new Error('El enlace externo del subtítulo no es válido. Usa una URL HTTP o HTTPS.')}}
+  const seriesId=String(state.selected.id),seasonId=$('episodeSeasonSelect').value;
+  let episodeId=$('episodeId').value||'';
+  const subtitleFile=$('episodeSubtitleFile')?.files?.[0];
+  if(subtitleFile){
+   if(subtitleFile.size>10*1024*1024)throw new Error('El subtítulo supera el límite de 10 MB.');
+   if(!/\.(vtt|srt|ass|ssa)$/i.test(subtitleFile.name))throw new Error('Selecciona un archivo VTT, SRT o ASS.');
+   const converted=subtitleFileToVtt(await subtitleFile.text(),subtitleFile.name);
+   const blob=new Blob([converted],{type:'text/vtt;charset=utf-8'});
+   if(blob.size>10*1024*1024)throw new Error('El subtítulo convertido supera el límite de 10 MB.');
+   if(!episodeId)episodeId=crypto.randomUUID();
+   const path='subtitles/'+seriesId+'/'+seasonId+'/'+episodeId+'.vtt';
+   msg('episodeUploadStatus','Subiendo subtítulo a Supabase…');
+   const {error:uploadError}=await supabase.storage.from('anime-subtitles').upload(path,blob,{cacheControl:'3600',upsert:true,contentType:'text/vtt'});
+   if(uploadError)throw new Error('No se pudo guardar el archivo de subtítulos en Supabase: '+uploadError.message);
+   subtitleUrl=supabase.storage.from('anime-subtitles').getPublicUrl(path).data.publicUrl;
+  }
+  const row={series_id:seriesId,season_id:seasonId,episode_number:Number($('episodeNumber').value),title:$('episodeName').value.trim(),description:$('episodeDescription').value.trim(),source_url:url,source_type:isDrive(url)?'google_drive':muxVideo(url)?'hls':'direct',duration_seconds:duration,subtitle_url:subtitleUrl||null,subtitle_language:$('episodeSubtitleLanguage').value||'es'};
+  if(episodeId)row.id=episodeId;
+  const result=$('episodeId').value?await supabase.from('anime_episodes').update(row).eq('id',episodeId):await supabase.from('anime_episodes').insert(row);
+  if(result.error)throw result.error;
+  modal('episodeFormModal',false);await loadData();await openDetails(state.selected.id);
+ }catch(err){msg('episodeUploadStatus',err.message);alert(err.message);}
+ finally{btn.disabled=false;}
+};
+function editEpisode(ep){$('episodeForm').reset();msg('episodeUploadStatus','');$('episodeId').value=ep.id;$('episodeSeasonSelect').innerHTML=state.seasons.filter(s=>String(s.series_id)===String(state.selected.id)).map(s=>'<option value="'+s.id+'">'+esc(s.name||'Temporada '+s.season_number)+'</option>').join('');$('episodeSeasonSelect').value=ep.season_id;$('episodeNumber').value=ep.episode_number;$('episodeName').value=ep.title;$('episodeDescription').value=ep.description||'';$('episodeUrl').value=ep.source_url||'';$('episodeSubtitleUrl').value=ep.subtitle_url||'';$('episodeSubtitleFile').value='';$('episodeSubtitleLanguage').value=ep.subtitle_language||'es';$('episodeDuration').value=ep.duration_seconds||'';modal('episodeFormModal');}
 function editCurrentSeason(){const s=seasonById(state.selectedSeason);if(!s)return;$('seasonId').value=s.id;$('seasonName').value=s.name||'';$('seasonNumber').value=s.season_number;$('seasonDescription').value=s.description||'';modal('seasonFormModal');}
 async function deleteCurrentSeason(){if(!adminOnly()||!state.selectedSeason)return;if(!confirm('Eliminar esta temporada y todos sus episodios?'))return;const id=state.selectedSeason;const {error}=await supabase.from('anime_seasons').delete().eq('id',id);if(error){alert(error.message);return;}await loadData();await openDetails(state.selected.id);}
 async function deleteEpisode(ep){if(!confirm('¿Eliminar este episodio?'))return;const {error}=await supabase.from('anime_episodes').delete().eq('id',ep.id);if(error)alert(error.message);else{await loadData();await openDetails(state.selected.id);}}
