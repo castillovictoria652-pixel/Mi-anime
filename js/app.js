@@ -26,6 +26,14 @@ function syncNativeOrientation(mode){try{if(window.MiAnimePlatform.native)androi
 function syncNativeImmersive(enabled){try{if(window.MiAnimePlatform.native)androidNative?.setImmersiveMode?.(!!enabled);}catch(error){console.info('Modo inmersivo nativo no disponible:',error);}}
 // El motor usa directamente el elemento <video> HTML5; no envuelve ni sustituye el nodo.
 let subtitleTimingAdjustmentMs=0;
+let assSubtitleRenderer=null,assSubtitleModulePromise=null;
+async function renderAssSubtitle(source,language='es',originalUrl=''){
+ const button=$('subtitleLinkButton'),video=mediaEl();if(!video)throw new Error('No se encontró el vídeo.');clearExternalSubtitle();
+ assSubtitleModulePromise ||= import('https://cdn.jsdelivr.net/npm/jassub@2.5.38/+esm');
+ const mod=await assSubtitleModulePromise,JASSUB=mod.default||mod.JASSUB||mod,base='https://cdn.jsdelivr.net/npm/jassub@2.5.38/dist/';
+ assSubtitleRenderer=new JASSUB({video,subContent:source,workerUrl:base+'jassub-worker.js',wasmUrl:base+'jassub-worker.wasm',modernWasmUrl:base+'jassub-worker-modern.wasm'});await assSubtitleRenderer.ready;
+ button._subtitleOriginalText=source;button._subtitleLanguage=language;button._subtitleUrl=originalUrl;button.dataset.subtitleEnabled='true';button.setAttribute('aria-pressed','true');button.textContent='CC ✓';button.title='Desactivar subtítulos ASS';msg('playerNotice','Subtítulos ASS activos con estilos originales.');
+}
 function mediaEl(){return $('player')||null;}
 function mediaDuration(){const value=Number(mediaEl()?.duration);return Number.isFinite(value)&&value>0?value:0;}
 function onMediaPlaying(){syncNativePlayback(true);}
@@ -551,12 +559,7 @@ function subtitleFileToVtt(source,filename){
  const ext=String(filename||'').split('.').pop().toLowerCase();
  source=String(source||'').replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n');
  if(ext==='vtt'||/^WEBVTT(?:\s|$)/i.test(source.trimStart()))return source.trimStart().startsWith('WEBVTT')?source:'WEBVTT\n\n'+source;
- if(ext==='ass'||ext==='ssa'||/^\s*\[Script Info\]/i.test(source)){
-  const lines=source.split('\n');let format=[],cues=[];
-  const stamp=value=>{const m=String(value||'').trim().match(/^(\d+):(\d{2}):(\d{2})[.](\d{2,3})$/);if(!m)return '';const ms=m[4].length===2?Number(m[4])*10:Number(m[4]);return String(m[1]).padStart(2,'0')+':'+m[2]+':'+m[3]+'.'+String(ms).padStart(3,'0')};
-  for(const line of lines){if(/^\s*Format\s*:/i.test(line)){format=line.slice(line.indexOf(':')+1).split(',').map(x=>x.trim().toLowerCase());continue}if(!/^\s*Dialogue\s*:/i.test(line)||!format.length)continue;let rest=line.slice(line.indexOf(':')+1),fields=[];for(let i=0;i<format.length-1;i++){const comma=rest.indexOf(',');if(comma<0)break;fields.push(rest.slice(0,comma));rest=rest.slice(comma+1)}fields.push(rest);if(fields.length!==format.length)continue;const row=Object.fromEntries(format.map((key,i)=>[key,fields[i]])),begin=stamp(row.start),finish=stamp(row.end);const text=String(row.text||'').replace(/\{[^}]*\}/g,'').replace(/\\[Nn]/g,'\n').replace(/\\h/g,' ').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').trim();if(begin&&finish&&text)cues.push(begin+' --> '+finish+'\n'+text)}
-  if(!cues.length)throw new Error('El archivo ASS/SSA no contiene diálogos compatibles.');return 'WEBVTT\n\n'+cues.join('\n\n')+'\n';
- }
+
  if(!/-->/.test(source))throw new Error('El archivo no parece ser VTT, SRT o ASS.');
  return 'WEBVTT\n\n'+source.replace(/(\d{1,2}:\d{2}:\d{2}),(\d{1,3})/g,(_,time,ms)=>time+'.'+String(ms).padEnd(3,'0').slice(0,3));
 }
@@ -574,13 +577,14 @@ $('episodeForm').onsubmit=async e=>{
   if(subtitleFile){
    if(subtitleFile.size>10*1024*1024)throw new Error('El subtítulo supera el límite de 10 MB.');
    if(!/\.(vtt|srt|ass|ssa)$/i.test(subtitleFile.name))throw new Error('Selecciona un archivo VTT, SRT o ASS.');
-   const converted=subtitleFileToVtt(await subtitleFile.text(),subtitleFile.name);
-   const blob=new Blob([converted],{type:'text/vtt;charset=utf-8'});
-   if(blob.size>10*1024*1024)throw new Error('El subtítulo convertido supera el límite de 10 MB.');
+   const extension=subtitleFile.name.split('.').pop().toLowerCase(),original=await subtitleFile.text();
+   const isAss=extension==='ass'||extension==='ssa',storedText=isAss?original:subtitleFileToVtt(original,subtitleFile.name);
+   const blob=new Blob([storedText],{type:isAss?'text/plain;charset=utf-8':'text/vtt;charset=utf-8'});
+   if(blob.size>10*1024*1024)throw new Error('El subtítulo supera el límite de 10 MB.');
    if(!episodeId)episodeId=crypto.randomUUID();
-   const path='subtitles/'+seriesId+'/'+seasonId+'/'+episodeId+'.vtt';
-   msg('episodeUploadStatus','Subiendo subtítulo a Supabase…');
-   const {error:uploadError}=await supabase.storage.from('anime-subtitles').upload(path,blob,{cacheControl:'3600',upsert:true,contentType:'text/vtt'});
+   const path='subtitles/'+seriesId+'/'+seasonId+'/'+episodeId+'.'+(isAss?extension:'vtt');
+   msg('episodeUploadStatus',isAss?'Guardando ASS original en Supabase…':'Subiendo subtítulo a Supabase…');
+   const {error:uploadError}=await supabase.storage.from('anime-subtitles').upload(path,blob,{cacheControl:'3600',upsert:true,contentType:isAss?'text/plain':'text/vtt'});
    if(uploadError)throw new Error('No se pudo guardar el archivo de subtítulos en Supabase: '+uploadError.message);
    subtitleUrl=supabase.storage.from('anime-subtitles').getPublicUrl(path).data.publicUrl;
   }
@@ -714,6 +718,7 @@ function seekPlayer(delta){const video=mediaEl();if(!video||$('drivePlayer').cla
 $('playerRetryButton').onclick=retryCurrentSource;
  $('skipBack').onclick=()=>seekPlayer(-10);$('skipForward').onclick=()=>seekPlayer(10);
 function clearExternalSubtitle(){
+ if(assSubtitleRenderer){try{assSubtitleRenderer.destroy?.();assSubtitleRenderer.dispose?.();}catch{}assSubtitleRenderer=null;}
  const button=$('subtitleLinkButton');if(!button)return;
  const hadNativeTrack=!!button._subtitleTrackElement;
  if(hadNativeTrack){button._subtitleTrackElement.remove();button._subtitleTrackElement=null;}
@@ -808,7 +813,7 @@ async function addSubtitleFromLink(linkValue,language='es'){
   const response=await fetch(requestUrl.href,{mode:'cors',credentials:'omit'});if(!response.ok){const detail=await response.text().catch(()=> '');throw new Error(detail||'El servidor respondió '+response.status);}
   let text=await response.text();if(!text.trim()||text.length>8*1024*1024)throw new Error('El archivo está vacío o supera 8 MB.');
   text=text.replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n');
-  if(/^\s*\[Script Info\]/i.test(text)||/^\s*\[Events\]/im.test(text)){text=convertAssSubtitleToVtt(text);}
+  if(/^\s*(?:\[Script Info\]|\[Events\])/im.test(text)||/\.(?:ass|ssa)(?:$|[?#])/i.test(url.href)){await renderAssSubtitle(text,language,url.href);return;}
   else if(!/^WEBVTT(?:\s|$)/i.test(text.trimStart())){if(!/-->/.test(text))throw new Error('El archivo no parece ser VTT, SRT o ASS.');text='WEBVTT\n\n'+text.replace(/(\d{2}:\d{2}:\d{2}),(\d{3})/g,'$1.$2');}
   installExternalSubtitle(text,language,url.href,share.code?'pcloud':'external');
  }catch(error){button.textContent='CC';alert('No se pudo cargar el subtítulo. Verifica que el archivo de pCloud sea público y que corresponda a .srt, .vtt o .ass. Detalle: '+error.message);}
@@ -828,7 +833,8 @@ function adjustSubtitleTiming(deltaMs){
 }
 async function loadEpisodeSubtitle(ep){if(ep?.subtitle_url)await addSubtitleFromLink(ep.subtitle_url,ep.subtitle_language||'es');}
 function toggleSubtitleTrack(){
- const button=$('subtitleLinkButton'),video=mediaEl(),external=button?._subtitleTextTrack||button?._subtitleTrackElement?.track;
+ const button=$('subtitleLinkButton');if(assSubtitleRenderer){const enabled=button.dataset.subtitleEnabled!=='true';button.dataset.subtitleEnabled=String(enabled);button.setAttribute('aria-pressed',String(enabled));button.textContent=enabled?'CC ✓':'CC';button.title=enabled?'Desactivar subtítulos ASS':'Activar subtítulos ASS';const canvas=assSubtitleRenderer.canvas;if(canvas)canvas.style.display=enabled?'':'none';return;}
+ const video=mediaEl(),external=button?._subtitleTextTrack||button?._subtitleTrackElement?.track;
  const tracks=video?.textTracks;
  const track=external||Array.from({length:tracks?.length||0},(_,i)=>tracks[i]).find(item=>item.kind==='subtitles'||item.kind==='captions');
  if(track){const enabled=track.mode!=='showing';for(let i=0;i<(tracks?.length||0);i++)tracks[i].mode=tracks[i]===track&&enabled?'showing':'disabled';if(button){button.dataset.subtitleEnabled=String(enabled);button.setAttribute('aria-pressed',String(enabled));button.textContent=enabled?'CC ✓':'CC';button.title=enabled?'Desactivar subtítulos':'Activar subtítulos';}return;}
