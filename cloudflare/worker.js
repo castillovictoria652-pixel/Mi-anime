@@ -57,7 +57,7 @@ export default {
       const allowed = new Set(["worker.js", "jassub-worker.js", "jassub-worker.wasm", "jassub-worker-modern.wasm"]);
       if (!allowed.has(asset)) return new Response("Not Found", { status: 404 });
       try {
-        const packagePath = { "worker.js": "dist/browser/worker.js", "jassub-worker.js": "dist/wasm/jassub-worker.js", "jassub-worker.wasm": "dist/wasm/jassub-worker.wasm", "jassub-worker-modern.wasm": "dist/wasm/jassub-worker-modern.wasm" }[asset];
+        const packagePath = { "worker.js": "assets/worker.js", "jassub-worker.js": "assets/jassub-worker.js", "jassub-worker.wasm": "assets/jassub-worker.wasm", "jassub-worker-modern.wasm": "assets/jassub-worker-modern.wasm" }[asset];
         const upstream = await fetch("https://cdn.jsdelivr.net/npm/@scrpr/jassub@2.5.14-zimuzoo.2/" + packagePath, {
           method: request.method,
           headers: { "Accept": "*/*" },
