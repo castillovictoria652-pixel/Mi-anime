@@ -1,9 +1,16 @@
 name: Mi Anime syntax checks
 on:
-  push:
-    branches: [feature/catalog-player-refresh]
   pull_request:
     branches: [main]
+  push:
+    branches: [main, "rebuild/**"]
+    paths:
+      - "index.html"
+      - "js/app.js"
+      - "js/catalog-discovery.js"
+      - "js/supabase-loader.js"
+      - "sw.js"
+      - ".github/workflows/mi-anime-syntax.yml"
 jobs:
   syntax:
     runs-on: ubuntu-latest
@@ -14,13 +21,18 @@ jobs:
           node-version: 22
       - name: Check JavaScript syntax
         run: |
-          node --check js/app.js
-          node --check js/catalog-discovery.js
-      - name: Check required player and catalog wiring
+          node --input-type=module --check < js/app.js
+          node --input-type=module --check < js/catalog-discovery.js
+          node --input-type=module --check < js/supabase-loader.js
+          node --input-type=module --check < sw.js
+      - name: Check clean rebuild and preserved sources
         run: |
-          ! grep -q 'id="pcloudPlayer"' index.html
-          grep -q 'id="subtitleSyncMinus"' index.html
-          grep -q 'id="subtitleSyncPlus"' index.html
-          grep -q "mode:'video',kind:'pcloud-native'" js/app.js
-          grep -q 'function adjustSubtitleTiming' js/app.js
+          grep -q 'id="loginView"' index.html
+          grep -q 'id="authForm"' index.html
+          grep -q 'id="adminDiscovery"' index.html
+          grep -q 'id="providerSource"' index.html
           grep -q 'initCatalogDiscovery' js/app.js
+          grep -q "supabase.auth.signInWithPassword" js/app.js
+          grep -q "providerIds=\['allmanga','animeparadise','anikoto','megaplay','gogoanime'\]" js/catalog-discovery.js
+          ! grep -Eq 'id="(hero|homeShelves|catalogResults|detailModal|playerModal|player|drivePlayer)"' index.html
+          ! grep -Eiq 'player\.css|player-v3\.css|mi-anime-v2\.css|native-player|visual-effects|ui-v2|rebuild-ui' index.html sw.js
