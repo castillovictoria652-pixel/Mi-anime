@@ -44,22 +44,33 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: Bundle Cloudflare Worker in dry-run mode
         run: npx wrangler deploy --dry-run --outdir /tmp/mi-anime-worker --config wrangler.jsonc
-      - name: Validate application modules
+      - name: Validate clean application shell and preserved integrations
         run: |
           node --input-type=module --check < js/app.js
-          node --input-type=module --check < js/rust-engine.js
-          node --input-type=module --check < js/diagnostics.js
           node --input-type=module --check < js/catalog-discovery.js
-          node scripts/verify_route_contract.mjs
-          grep -Fq "'/api/'+path+'?'" js/catalog-discovery.js
-          grep -Fq 'api/media-proxy?url=' js/catalog-discovery.js
-          grep -Fq 'api/media-proxy?url=' js/catalog-discovery.js
-          grep -Fq 'mi-anime:play-provider-source' js/app.js
-          node --check js/visual-effects.js
-          node scripts/verify_memory_contract.mjs
+          node --input-type=module --check < js/supabase-loader.js
           node --input-type=module --check < sw.js
           node --input-type=module --check < cloudflare/worker.js
           node -e "JSON.parse(require('fs').readFileSync('wrangler.jsonc', 'utf8'))"
+          grep -Fq "createClient(SUPABASE_URL,SUPABASE_KEY)" js/app.js
+          grep -Fq "supabase.auth.signInWithPassword" js/app.js
+          grep -Fq "supabase.auth.onAuthStateChange" js/app.js
+          grep -Fq "initCatalogDiscovery" js/app.js
+          grep -Fq "mi-anime:play-provider-source" js/app.js
+          grep -Fq "providerIds=['allmanga','animeparadise','anikoto','megaplay','gogoanime']" js/catalog-discovery.js
+          grep -Fq "'/api/'+path+'?'" js/catalog-discovery.js
+          grep -Fq 'api/media-proxy?url=' js/catalog-discovery.js
+          grep -Fq 'new BloggerExtractor(sdkHttp)' cloudflare/worker.js
+          grep -Fq 'new AnimeParadiseProvider(sdkHttp)' cloudflare/worker.js
+          grep -Fq 'new AnikotoProvider(sdkHttp)' cloudflare/worker.js
+          grep -Fq 'new MegaPlayProvider(sdkHttp)' cloudflare/worker.js
+          grep -Fq 'metadataMangaSearchButton' index.html
+          grep -Fq 'id="providerSource"' index.html
+          grep -Fq 'id="providerResults"' index.html
+          grep -Fq 'id="adminDiscovery"' index.html
+          ! grep -Eq 'id="(hero|homeShelves|catalogResults|detailModal|playerModal|player|drivePlayer)"' index.html
+          ! grep -Eiq 'player\.css|player-v3\.css|mi-anime-v2\.css|native-player|visual-effects|ui-v2|rebuild-ui' index.html sw.js
+          grep -Eq "const CACHE_VERSION = 'mi-anime-clean-rebuild-v[0-9]+-[0-9]+'" sw.js
           grep -Fxq '/android/' .assetsignore
           grep -Fxq '/rust/' .assetsignore
           grep -Fxq '/cloudflare/' .assetsignore
@@ -68,57 +79,13 @@ jobs:
           grep -Fxq '/node_modules/' .assetsignore
           grep -Fxq '/package.json' .assetsignore
           grep -Fxq '/*.sql' .assetsignore
+          grep -Fxq '/native/' .assetsignore
+          grep -Fxq '/tools/' .assetsignore
           grep -Fq "source_type in ('direct','cloudinary','google_drive','hls')" database/migration-v2.sql
-          grep -Fq 'id="profileMenu"' index.html
-          grep -Fq 'id="genreChips"' index.html
-          grep -Fq 'id="skipBack"' index.html
-          grep -Fq 'id="skipForward"' index.html
-          grep -Fq 'css/mi-anime-v2.css' index.html
-          grep -Fq 'js/visual-effects.js' index.html
-          grep -Fq '.app-sidebar' css/mi-anime-v2.css
-          grep -Fq '/native/' .assetsignore
-          grep -Fq '/tools/' .assetsignore
-          grep -Fq 'function renderGenreChips()' js/app.js
-          grep -Fq 'function seekPlayer(delta)' js/app.js
-          grep -Fq "versionName '1.5.0'" android/app/build.gradle
-          grep -Fq 'BRIDGE_VERSION = "1.5.0"' android/app/src/main/java/com/mianime/app/MainActivity.kt
-          grep -Eq "const CACHE_VERSION = 'mi-anime-shell-v[0-9]+(-[a-z0-9-]+)?'" sw.js
-          grep -Fq 'const progressWriteAt=new Map()' js/app.js
-          grep -Fq 'analyzeDashManifest' js/rust-engine.js
-          grep -Fq 'classifyMediaUrlJS' js/app.js
+          grep -Fq 'series_media_category_check' database/migrations/20261120_add_media_category.sql
           grep -Fq 'url.pathname === "/api/catalog"' cloudflare/worker.js
           grep -Fq 'new FetchTransport()' cloudflare/worker.js
           grep -Fq 'url.pathname === "/api/media-proxy"' cloudflare/worker.js
-          grep -Fq 'new BloggerExtractor(sdkHttp)' cloudflare/worker.js
-          grep -Fq 'new AnimeParadiseProvider(sdkHttp)' cloudflare/worker.js
-          grep -Fq 'new AnikotoProvider(sdkHttp)' cloudflare/worker.js
-          grep -Fq 'new MegaPlayProvider(sdkHttp)' cloudflare/worker.js
-          grep -Fq 'value="auto"' index.html
-          grep -Fq "providerIds=['allmanga','animeparadise','anikoto','megaplay','gogoanime']" js/catalog-discovery.js
-          grep -Fq 'metadataMangaSearchButton' index.html
-          grep -Fq 'id="contentCategory"' index.html
-          grep -Fq 'media_category' js/app.js
-          grep -Fq 'series_media_category_check' database/migrations/20261120_add_media_category.sql
-          grep -Fq 'const rustKind=classifyMediaUrlJS(u)' js/app.js
-          ! grep -Fq 'window.miAnimeRust?.normalizeSearchQuery' js/app.js
-          grep -Fq 'fun setImmersiveMode(enabled: Boolean)' android/app/src/main/java/com/mianime/app/MainActivity.kt
-          grep -Fq 'pub fn analyze_dash_manifest' rust/src/lib.rs
-          ! grep -Fq 'subtitle_url' database/migration-v2.sql
-          grep -Fq "addEventListener('pause',flushActiveProgress)" js/app.js
-          grep -Fq 'playEpisode(ep,Number(h.progress_seconds)||0)' js/app.js
-          grep -Fq "player.retry-resume" js/app.js
-          grep -Fq 'const USER_HISTORY_KEY=' js/app.js
-          grep -Fq 'saveCachedUserHistory()' js/app.js
-          grep -Fq "p.one('loadedmetadata'" js/app.js
-          node --input-type=module --check < js/native-player.js
-          grep -Fq 'createNativePlayer' js/app.js
-          ! grep -Eiq 'videojs|Video\\.js|player-v2' js/app.js
-          grep -Fq 'nativePlayerAvailable: input.nativePlayerReady' js/platform-contracts.js
-          grep -Fq 'nativePlayerReady: boolean' src/platform-contracts.ts
-          grep -Fq 'mi-anime-shell-v63-native-player' sw.js
-          ! grep -Eiq 'mux-uploader|vjs.zencdn.net|videojs' index.html
-          grep -Fq '.vjs-subs-caps-button' css/player.css
-          grep -Fq '.subtitle-link-button' css/player.css
 
   rust:
     name: Rust regression tests
