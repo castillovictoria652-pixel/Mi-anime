@@ -2,7 +2,7 @@
 "use strict";
 let catalog=[];
 const $=id=>document.getElementById(id), rows=$("rows"), playerView=$("playerView");
-let selected=null,detailItem=null;
+let selected=null,detailItem=null,isAdmin=false;
 const PLAYER_SETTINGS_KEY="miAnimeStreamHubPlayerSettings";
 const defaultPlayerSettings={speed:"1",subs:"off",brightness:"100",contrast:"100",fit:"contain"};
 function readPlayerSettings(){try{const saved=JSON.parse(localStorage.getItem(PLAYER_SETTINGS_KEY)||"{}");return {...defaultPlayerSettings,...saved};}catch{return {...defaultPlayerSettings};}}
@@ -45,7 +45,21 @@ function renderHomeEpisodes(){
  if(ids.includes(keep))season.value=keep;
  const visible=eps.filter(ep=>!season.value||String(ep.season_id||ep.season_number||"1")===season.value),list=$("homeEpisodeList");
  list.replaceChildren();
- visible.forEach(ep=>{const b=document.createElement("button");b.type="button";b.className="home-episode";const title=document.createElement("b");title.textContent="E"+String(ep.episode_number||"—").padStart(2,"0")+" · "+(ep.title||"Episodio");const small=document.createElement("small");small.textContent=ep.duration_seconds?Math.round(ep.duration_seconds/60)+" min":"Disponible";const desc=document.createElement("p");desc.textContent=ep.description||"Reproducir episodio";b.append(title,small,desc);b.onclick=()=>{hideDetails();playEpisode(ep);};list.append(b);});
+ visible.forEach(ep=>{
+  const card=document.createElement("article");card.className="home-episode-card";
+  const play=document.createElement("button");play.type="button";play.className="home-episode";
+  const title=document.createElement("b");title.textContent="E"+String(ep.episode_number||"—").padStart(2,"0")+" · "+(ep.title||"Episodio");
+  const small=document.createElement("small");small.textContent=ep.duration_seconds?Math.round(ep.duration_seconds/60)+" min":"Disponible";
+  const desc=document.createElement("p");desc.textContent=ep.description||"Reproducir episodio";
+  play.append(title,small,desc);play.onclick=()=>{hideDetails();playEpisode(ep);};card.append(play);
+  if(isAdmin){
+   const edit=document.createElement("button");edit.type="button";edit.className="home-episode-edit";edit.textContent="✎ Editar capítulo";
+   edit.setAttribute("aria-label","Editar "+(ep.title||"episodio "+ep.episode_number));
+   edit.onclick=()=>window.parent.postMessage({type:"MIANIME_ADMIN_EDIT_EPISODE",episodeId:ep.id},location.origin);
+   card.append(edit);
+  }
+  list.append(card);
+ });
  $("homeSeasonSelect").parentElement.style.display=ids.length>1?"flex":"none";
  $("detailEpisodes").style.display=eps.length?"block":"none";
 }
@@ -90,7 +104,7 @@ window.addEventListener("message",event=>{
 const adminButton=$("adminHomeButton");
 window.addEventListener("message",event=>{
   if(event.origin!==location.origin||event.source!==window.parent)return;
-  if(event.data?.type==="MIANIME_ADMIN_STATUS")adminButton.style.display=event.data.enabled?"inline-flex":"none";
+  if(event.data?.type==="MIANIME_ADMIN_STATUS"){isAdmin=!!event.data.enabled;adminButton.style.display=isAdmin?"inline-flex":"none";if(detailItem)renderHomeEpisodes();}
 });
 adminButton.onclick=()=>window.parent.postMessage({type:"MIANIME_ADMIN_OPEN"},location.origin);
 window.parent.postMessage({type:"MIANIME_ADMIN_STATUS_REQUEST"},location.origin);
