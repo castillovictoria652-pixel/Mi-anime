@@ -5,6 +5,7 @@ on:
     branches: [main, "upgrade/**", "feature/**", "rebuild/**"]
     paths:
       - "js/**"
+      - "streamhub/**"
       - "css/**"
       - "rust/**"
       - "cloudflare/**"
@@ -47,6 +48,8 @@ jobs:
       - name: Validate application modules
         run: |
           node --input-type=module --check < js/app.js
+          node --check streamhub/Js/app.js
+          test "$(grep -c 'data-admin-action=' index.html)" -eq 35
           node --input-type=module --check < js/rust-engine.js
           node --input-type=module --check < js/diagnostics.js
           node --input-type=module --check < js/catalog-discovery.js
