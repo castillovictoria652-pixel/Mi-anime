@@ -16,11 +16,11 @@ jobs:
         run: |
           node --input-type=module --check < js/app.js
           node --input-type=module --check < js/catalog-discovery.js
-      - name: Check required player and catalog wiring
+      - name: Check current player and catalog wiring
         run: |
-          ! grep -q 'id="pcloudPlayer"' index.html
-          grep -q 'id="subtitleSyncMinus"' index.html
-          grep -q 'id="subtitleSyncPlus"' index.html
-          grep -q "mode:'video',kind:'pcloud-native'" js/app.js
-          grep -q 'function adjustSubtitleTiming' js/app.js
           grep -q 'initCatalogDiscovery' js/app.js
+          grep -q 'data-admin-action=' index.html
+          grep -q 'MIANIME_STREAMHUB_CATALOG' streamhub/Js/app.js
+          grep -q 'MIANIME_STREAMHUB_CATALOG_REQUEST' streamhub/Js/app.js
+          grep -q 'settingsClose' streamhub/index.html
+          grep -q 'mi-anime-shell-v66-admin-settings' sw.js
