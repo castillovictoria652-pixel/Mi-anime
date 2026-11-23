@@ -974,7 +974,7 @@ async function runAdminAction(action){
    case 'edit-episode':await editQuickEpisode();break;
    case 'delete-episode':if(ep){const owner=state.titles.find(x=>String(x.id)===String(ep.series_id));if(owner)await openQuickTitle(owner);await deleteEpisode(ep);}else requireQuickEpisode();break;
    case 'source-episode':await editQuickEpisode('episodeUrl');break;
-   case 'subtitle-episode':await editQuickEpisode('episodeSubtitleUrl');break;
+   case 'subtitle-episode':await editQuickEpisode('episodeSubtitleFile');break;
    case 'subtitle-language':await editQuickEpisode('episodeSubtitleLanguage');break;
    case 'duration-episode':await editQuickEpisode('episodeDuration');break;
    case 'edit-poster':if(t){editTitle(t);$('contentPoster').focus();}else requireQuickTitle();break;
