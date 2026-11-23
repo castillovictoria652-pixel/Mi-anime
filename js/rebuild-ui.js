@@ -23,3 +23,49 @@ if (authForm && email) {
     if (email.value) email.reportValidity();
   });
 }
+
+
+/* StreamHub is the only active catalog/player surface after authentication. */
+(() => {
+  const appView = document.getElementById('appView');
+  if (!appView) return;
+
+  const mount = () => {
+    if (document.getElementById('streamhubFrame')) return;
+    const style = document.createElement('style');
+    style.id = 'streamhub-exclusive-style';
+    style.textContent = `
+      #appView > aside,
+      #appView > header,
+      #appView > #offlineStatus,
+      #appView > main,
+      #appView > footer,
+      #appView > .modal,
+      #appView > section.modal,
+      #appView > section.player-page,
+      #appView > #playerModal,
+      #appView > #profileModal { display:none !important; }
+      #streamhubHost { position:fixed !important; inset:0 !important; z-index:9999 !important; display:block !important; background:#080b16; }
+      #streamhubFrame { width:100%; height:100%; border:0; display:block; background:#080b16; }
+    `;
+    document.head.appendChild(style);
+
+    const host = document.createElement('div');
+    host.id = 'streamhubHost';
+    const frame = document.createElement('iframe');
+    frame.id = 'streamhubFrame';
+    frame.title = 'Mi Anime';
+    frame.src = '/streamhub/index.html';
+    frame.allow = 'autoplay; fullscreen; picture-in-picture; encrypted-media';
+    frame.setAttribute('allowfullscreen', '');
+    host.appendChild(frame);
+    appView.appendChild(host);
+  };
+
+  const check = () => {
+    if (!appView.classList.contains('hidden')) mount();
+  };
+
+  check();
+  new MutationObserver(check).observe(appView, { attributes:true, attributeFilter:['class','style'] });
+})();
