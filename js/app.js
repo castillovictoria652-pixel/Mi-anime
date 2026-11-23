@@ -940,7 +940,7 @@ async function runAdminAction(action){
    case 'edit-rating':if(t){editTitle(t);$('contentRating').focus();}else requireQuickTitle();break;
    case 'preview-episode':if(ep)playEpisode(ep);else requireQuickEpisode();break;
    case 'discover-anime':setAdminTab('discovery');$('metadataSearch')?.focus();break;
-   case 'search-manga':setAdminTab('discovery');$('metadataSearch')?.focus();break;
+   case 'search-manga':{setAdminTab('discovery');const query=prompt('¿Qué manga quieres buscar?');if(query){$('metadataSearch').value=query.trim();$('metadataMangaSearchButton').click();}else $('metadataSearch')?.focus();break;}
    case 'trending':setAdminTab('discovery');document.querySelector('[data-metadata-browse="trending"]')?.click();break;
    case 'seasonal':setAdminTab('discovery');document.querySelector('[data-metadata-browse="seasonal"]')?.click();break;
    case 'top-rated':setAdminTab('discovery');document.querySelector('[data-metadata-browse="top"]')?.click();break;
