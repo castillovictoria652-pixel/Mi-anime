@@ -5,19 +5,19 @@
  const notice=$("notice"),select=$("subs"),native=$("player").querySelector("video");
  try{
   let request=value;const u=new URL(value,location.href);
-  if(/(?:^|\\.)pcloud\\.(?:com|link)$/i.test(u.hostname)){
+  if(/(?:^|\.)pcloud\.(?:com|link)$/i.test(u.hostname)){
    const q=u.searchParams,h=new URLSearchParams(u.hash.replace(/^#/,"")),code=q.get("code")||h.get("code")||"",fileid=q.get("fileid")||h.get("fileid")||"";
-   if(code){const p=new URLSearchParams({code});if(/^\\d{5,20}$/.test(fileid))p.set("fileid",fileid);request="/api/pcloud-subtitle?"+p.toString()}
+   if(code){const p=new URLSearchParams({code});if(/^\d{5,20}$/.test(fileid))p.set("fileid",fileid);request="/api/pcloud-subtitle?"+p.toString()}
   }
   const res=await fetch(request,{mode:"cors",credentials:"omit"});if(!res.ok)throw new Error("HTTP "+res.status);
   let source=await res.text();if(!source.trim()||source.length>8*1024*1024)throw new Error("El archivo está vacío o supera 8 MB.");
-  source=source.replace(/^\\uFEFF/,"").replace(/\\r\\n?/g,"\\n");
+  source=source.replace(/^\uFEFF/,"").replace(/\r\n?/g,"\n");
   let vtt;
-  if(/^\\s*(?:\\[Script Info\\]|\\[V4 Styles\\]|\\[Events\\])/i.test(source))vtt=assToVtt(source);
-  else if(/^WEBVTT(?:\\s|$)/i.test(source.trimStart()))vtt=source;
+  if(/^\s*(?:\[Script Info\]|\[V4 Styles\]|\[Events\])/i.test(source))vtt=assToVtt(source);
+  else if(/^WEBVTT(?:\s|$)/i.test(source.trimStart()))vtt=source;
   else{
    if(!/-->/.test(source))throw new Error("El archivo no parece ser VTT, SRT o ASS.");
-   vtt="WEBVTT\\n\\n"+source.replace(/(\\d{1,2}:\\d{2}:\\d{2}),([\\d]{1,3})/g,(_,t,ms)=>t+"."+String(ms).padEnd(3,"0").slice(0,3));
+   vtt="WEBVTT\n\n"+source.replace(/(\d{1,2}:\d{2}:\d{2}),([\d]{1,3})/g,(_,t,ms)=>t+"."+String(ms).padEnd(3,"0").slice(0,3));
   }
   const blob=URL.createObjectURL(new Blob([vtt],{type:"text/vtt;charset=utf-8"}));
   const old=native.querySelectorAll("track[data-mi-anime-subtitle]");
@@ -34,19 +34,19 @@
  }catch(e){notice.textContent="No se pudo cargar el subtítulo: "+(e?.message||"error");}
 }
 function assToVtt(source){
- const lines=source.replace(/^\\uFEFF/,"").split(/\\r?\\n/);let format=[],cues=[];
- const stamp=value=>{const m=String(value||"").trim().match(/^(\\d+):(\\d{2}):(\\d{2})[.](\\d{2,3})$/);if(!m)return "";const ms=m[4].length===2?Number(m[4])*10:Number(m[4]);return String(m[1]).padStart(2,"0")+":"+m[2]+":"+m[3]+"."+String(ms).padStart(3,"0")};
+ const lines=source.replace(/^\uFEFF/,"").split(/\r?\n/);let format=[],cues=[];
+ const stamp=value=>{const m=String(value||"").trim().match(/^(\d+):(\d{2}):(\d{2})[.](\d{2,3})$/);if(!m)return "";const ms=m[4].length===2?Number(m[4])*10:Number(m[4]);return String(m[1]).padStart(2,"0")+":"+m[2]+":"+m[3]+"."+String(ms).padStart(3,"0")};
  for(const line of lines){
-  if(/^\\s*Format\\s*:/i.test(line)){format=line.slice(line.indexOf(":")+1).split(",").map(x=>x.trim().toLowerCase());continue}
-  if(!/^\\s*Dialogue\\s*:/i.test(line)||!format.length)continue;
+  if(/^\s*Format\s*:/i.test(line)){format=line.slice(line.indexOf(":")+1).split(",").map(x=>x.trim().toLowerCase());continue}
+  if(!/^\s*Dialogue\s*:/i.test(line)||!format.length)continue;
   let rest=line.slice(line.indexOf(":")+1),fields=[];
   for(let i=0;i<format.length-1;i++){const comma=rest.indexOf(",");if(comma<0)break;fields.push(rest.slice(0,comma));rest=rest.slice(comma+1)}
   fields.push(rest);if(fields.length!==format.length)continue;
   const row=Object.fromEntries(format.map((key,i)=>[key,fields[i]])),start=stamp(row.start),end=stamp(row.end);
-  let text=String(row.text||"").replace(/\\{[^}]*\\}/g,"").replace(/\\\\[Nn]/g,"\\n").replace(/\\\\h/g," ").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").trim();
-  if(start&&end&&text)cues.push(start+" --> "+end+"\\n"+text);
+  let text=String(row.text||"").replace(/\{[^}]*\}/g,"").replace(/\\[Nn]/g,"\n").replace(/\\h/g," ").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").trim();
+  if(start&&end&&text)cues.push(start+" --> "+end+"\n"+text);
  }
  if(!cues.length)throw new Error("El archivo ASS no contiene diálogos compatibles.");
- return "WEBVTT\\n\\n"+cues.join("\\n\\n")+"\\n";
+ return "WEBVTT\n\n"+cues.join("\n\n")+"\n";
 }
 function apply(){video.playbackRate(Number(settings.speed)||1);const v=$("player").querySelector("video");v.style.filter="brightness("+settings.brightness+"%) contrast("+settings.contrast+"%)";v.style.objectFit=settings.fit}$("speed").onchange=e=>{settings.speed=e.target.value;apply();save()};$("subs").onchange=e=>{settings.subs=e.target.value;const tracks=video.textTracks();for(let i=0;i<tracks.length;i++){if(tracks[i].kind==="subtitles")tracks[i].mode=settings.subs!=="off"&&(tracks[i].language===settings.subs||tracks[i].language==="")?"showing":"disabled"}save()};["brightness","contrast","fit"].forEach(id=>$(id).oninput=()=>{settings[id]=$(id).value;apply();save()});$("fullscreen").onclick=()=>{const target=$("externalPlayer").classList.contains("hidden")?$("player"):$("externalPlayer");if(!document.fullscreenElement)(target.requestFullscreen||target.webkitRequestFullscreen)?.call(target);else document.exitFullscreen?.()};$("pip").onclick=async()=>{try{const v=$("player").querySelector("video");if(document.pictureInPictureElement)await document.exitPictureInPicture();else await v.requestPictureInPicture()}catch{}};$("back").onclick=()=>{if(history.length>1)history.back();else location.href="/"};start()})();
