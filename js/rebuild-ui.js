@@ -46,6 +46,7 @@ if (authForm && email) {
       #appView > #playerModal,
       #appView > #profileModal { display:none !important; }
       #streamhubHost { position:fixed !important; inset:0 !important; z-index:9999 !important; display:block !important; background:#080b16; }
+      #streamhubHost.admin-mode { display:none !important; }
       #streamhubFrame { width:100%; height:100%; border:0; display:block; background:#080b16; }
     `;
     document.head.appendChild(style);
@@ -68,4 +69,27 @@ if (authForm && email) {
 
   check();
   new MutationObserver(check).observe(appView, { attributes:true, attributeFilter:['class','style'] });
+  const frameMessage = event => {
+    const frame = document.getElementById('streamhubFrame');
+    if (!frame || event.source !== frame.contentWindow || event.origin !== location.origin) return;
+    const adminEntry = document.getElementById('profileMenuAdmin');
+    const isAdmin = !!adminEntry && !adminEntry.classList.contains('hidden');
+    if (event.data?.type === 'MIANIME_ADMIN_STATUS_REQUEST') {
+      frame.contentWindow.postMessage({ type:'MIANIME_ADMIN_STATUS', enabled:isAdmin }, location.origin);
+    }
+    if (event.data?.type === 'MIANIME_ADMIN_OPEN' && isAdmin) {
+      host.classList.add('admin-mode');
+      adminEntry.click();
+    }
+  };
+  window.addEventListener('message', frameMessage);
+  const adminModal = document.getElementById('adminModal');
+  if (adminModal) {
+    const syncAdminLayer = () => {
+      host.classList.toggle('admin-mode', adminModal.classList.contains('open'));
+    };
+    new MutationObserver(syncAdminLayer).observe(adminModal, { attributes:true, attributeFilter:['class'] });
+    syncAdminLayer();
+  }
+
 })();
