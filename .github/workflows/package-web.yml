@@ -6,6 +6,7 @@ on:
       - "index.html"
       - "css/**"
       - "js/**"
+      - "streamhub/**"
       - "sw.js"
       - "manifest.webmanifest"
       - "cloudflare/**"
@@ -27,7 +28,7 @@ jobs:
           rm -rf package
           mkdir -p package/Mi-Anime
           cp index.html sw.js manifest.webmanifest wrangler.jsonc .assetsignore package/Mi-Anime/
-          cp -R css js cloudflare wasm package/Mi-Anime/
+          cp -R css js streamhub cloudflare wasm package/Mi-Anime/
           cd package
           zip -r Mi-Anime-Web.zip Mi-Anime
       - name: Upload web ZIP
