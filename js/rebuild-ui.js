@@ -83,6 +83,16 @@ if (authForm && email) {
     }
   };
   window.addEventListener('message', frameMessage);
+  const adminEntry = document.getElementById('profileMenuAdmin');
+  const publishAdminStatus = () => {
+    const frame = document.getElementById('streamhubFrame');
+    if (!frame?.contentWindow) return;
+    const enabled = !!adminEntry && !adminEntry.classList.contains('hidden');
+    frame.contentWindow.postMessage({ type:'MIANIME_ADMIN_STATUS', enabled }, location.origin);
+  };
+  if (adminEntry) new MutationObserver(publishAdminStatus).observe(adminEntry, { attributes:true, attributeFilter:['class'] });
+  window.addEventListener('load', publishAdminStatus, { once:true });
+
   const adminModal = document.getElementById('adminModal');
   if (adminModal) {
     const syncAdminLayer = () => {
