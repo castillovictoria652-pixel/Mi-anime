@@ -29,7 +29,7 @@ let subtitleTimingAdjustmentMs=0;
 let assSubtitleRenderer=null,assSubtitleModulePromise=null;
 async function renderAssSubtitle(source,language='es',originalUrl=''){
  const button=$('subtitleLinkButton'),video=mediaEl();if(!video)throw new Error('No se encontró el vídeo.');clearExternalSubtitle();
- assSubtitleModulePromise ||= import('https://cdn.jsdelivr.net/npm/@scrpr/jassub@2.5.14-zimuzoo.1/+esm');
+ assSubtitleModulePromise ||= import('https://cdn.jsdelivr.net/npm/@scrpr/jassub@2.5.14-zimuzoo.2/+esm');
  const mod=await assSubtitleModulePromise,JASSUB=mod.default||mod.JASSUB||mod,base='/jassub-assets/';
  assSubtitleRenderer=new JASSUB({video,subContent:source,workerUrl:base+'worker.js',wasmUrl:base+'jassub-worker.wasm',modernWasmUrl:base+'jassub-worker-modern.wasm'});await assSubtitleRenderer.ready;
  button._subtitleOriginalText=source;button._subtitleLanguage=language;button._subtitleUrl=originalUrl;button.dataset.subtitleEnabled='true';button.setAttribute('aria-pressed','true');button.textContent='CC ✓';button.title='Desactivar subtítulos ASS';msg('playerNotice','Subtítulos ASS activos con estilos originales.');
