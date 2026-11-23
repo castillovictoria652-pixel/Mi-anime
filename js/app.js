@@ -954,7 +954,7 @@ async function openQuickTitle(t){await openDetails(t.id);}
 async function editQuickEpisode(field){
  const ep=requireQuickEpisode();if(!ep)return;
  const t=state.titles.find(x=>String(x.id)===String(ep.series_id));if(!t)return;
- await openQuickTitle(t);state.selectedSeason=ep.season_id;editEpisode(ep);
+ await openQuickTitle(t);state.selectedSeason=ep.season_id;modal('detailModal',false);editEpisode(ep);
  if(field)$(field)?.focus();
 }
 async function runAdminAction(action){
@@ -967,12 +967,12 @@ async function runAdminAction(action){
    case 'add-movie':newTitle('movie');break;
    case 'edit-title':if(t)editTitle(t);else requireQuickTitle();break;
    case 'delete-title':if(t)await deleteTitle(t);else requireQuickTitle();break;
-   case 'create-season':if(t){await openQuickTitle(t);$('addSeason').click();}else requireQuickTitle();break;
-   case 'edit-season':if(t&&season){await openQuickTitle(t);state.selectedSeason=season.id;editCurrentSeason();}else alert('Selecciona un título y una temporada.');break;
-   case 'delete-season':if(t&&season){await openQuickTitle(t);state.selectedSeason=season.id;await deleteCurrentSeason();}else alert('Selecciona un título y una temporada.');break;
-   case 'create-episode':if(t){await openQuickTitle(t);$('addEpisode').click();if(season){$('episodeSeasonSelect').value=season.id;$('episodeNumber').value=episodesForSeason(season.id).length+1;}}else requireQuickTitle();break;
+   case 'create-season':if(t){await openQuickTitle(t);modal('detailModal',false);$('addSeason').click();}else requireQuickTitle();break;
+   case 'edit-season':if(t&&season){await openQuickTitle(t);state.selectedSeason=season.id;modal('detailModal',false);editCurrentSeason();}else alert('Selecciona un título y una temporada.');break;
+   case 'delete-season':if(t&&season){await openQuickTitle(t);state.selectedSeason=season.id;modal('detailModal',false);await deleteCurrentSeason();}else alert('Selecciona un título y una temporada.');break;
+   case 'create-episode':if(t){await openQuickTitle(t);modal('detailModal',false);$('addEpisode').click();if(season){$('episodeSeasonSelect').value=season.id;$('episodeNumber').value=episodesForSeason(season.id).length+1;}}else requireQuickTitle();break;
    case 'edit-episode':await editQuickEpisode();break;
-   case 'delete-episode':if(ep){const owner=state.titles.find(x=>String(x.id)===String(ep.series_id));if(owner)await openQuickTitle(owner);await deleteEpisode(ep);}else requireQuickEpisode();break;
+   case 'delete-episode':if(ep){const owner=state.titles.find(x=>String(x.id)===String(ep.series_id));if(owner){await openQuickTitle(owner);modal('detailModal',false);}await deleteEpisode(ep);}else requireQuickEpisode();break;
    case 'source-episode':await editQuickEpisode('episodeUrl');break;
    case 'subtitle-episode':await editQuickEpisode('episodeSubtitleFile');break;
    case 'subtitle-language':await editQuickEpisode('episodeSubtitleLanguage');break;
@@ -983,7 +983,7 @@ async function runAdminAction(action){
    case 'edit-rating':if(t){editTitle(t);$('contentRating').focus();}else requireQuickTitle();break;
    case 'preview-episode':if(ep)playEpisode(ep);else requireQuickEpisode();break;
    case 'discover-anime':setAdminTab('discovery');$('metadataSearch')?.focus();break;
-   case 'search-manga':{setAdminTab('discovery');const query=prompt('¿Qué manga quieres buscar?');if(query){$('metadataSearch').value=query.trim();$('metadataMangaSearchButton').click();}else $('metadataSearch')?.focus();break;}
+   case 'search-manga':{setAdminTab('discovery');$('metadataSearch')?.focus();msg('metadataStatus','Escribe el título del manga y pulsa «Buscar manga».');break;}
    case 'trending':setAdminTab('discovery');document.querySelector('[data-metadata-browse="trending"]')?.click();break;
    case 'seasonal':setAdminTab('discovery');document.querySelector('[data-metadata-browse="seasonal"]')?.click();break;
    case 'top-rated':setAdminTab('discovery');document.querySelector('[data-metadata-browse="top"]')?.click();break;
@@ -1037,7 +1037,7 @@ $('profileButton').onclick=event=>{event.stopPropagation();const menu=$('profile
 document.addEventListener('click',event=>{if(!$('profileMenu').contains(event.target)&&event.target!==$('profileButton'))closeProfileMenu();});
 document.addEventListener('keydown',event=>{if(event.key==='Escape')closeProfileMenu();});
 $('profileMenuProfile').onclick=()=>{closeProfileMenu();if(!state.user){$('loginView').classList.remove('hidden');$('appView').classList.add('hidden');authMode('login');return;}if(state.profile){$('profileName').value=state.profile.display_name||'';$('profileAvatar').value=state.profile.avatar_url||'';}history.pushState({miAnimeRoute:'profile',returnView:state.view},'',appRouteUrl('profile'));setPageRouteClass('profile');setPageRouteClass('profile');modal('profileModal');};
-$('profileMenuAdmin').onclick=()=>{closeProfileMenu();if(!adminOnly())return;renderAdmin();modal('adminModal');};
+$('profileMenuAdmin').onclick=()=>{closeProfileMenu();if(!adminOnly())return;renderAdmin();history.pushState({miAnimeRoute:'admin',returnView:state.view},'',appRouteUrl('admin'));setPageRouteClass('admin');modal('adminModal');};
 $('profileMenuLogout').onclick=async()=>{closeProfileMenu();await supabase.auth.signOut();};
 $('profileMenuExit').onclick=()=>{closeProfileMenu();state.guest=false;state.user=null;state.admin=false;state.history=[];state.watched=new Set();history.replaceState({miAnimeRoute:'login'},'', '/login');$('appView').classList.add('hidden');$('loginView').classList.remove('hidden');authMode('login');};
 $('profileForm').onsubmit=async e=>{e.preventDefault();const {error}=await supabase.from('anime_profiles').upsert({id:state.user.id,display_name:$('profileName').value.trim(),avatar_url:$('profileAvatar').value.trim()},{onConflict:'id'});if(error)alert(error.message);else{modal('profileModal',false);await loadData();}};
