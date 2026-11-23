@@ -856,7 +856,93 @@ $('episodesButton').onclick=()=>{const seriesId=state.activeEpisode?.series_id;i
 async function toggleWatchlist(id){if(state.guest){alert('Inicia sesión para usar Mi lista.');return;}const key=String(id);if(state.watchlist.has(key)){const {error}=await supabase.from('anime_watchlist').delete().eq('user_id',state.user.id).eq('series_id',key);if(error)alert(error.message);else state.watchlist.delete(key);}else{const {error}=await supabase.from('anime_watchlist').insert({user_id:state.user.id,series_id:key});if(error)alert(error.message);else state.watchlist.add(key);}if(state.selected) $('toggleWatchlist').textContent=state.watchlist.has(key)?'✓ En mi lista':'＋ Mi lista';render();}
 $('adminOpen').onclick=()=>{if(!adminOnly())return;renderAdmin();history.pushState({miAnimeRoute:'admin',returnView:state.view},'',appRouteUrl('admin'));setPageRouteClass('admin');modal('adminModal');};
 document.querySelectorAll('[data-admin-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-admin-tab]').forEach(x=>x.classList.toggle('active',x===b));['dashboard','content','discovery','cloud','users','diagnostics'].forEach(x=>$('admin'+x[0].toUpperCase()+x.slice(1)).classList.toggle('hidden',x!==b.dataset.adminTab));if(b.dataset.adminTab==='users')loadUsers();if(b.dataset.adminTab==='diagnostics')renderDiagnosticsPanel();});
-function renderAdmin(){$('statTitles').textContent=state.titles.length;$('statSeasons').textContent=state.seasons.length;$('statEpisodes').textContent=state.episodes.length;$('statUsers').textContent='—';$('adminCatalog').replaceChildren(...state.titles.map(t=>{const r=document.createElement('div');r.className='admin-row';r.innerHTML='<span><b>'+esc(t.name)+'</b><small>'+(t.type==='movie'?'Película':'Serie')+'</small></span><button class="secondary">Editar</button><button class="danger">Eliminar</button>';r.querySelector('.secondary').onclick=()=>editTitle(t);r.querySelector('.danger').onclick=()=>deleteTitle(t);return r;}));}
+function renderAdmin(){
+ $('statTitles').textContent=state.titles.length;$('statSeasons').textContent=state.seasons.length;$('statEpisodes').textContent=state.episodes.length;$('statUsers').textContent='—';
+ $('adminCatalog').replaceChildren(...state.titles.map(t=>{const r=document.createElement('div');r.className='admin-row';r.innerHTML='<span><b>'+esc(t.name)+'</b><small>'+(t.type==='movie'?'Película':'Serie')+'</small></span><button class="secondary">Editar</button><button class="danger">Eliminar</button>';r.querySelector('.secondary').onclick=()=>editTitle(t);r.querySelector('.danger').onclick=()=>deleteTitle(t);return r;}));
+ syncAdminQuickSelectors();
+}
+function syncAdminQuickSelectors(){
+ const titleSelect=$('adminQuickTitle'),seasonSelect=$('adminQuickSeason'),episodeSelect=$('adminQuickEpisode');
+ if(!titleSelect||!seasonSelect||!episodeSelect)return;
+ const oldTitle=titleSelect.value,oldSeason=seasonSelect.value,oldEpisode=episodeSelect.value;
+ titleSelect.innerHTML='<option value="">Selecciona un título</option>'+state.titles.map(t=>'<option value="'+esc(t.id)+'">'+esc(t.name)+'</option>').join('');
+ titleSelect.value=state.titles.some(t=>String(t.id)===String(oldTitle))?oldTitle:'';
+ const titleId=titleSelect.value;
+ const seasons=state.seasons.filter(s=>String(s.series_id)===String(titleId));
+ seasonSelect.innerHTML='<option value="">Selecciona temporada</option>'+seasons.map(s=>'<option value="'+esc(s.id)+'">'+esc(s.name||'Temporada '+s.season_number)+'</option>').join('');
+ seasonSelect.value=seasons.some(s=>String(s.id)===String(oldSeason))?oldSeason:(seasons[0]?String(seasons[0].id):'');
+ const seasonId=seasonSelect.value;
+ const episodes=state.episodes.filter(ep=>String(ep.series_id)===String(titleId)&&(!seasonId||String(ep.season_id)===String(seasonId)));
+ episodeSelect.innerHTML='<option value="">Selecciona episodio</option>'+episodes.map(ep=>'<option value="'+esc(ep.id)+'">E'+ep.episode_number+' · '+esc(ep.title||'Episodio '+ep.episode_number)+'</option>').join('');
+ episodeSelect.value=episodes.some(ep=>String(ep.id)===String(oldEpisode))?oldEpisode:(episodes[0]?String(episodes[0].id):'');
+}
+$('adminQuickTitle')?.addEventListener('change',()=>{if($('adminQuickSeason'))$('adminQuickSeason').value='';if($('adminQuickEpisode'))$('adminQuickEpisode').value='';syncAdminQuickSelectors();});
+$('adminQuickSeason')?.addEventListener('change',()=>{if($('adminQuickEpisode'))$('adminQuickEpisode').value='';syncAdminQuickSelectors();});
+function quickSelectedTitle(){const id=$('adminQuickTitle')?.value;return state.titles.find(t=>String(t.id)===String(id));}
+function quickSelectedSeason(){const id=$('adminQuickSeason')?.value;return state.seasons.find(s=>String(s.id)===String(id));}
+function quickSelectedEpisode(){const id=$('adminQuickEpisode')?.value;return state.episodes.find(ep=>String(ep.id)===String(id));}
+function requireQuickTitle(){const t=quickSelectedTitle();if(!t)alert('Selecciona primero un título en el panel.');return t;}
+function requireQuickEpisode(){const ep=quickSelectedEpisode();if(!ep)alert('Selecciona primero un episodio en el panel.');return ep;}
+function setAdminTab(tab){document.querySelector('[data-admin-tab="'+tab+'"]')?.click();}
+async function openQuickTitle(t){await openDetails(t.id);}
+async function editQuickEpisode(field){
+ const ep=requireQuickEpisode();if(!ep)return;
+ const t=state.titles.find(x=>String(x.id)===String(ep.series_id));if(!t)return;
+ await openQuickTitle(t);state.selectedSeason=ep.season_id;editEpisode(ep);
+ if(field)$(field)?.focus();
+}
+async function runAdminAction(action){
+ if(!adminOnly())return;
+ const t=quickSelectedTitle(),season=quickSelectedSeason(),ep=quickSelectedEpisode();
+ try{
+  switch(action){
+   case 'create-anime':newTitle('series');$('contentCategory').value='anime';break;
+   case 'create-series':newTitle('series');$('contentCategory').value='series';break;
+   case 'add-movie':newTitle('movie');break;
+   case 'edit-title':if(t)editTitle(t);else requireQuickTitle();break;
+   case 'delete-title':if(t)await deleteTitle(t);else requireQuickTitle();break;
+   case 'create-season':if(t){await openQuickTitle(t);$('addSeason').click();}else requireQuickTitle();break;
+   case 'edit-season':if(t&&season){await openQuickTitle(t);state.selectedSeason=season.id;editCurrentSeason();}else alert('Selecciona un título y una temporada.');break;
+   case 'delete-season':if(t&&season){await openQuickTitle(t);state.selectedSeason=season.id;await deleteCurrentSeason();}else alert('Selecciona un título y una temporada.');break;
+   case 'create-episode':if(t){await openQuickTitle(t);$('addEpisode').click();if(season){$('episodeSeasonSelect').value=season.id;$('episodeNumber').value=episodesForSeason(season.id).length+1;}}else requireQuickTitle();break;
+   case 'edit-episode':await editQuickEpisode();break;
+   case 'delete-episode':if(ep){const owner=state.titles.find(x=>String(x.id)===String(ep.series_id));if(owner)await openQuickTitle(owner);await deleteEpisode(ep);}else requireQuickEpisode();break;
+   case 'source-episode':await editQuickEpisode('episodeUrl');break;
+   case 'subtitle-episode':await editQuickEpisode('episodeSubtitleUrl');break;
+   case 'subtitle-language':await editQuickEpisode('episodeSubtitleLanguage');break;
+   case 'duration-episode':await editQuickEpisode('episodeDuration');break;
+   case 'edit-poster':if(t){editTitle(t);$('contentPoster').focus();}else requireQuickTitle();break;
+   case 'edit-description':if(t){editTitle(t);$('contentDescription').focus();}else requireQuickTitle();break;
+   case 'edit-genres':if(t){editTitle(t);$('contentGenres').focus();}else requireQuickTitle();break;
+   case 'edit-rating':if(t){editTitle(t);$('contentRating').focus();}else requireQuickTitle();break;
+   case 'preview-episode':if(ep)playEpisode(ep);else requireQuickEpisode();break;
+   case 'discover-anime':setAdminTab('discovery');$('metadataSearch')?.focus();break;
+   case 'search-manga':setAdminTab('discovery');$('metadataSearch')?.focus();break;
+   case 'trending':setAdminTab('discovery');document.querySelector('[data-metadata-browse="trending"]')?.click();break;
+   case 'seasonal':setAdminTab('discovery');document.querySelector('[data-metadata-browse="seasonal"]')?.click();break;
+   case 'top-rated':setAdminTab('discovery');document.querySelector('[data-metadata-browse="top"]')?.click();break;
+   case 'manage-sources':setAdminTab('cloud');break;
+   case 'manage-users':setAdminTab('users');break;
+   case 'refresh-library':await loadData();render();renderAdmin();alert('Biblioteca actualizada.');break;
+   case 'export-backup':{
+    const data={exportedAt:new Date().toISOString(),titles:state.titles,seasons:state.seasons,episodes:state.episodes};
+    const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const link=document.createElement('a');link.href=url;link.download='mi-anime-backup-'+new Date().toISOString().slice(0,10)+'.json';document.body.append(link);link.click();link.remove();URL.revokeObjectURL(url);break;
+   }
+   case 'export-diagnostics':$('exportDiagnostics').click();break;
+   case 'clear-diagnostics':$('clearDiagnostics').click();break;
+   case 'check-connection':{
+    const {count,error}=await supabase.from('series').select('id',{count:'exact',head:true});
+    alert(error?'No se pudo conectar con Supabase: '+error.message:'Conexión correcta. Títulos registrados: '+count);break;
+   }
+   case 'check-session':{
+    const {data,error}=await supabase.auth.getSession();alert(error?'Error de sesión: '+error.message:(data.session?'Sesión activa: '+(data.session.user.email||'usuario autenticado'):'No hay una sesión iniciada.'));break;
+   }
+   case 'clear-offline':if(confirm('¿Borrar la copia local del catálogo guardada en este dispositivo?')){localStorage.removeItem(OFFLINE_KEY);alert('Caché local eliminada.');}break;
+   case 'reload-app':if(confirm('¿Recargar Mi Anime ahora?'))location.reload();break;
+  }
+ }catch(error){alert('No se pudo completar la acción: '+(error?.message||error));}
+}
+document.querySelectorAll('[data-admin-action]').forEach(button=>button.addEventListener('click',()=>runAdminAction(button.dataset.adminAction)));
 function renderDiagnosticsPanel(){
  const snapshot=window.MiAnimeDiagnostics();
  $('diagnosticsSummary').textContent=JSON.stringify({context:snapshot.context,eventCount:snapshot.eventCount,retainedEvents:120},null,2);
