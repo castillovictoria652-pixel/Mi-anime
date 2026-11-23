@@ -57,3 +57,7 @@
  #loginView .login-benefits span{font-size:10px;padding:7px 9px}
  #loginView .auth-card{padding:22px 18px;border-radius:18px}
 }
+
+
+/* The auth page is a standalone route/state. Its grid display must never override .hidden. */
+#loginView.login-screen.hidden{display:none!important;}
