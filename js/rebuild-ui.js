@@ -37,17 +37,17 @@ if (authForm && email) {
       adminStyle = document.createElement('style');
       adminStyle.id = 'mi-anime-admin-page-style';
       adminStyle.textContent = [
-        'body.admin-standalone{min-height:100vh;background:#080b16!important}',
-        'body.admin-standalone #appView{min-height:100vh!important;padding:76px clamp(12px,3vw,34px) 32px!important}',
+        'body.admin-standalone,body.admin-standalone html{min-height:100%;height:auto!important;overflow-x:hidden!important;overflow-y:auto!important;background:#080b16!important}',
+        'body.admin-standalone #appView{display:block!important;position:relative!important;min-height:100vh!important;height:auto!important;max-height:none!important;overflow:visible!important;padding:76px clamp(12px,3vw,34px) 48px!important}',
         'body.admin-standalone #appView>aside,body.admin-standalone #appView>header,body.admin-standalone #appView>#offlineStatus,body.admin-standalone #appView>main,body.admin-standalone #appView>footer,body.admin-standalone #streamhubHost{display:none!important}',
-        'body.admin-standalone #appView>.modal{display:none!important;position:static!important;inset:auto!important;padding:0!important;background:transparent!important;backdrop-filter:none!important}',
-        'body.admin-standalone #appView>.modal.open{display:block!important;width:100%!important;min-height:0!important}',
-        'body.admin-standalone #appView>#adminModal.open,body.admin-standalone #appView>.modal.open:not(#adminModal){position:static!important;z-index:auto!important}',
-        'body.admin-standalone .modal-panel{width:min(1240px,100%)!important;max-width:1240px!important;max-height:none!important;min-height:0!important;margin:0 auto!important;overflow:visible!important;border-radius:16px!important;box-shadow:0 18px 70px #0008!important}',
+        'body.admin-standalone #appView>.modal:not(#adminModal){display:none!important}',
+        'body.admin-standalone #appView>#adminModal.open{display:block!important;position:relative!important;inset:auto!important;z-index:1!important;width:100%!important;min-height:calc(100vh - 100px)!important;height:auto!important;overflow:visible!important;padding:0!important;margin:0!important;background:transparent!important;backdrop-filter:none!important}',
+        'body.admin-standalone #appView>.modal:not(#adminModal).open{display:flex!important;position:fixed!important;inset:0!important;z-index:1201!important;align-items:center!important;justify-content:center!important;padding:clamp(8px,2vw,28px)!important;background:#000d!important;backdrop-filter:blur(10px)!important}',
+        'body.admin-standalone #adminModal .modal-panel{display:block!important;position:relative!important;width:100%!important;max-width:1400px!important;max-height:none!important;height:auto!important;min-height:calc(100vh - 110px)!important;margin:0 auto!important;overflow:visible!important;border-radius:16px!important;box-shadow:0 18px 70px #0008!important}',
         'body.admin-standalone #adminModal .modal-x{display:none!important}',
         'body.admin-standalone #adminModal .admin-panel{padding:clamp(16px,3vw,34px)!important}',
         'body.admin-standalone .form-panel{width:min(820px,100%)!important}',
-        'body.admin-standalone .admin-route-bar{position:fixed;z-index:20000;inset:0 0 auto 0;min-height:60px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px clamp(12px,3vw,34px);background:#0b1020f5;border-bottom:1px solid #ffffff18;backdrop-filter:blur(16px)}',
+        'body.admin-standalone .admin-route-bar{position:sticky;z-index:20000;inset:0 0 auto 0;min-height:60px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px clamp(12px,3vw,34px);background:#0b1020f5;border-bottom:1px solid #ffffff18;backdrop-filter:blur(16px)}',
         'body.admin-standalone .admin-route-brand{color:#fff;font-weight:900;letter-spacing:.04em}',
         'body.admin-standalone .admin-route-brand span{color:#f04452}',
         'body.admin-standalone .admin-route-actions{display:flex;gap:8px;flex-wrap:wrap}',
@@ -60,7 +60,7 @@ if (authForm && email) {
     if (!adminBar) {
       adminBar = document.createElement('div');
       adminBar.className = 'admin-route-bar';
-      adminBar.innerHTML = '<div class="admin-route-brand">MI<span>ANIME</span> · ADMINISTRACIÓN</div><div class="admin-route-actions"><button type="button" data-admin-return>Volver al panel</button><button type="button" class="primary" data-admin-home>Ir al inicio</button></div>';
+      adminBar.innerHTML = '<div class="admin-route-brand">MI<span>ANIME</span> · ADMINISTRACIÓN</div><div class="admin-route-actions"><button type="button" data-admin-return>Volver al catálogo</button><button type="button" class="primary" data-admin-home>Ir al inicio</button></div>';
       document.body.appendChild(adminBar);
       adminBar.querySelector('[data-admin-return]').addEventListener('click', () => {
         const entry = document.getElementById('profileMenuAdmin');
