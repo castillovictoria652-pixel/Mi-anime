@@ -472,7 +472,7 @@ function render(){
  if(sort==='recent')items.sort((a,b)=>Date.parse(b.created_at||b.updated_at||0)-Date.parse(a.created_at||a.updated_at||0));
  const isHome=state.view==='home'&&!q&&!genre;
  $('homeShelves').classList.toggle('hidden',!isHome);
- $('catalogWrap').classList.toggle('hidden',isHome);
+ $('catalogResults').classList.toggle('hidden',isHome);
  $('catalogHeading').textContent=({home:'Resultados',anime:'Anime',series:'Series',movies:'Películas',watchlist:'Mi lista',history:'Seguir viendo'})[state.view];
  $('catalog').replaceChildren(...items.map(card));$('emptyState').classList.toggle('hidden',items.length>0);
  const count=$('catalogCount');if(count)count.textContent=items.length+' '+(items.length===1?'resultado':'resultados')+(q?' para «'+rawQuery.trim()+'»':'');renderGenreChips();
@@ -887,7 +887,7 @@ document.addEventListener('keydown',event=>{if(event.key==='Escape')closeProfile
 $('profileMenuProfile').onclick=()=>{closeProfileMenu();if(!state.user){$('loginView').classList.remove('hidden');$('appView').classList.add('hidden');authMode('login');return;}if(state.profile){$('profileName').value=state.profile.display_name||'';$('profileAvatar').value=state.profile.avatar_url||'';}history.pushState({miAnimeRoute:'profile',returnView:state.view},'',appRouteUrl('profile'));setPageRouteClass('profile');setPageRouteClass('profile');modal('profileModal');};
 $('profileMenuAdmin').onclick=()=>{closeProfileMenu();if(!adminOnly())return;renderAdmin();modal('adminModal');};
 $('profileMenuLogout').onclick=async()=>{closeProfileMenu();await supabase.auth.signOut();};
-$('profileMenuExit').onclick=()=>{closeProfileMenu();state.guest=false;state.user=null;state.admin=false;state.history=[];state.watched=new Set();$('appView').classList.add('hidden');$('loginView').classList.remove('hidden');authMode('login');};
+$('profileMenuExit').onclick=()=>{closeProfileMenu();state.guest=false;state.user=null;state.admin=false;state.history=[];state.watched=new Set();history.replaceState({miAnimeRoute:'login'},'', '/login');$('appView').classList.add('hidden');$('loginView').classList.remove('hidden');authMode('login');};
 $('profileForm').onsubmit=async e=>{e.preventDefault();const {error}=await supabase.from('anime_profiles').upsert({id:state.user.id,display_name:$('profileName').value.trim(),avatar_url:$('profileAvatar').value.trim()},{onConflict:'id'});if(error)alert(error.message);else{modal('profileModal',false);await loadData();}};
 $('resetPassword').onclick=async()=>{const {error}=await supabase.auth.resetPasswordForEmail(state.user.email,{redirectTo:location.origin});alert(error?error.message:'Te enviamos el enlace de recuperación.');};
 function restorePlayerRoute(){
@@ -905,7 +905,18 @@ function restorePlayerRoute(){
  if(ep&&String(state.activeEpisode?.id)!==String(ep.id))playEpisode(ep);
  else if(!ep)msg('playerNotice','No se encontró este episodio. Vuelve al catálogo e inténtalo de nuevo.');
 }
-async function boot(user){const appVisible=!$('appView').classList.contains('hidden');const sameActiveUser=!!user&&state.user?.id===user.id&&appVisible;const sameActiveGuest=!user&&state.guest&&appVisible;applyUser(user);if(sameActiveUser||sameActiveGuest)return;if(!user&&!state.guest){$('appView').classList.add('hidden');$('loginView').classList.remove('hidden');return;}$('loginView').classList.add('hidden');$('appView').classList.remove('hidden');try{await loadData();restoreAppRoute();restorePlayerRoute();}catch(err){diagnostics.record('data.load-error',{message:err.message},'error');console.error(err);$('appView').classList.add('hidden');$('loginView').classList.remove('hidden');msg('loginError','No se pudo cargar tu biblioteca: '+(err?.message||'Error desconocido'));}}
+async function boot(user){const appVisible=!$('appView').classList.contains('hidden');const sameActiveUser=!!user&&state.user?.id===user.id&&appVisible;const sameActiveGuest=!user&&state.guest&&appVisible;applyUser(user);if(sameActiveUser||sameActiveGuest)return;if(!user&&!state.guest){
+  if(location.pathname==='/login'){
+    $('appView').classList.add('hidden');
+    $('loginView').classList.remove('hidden');
+    authMode('login');
+    return;
+  }
+  state.guest=true;
+}
+$('loginView').classList.add('hidden');
+$('appView').classList.remove('hidden');
+try{await loadData();restoreAppRoute();restorePlayerRoute();}catch(err){diagnostics.record('data.load-error',{message:err.message},'error');console.error(err);$('appView').classList.add('hidden');$('loginView').classList.remove('hidden');msg('loginError','No se pudo cargar tu biblioteca: '+(err?.message||'Error desconocido'));}}
 supabase.auth.onAuthStateChange((_event,session)=>{setTimeout(()=>{void boot(session?.user||null).catch(error=>{diagnostics.record('auth.session-boot-error',{message:error?.message||'error'},'error');msg('loginError','No se pudo restaurar la sesión. Inicia sesión de nuevo.');});},0);});
 try{const {data:{session},error}=await supabase.auth.getSession();if(error)throw error;if(session)await boot(session.user);else{state.guest=false;applyUser(null);authMode('login');}}catch(error){state.guest=false;applyUser(null);authMode('login');msg('loginError','No se pudo comprobar tu sesión. Comprueba tu conexión e inténtalo de nuevo.');diagnostics.record('auth.session-read-error',{message:error?.message||'error'},'warning');}
 initCatalogDiscovery({supabase,canImport:()=>!!state.admin&&!state.guest,onImported:loadData});
