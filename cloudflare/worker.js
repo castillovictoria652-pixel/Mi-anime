@@ -50,6 +50,31 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
+    // JASSUB necesita que el Worker y los binarios WASM se sirvan desde el mismo origen
+    // que el reproductor. Este proxy solo permite los artefactos oficiales de la versión fijada.
+    if (url.pathname.startsWith("/jassub-assets/")) {
+      if (request.method !== "GET" && request.method !== "HEAD") return new Response("Method Not Allowed", { status: 405 });
+      const assetPath = url.pathname.slice("/jassub-assets/".length);
+      const allowedAsset = /^(?:jassub-worker\.js|jassub-worker\.wasm|jassub-worker-modern\.wasm|worker\.js|default\.woff2|wasm\/jassub-worker\.js|wasm\/jassub-worker-modern\.js)$/;
+      if (!allowedAsset.test(assetPath)) return new Response("Not Found", { status: 404 });
+      const upstreamUrl = "https://cdn.jsdelivr.net/npm/jassub@2.5.38/dist/" + assetPath;
+      try {
+        const upstream = await fetch(upstreamUrl, { method: request.method, headers: { "Accept": "*/*" }, cf: { cacheTtl: 86400, cacheEverything: true } });
+        if (!upstream.ok) return new Response("JASSUB asset unavailable", { status: upstream.status });
+        const headers = new Headers();
+        const contentType = upstream.headers.get("Content-Type");
+        if (contentType) headers.set("Content-Type", contentType);
+        else if (assetPath.endsWith(".js")) headers.set("Content-Type", "text/javascript; charset=utf-8");
+        else if (assetPath.endsWith(".wasm")) headers.set("Content-Type", "application/wasm");
+        else if (assetPath.endsWith(".woff2")) headers.set("Content-Type", "font/woff2");
+        headers.set("Cache-Control", "public, max-age=86400, s-maxage=604800");
+        headers.set("X-Content-Type-Options", "nosniff");
+        return new Response(request.method === "HEAD" ? null : upstream.body, { status: 200, headers });
+      } catch (error) {
+        return new Response("No se pudo obtener el recurso JASSUB: " + (error?.message || "error"), { status: 502 });
+      }
+    }
+
     if (url.pathname === "/api/pcloud-stream") {
       const origin = request.headers.get("Origin") || "";
       if (origin && origin !== APP_ORIGIN) return json({ error: "Origen no autorizado." }, 403);
