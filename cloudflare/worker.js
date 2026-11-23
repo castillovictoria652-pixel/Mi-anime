@@ -50,6 +50,32 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
+    // Runtime JASSUB empaquetado: worker y WASM se sirven bajo el mismo origen.
+    if (url.pathname.startsWith("/jassub-assets/")) {
+      if (request.method !== "GET" && request.method !== "HEAD") return new Response("Method Not Allowed", { status: 405 });
+      const asset = url.pathname.slice("/jassub-assets/".length);
+      const allowed = new Set(["worker.js", "jassub-worker.js", "jassub-worker.wasm", "jassub-worker-modern.wasm"]);
+      if (!allowed.has(asset)) return new Response("Not Found", { status: 404 });
+      try {
+        const packagePath = { "worker.js": "dist/browser/worker.js", "jassub-worker.js": "dist/wasm/jassub-worker.js", "jassub-worker.wasm": "dist/wasm/jassub-worker.wasm", "jassub-worker-modern.wasm": "dist/wasm/jassub-worker-modern.wasm" }[asset];
+        const upstream = await fetch("https://cdn.jsdelivr.net/npm/@scrpr/jassub@2.5.14-zimuzoo.2/" + packagePath, {
+          method: request.method,
+          headers: { "Accept": "*/*" },
+          cf: { cacheTtl: 86400, cacheEverything: true }
+        });
+        if (!upstream.ok) return new Response("JASSUB asset unavailable", { status: upstream.status });
+        const headers = new Headers();
+        const type = upstream.headers.get("Content-Type");
+        if (type) headers.set("Content-Type", type);
+        else headers.set("Content-Type", asset.endsWith(".js") ? "text/javascript; charset=utf-8" : "application/wasm");
+        headers.set("Cache-Control", "public, max-age=86400, s-maxage=604800");
+        headers.set("X-Content-Type-Options", "nosniff");
+        return new Response(request.method === "HEAD" ? null : upstream.body, { status: 200, headers });
+      } catch (error) {
+        return new Response("No se pudo obtener el recurso JASSUB: " + (error?.message || "error"), { status: 502 });
+      }
+    }
+
     if (url.pathname === "/api/pcloud-stream") {
       const origin = request.headers.get("Origin") || "";
       if (origin && origin !== APP_ORIGIN) return json({ error: "Origen no autorizado." }, 403);
