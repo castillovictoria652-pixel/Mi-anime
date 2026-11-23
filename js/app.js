@@ -72,6 +72,28 @@ function restoreOfflineCatalog(){try{const saved=JSON.parse(localStorage.getItem
 function saveOfflineCatalog(titles,seasons,episodes){try{localStorage.setItem(OFFLINE_KEY,JSON.stringify({savedAt:Date.now(),titles,seasons,episodes}));}catch(e){console.warn('No hay espacio para guardar el catálogo local',e);}}
 
 const state={user:null,admin:false,guest:false,titles:[],seasons:[],episodes:[],genres:[],watchlist:new Set(),history:[],watched:new Set(),selected:null,selectedSeason:null,activeEpisode:null,episodeQueue:[],playerEngine:null,view:'home',profile:null,searchIndex:new Map(),playerRetryCount:0,playerRetryTimer:null,currentSourceUrl:'',currentSourceType:'video/mp4',resumeAt:0};
+function publishStreamHubCatalog(){
+ const frame=document.getElementById('streamhubFrame');if(!frame?.contentWindow)return;
+ const items=state.titles.map(t=>{
+  const seasons=state.seasons.filter(s=>String(s.series_id)===String(t.id)).sort((a,b)=>a.season_number-b.season_number);
+  const episodes=state.episodes.filter(ep=>String(ep.series_id)===String(t.id)).sort((a,b)=>a.episode_number-b.episode_number).map(ep=>({
+   id:ep.id,title:ep.title||'Episodio '+ep.episode_number,episode_number:ep.episode_number,season_id:ep.season_id,
+   season_name:state.seasons.find(s=>String(s.id)===String(ep.season_id))?.name||'Temporada',
+   source_url:ep.source_url||ep.url||'',subtitle_url:ep.subtitle_url||'',subtitle_language:ep.subtitle_language||'es',
+   duration_seconds:ep.duration_seconds||0,description:ep.description||''
+  }));
+  const firstEpisode=episodes[0];
+  return {id:t.id,title:t.name,year:t.year||'',genre:t.genres||'Anime',description:t.description||'',poster:t.poster||'',backdrop:t.poster||'',type:t.type||'series',media_category:t.media_category||'anime',src:t.type==='movie'?(t.url||''):(firstEpisode?.source_url||''),episodes,seasons};
+ });
+ frame.contentWindow.postMessage({type:'MIANIME_STREAMHUB_CATALOG',items},location.origin);
+}
+window.addEventListener('message',event=>{
+ if(event.origin!==location.origin)return;
+ const frame=document.getElementById('streamhubFrame');
+ if(!frame||event.source!==frame.contentWindow)return;
+ if(event.data?.type==='MIANIME_STREAMHUB_CATALOG_REQUEST')publishStreamHubCatalog();
+});
+
 try{localStorage.removeItem('miAnimeMuxApiUrl');localStorage.removeItem('miAnimeCloudinary');}catch{}
 const normalizeSearchText=value=>String(value??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
 function classifyMediaUrlJS(value){
@@ -372,7 +394,7 @@ async function loadData(){
   ]);
   for(const [r,n] of [[titlesRes,'series'],[seasonsRes,'temporadas'],[episodesRes,'episodios']])if(r.error)throw new Error('Error cargando '+n+': '+r.error.message);
   saveOfflineCatalog(titlesRes.data||[],seasonsRes.data||[],episodesRes.data||[]);state.titles=(titlesRes.data||[]).map(normTitle);rebuildSearchIndex();state.seasons=seasonsRes.data||[];state.episodes=episodesRes.data||[];state.watchlist=new Set();loadGuestHistory();state.profile=null;
-  const g=[...new Set(state.titles.flatMap(x=>String(x.genres||'').split(',').map(s=>s.trim()).filter(Boolean)))].sort();state.genres=g;render();return;
+  const g=[...new Set(state.titles.flatMap(x=>String(x.genres||'').split(',').map(s=>s.trim()).filter(Boolean)))].sort();state.genres=g;render();publishStreamHubCatalog();return;
  }
  const [titlesRes,seasonsRes,episodesRes,watchRes,historyRes,profileRes]=await Promise.all([
   supabase.from('series').select('*').order('created_at',{ascending:false}),
@@ -402,7 +424,8 @@ async function loadData(){
    if(ep.storage_path){const {data,error}=await supabase.storage.from('mi-anime').createSignedUrl(ep.storage_path,3600);if(!error&&data?.signedUrl)ep.source_url=data.signedUrl;}
   })
  ];
- void Promise.all(signedUrlTasks).then(()=>render()).catch(error=>console.warn('No se pudieron actualizar todas las URLs firmadas',error));
+ void Promise.all(signedUrlTasks).then(()=>{render();publishStreamHubCatalog();}).catch(error=>console.warn('No se pudieron actualizar todas las URLs firmadas',error));
+ publishStreamHubCatalog();
  if(!state.profile){
   const fallbackProfile={id:state.user.id,display_name:(state.user.email||'').split('@')[0]};
   state.profile=fallbackProfile;
