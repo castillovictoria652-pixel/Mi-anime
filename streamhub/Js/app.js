@@ -37,7 +37,7 @@ function resolveSource(raw){
  if(/dailymotion\.com\/|dai\.ly\//i.test(value)){const id=value.match(/(?:video\/|dai\.ly\/)([\w]+)/)?.[1];return {mode:"iframe",src:id?"https://www.dailymotion.com/embed/video/"+id:value};}
  return {mode:"video",src:value,type:mediaType(new URL(value,location.href).pathname)};
 }
-function orderedEpisodes(){return (selected?.episodes||[]).slice().sort((a,b)=>(Number(a.season_number||0)-Number(b.season_number||0))||(Number(a.episode_number||0)-Number(b.episode_number||0)));}
+function orderedEpisodes(){return (selected?.episodes||[]).slice().sort((a,b)=>{const seasons=selected?.seasons||[];const sa=seasons.findIndex(s=>String(s.id)===String(a.season_id));const sb=seasons.findIndex(s=>String(s.id)===String(b.season_id));return (sa<0?0:sa)-(sb<0?0:sb)||Number(a.episode_number||0)-Number(b.episode_number||0);});}
 function renderEpisodeSelector(){
  const eps=orderedEpisodes(),season=$("seasonSelect"),ids=[...new Set(eps.map(ep=>String(ep.season_id||ep.season_number||"1")))],keep=season.value;
  season.innerHTML='<option value="">Todas las temporadas</option>'+ids.map((id,i)=>{const s=(selected.seasons||[]).find(x=>String(x.id)===id);return '<option value="'+id+'">'+(s?.name||"Temporada "+(s?.season_number||i+1))+'</option>';}).join("");if(ids.includes(keep))season.value=keep;
