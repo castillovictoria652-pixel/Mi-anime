@@ -122,6 +122,8 @@ async function resolveAndPlay(unit,title,row){
 function init(){
  ensureControls();
  const search=$("search");if(search)search.addEventListener("input",()=>{if(selectedProvider!=="local")setTimeout(searchRemote,180);});
+ ["genreFilter","sortFilter"].forEach(id=>$(id)?.addEventListener("change",()=>{if(selectedProvider!=="local")setTimeout(searchRemote,180);}));
+ document.querySelectorAll("[data-view]").forEach(button=>button.addEventListener("click",()=>{if(selectedProvider!=="local")setTimeout(searchRemote,220);}));
  if(selectedProvider!=="local"){if(search&&search.value.trim().length>=2)searchRemote();}
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init,{once:true});else init();
