@@ -839,6 +839,41 @@ function adjustSubtitleTiming(deltaMs){
  if($('subtitleLinkButton')._subtitleTextTrack)$('subtitleLinkButton')._subtitleTextTrack.mode='showing';
 }
 async function loadEpisodeSubtitle(ep){if(ep?.subtitle_url)await addSubtitleFromLink(ep.subtitle_url,ep.subtitle_language||'es');}
+const localSubtitleFileLoaded=true;
+$('localSubtitleInput')?.addEventListener('change',async event=>{
+ const input=event.currentTarget, file=input?.files?.[0];
+ if(!file)return;
+ const button=$('subtitleLinkButton');
+ try{
+  if(!state.playerEngine||$('drivePlayer')?.classList.contains('hidden')===false)throw new Error('Los subtítulos locales están disponibles para vídeos directos.');
+  if(file.size>10*1024*1024)throw new Error('El subtítulo supera el límite de 10 MB.');
+  const name=String(file.name||'subtitulo.ass'),ext=name.split('.').pop().toLowerCase();
+  if(!/^(vtt|srt|ass|ssa)$/.test(ext))throw new Error('Selecciona un archivo VTT, SRT o ASS/SSA.');
+  let text=await file.text();
+  text=String(text||'').replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n');
+  if(!text.trim())throw new Error('El archivo de subtítulos está vacío.');
+  if(ext==='ass'||ext==='ssa'||/^\s*(?:\\[Script Info\\]|\\[Events\\])/im.test(text)){
+   await renderAssSubtitle(text,$('episodeSubtitleLanguage')?.value||'es',name);
+  }else{
+   if(ext==='vtt'&&!/^WEBVTT(?:\\s|$)/i.test(text.trimStart()))text='WEBVTT\\n\\n'+text;
+   else if(ext==='srt')text=subtitleFileToVtt(text,name);
+   else if(!/^WEBVTT(?:\\s|$)/i.test(text.trimStart())){
+    if(!/-->/.test(text))throw new Error('El archivo no parece ser VTT o SRT.');
+    text='WEBVTT\\n\\n'+text.replace(/(\\d{1,2}:\\d{2}:\\d{2}),(\\d{1,3})/g,(_,t,ms)=>t+'.'+String(ms).padEnd(3,'0').slice(0,3));
+   }
+   installExternalSubtitle(text,$('episodeSubtitleLanguage')?.value||'es',name,'local');
+  }
+  msg('playerNotice','Subtítulo local cargado correctamente.');
+  diagnostics.record('player.local-subtitle-loaded',{name,format:ext},'info');
+ }catch(error){
+  if(button)button.textContent='CC';
+  diagnostics.record('player.local-subtitle-error',{name:file.name,message:error?.message||'error'},'warning');
+  msg('playerNotice','No se pudo cargar el subtítulo: '+(error?.message||'archivo no compatible'));
+ }finally{
+  input.value='';
+  updateSubtitleLinkButton();
+ }
+});
 function toggleSubtitleTrack(){
  const button=$('subtitleLinkButton');if(assSubtitleRenderer){const enabled=button.dataset.subtitleEnabled!=='true';button.dataset.subtitleEnabled=String(enabled);button.setAttribute('aria-pressed',String(enabled));button.textContent=enabled?'CC ✓':'CC';button.title=enabled?'Desactivar subtítulos ASS':'Activar subtítulos ASS';const canvas=assSubtitleRenderer.canvas;if(canvas)canvas.style.display=enabled?'':'none';return;}
  const video=mediaEl(),external=button?._subtitleTextTrack||button?._subtitleTrackElement?.track;
