@@ -13,9 +13,9 @@ try{settings={...defaults,...JSON.parse(localStorage.getItem(SET)||"{}")}}catch{
  lang=String(lang||'es').toLowerCase();const notice=$('notice'),select=$('subs');
  try{
   let request=value;const u=new URL(value,location.href);
-  if(/(?:^|\\.)pcloud\\.(?:com|link)$/i.test(u.hostname)){
+  if(/(?:^|\.)pcloud\.(?:com|link)$/i.test(u.hostname)){
    const q=u.searchParams,h=new URLSearchParams(u.hash.replace(/^#/,'')),code=q.get('code')||h.get('code')||'',fileid=q.get('fileid')||h.get('fileid')||'';
-   if(code){const p=new URLSearchParams({code});if(/^\\d{5,20}$/.test(fileid))p.set('fileid',fileid);request='/api/pcloud-subtitle?'+p.toString()}
+   if(code){const p=new URLSearchParams({code});if(/^\d{5,20}$/.test(fileid))p.set('fileid',fileid);request='/api/pcloud-subtitle?'+p.toString()}
   }
   const gestor=await ensureSubtitleManager();gestor.limpiar();
   const count=await gestor.cargarURL(request,{mode:'cors',credentials:'omit'});
