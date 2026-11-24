@@ -86,7 +86,7 @@ function saveGuestProgress(ep,seconds,duration){
 function restoreOfflineCatalog(){try{const saved=JSON.parse(localStorage.getItem(OFFLINE_KEY)||'null');if(!saved?.titles)return false;state.titles=saved.titles.map(normTitle);rebuildSearchIndex();state.seasons=saved.seasons||[];state.episodes=saved.episodes||[];state.watchlist=new Set();if(state.guest)loadGuestHistory();else loadCachedUserHistory();state.profile=null;state.genres=[...new Set(state.titles.flatMap(x=>String(x.genres||'').split(',').map(s=>s.trim()).filter(Boolean)))].sort();render();return true;}catch(e){console.warn('No se pudo recuperar el catálogo local',e);return false;}}
 function saveOfflineCatalog(titles,seasons,episodes){try{localStorage.setItem(OFFLINE_KEY,JSON.stringify({savedAt:Date.now(),titles,seasons,episodes}));}catch(e){console.warn('No hay espacio para guardar el catálogo local',e);}}
 
-const state={user:null,admin:false,guest:false,titles:[],seasons:[],episodes:[],genres:[],watchlist:new Set(),history:[],watched:new Set(),selected:null,selectedSeason:null,activeEpisode:null,episodeQueue:[],playerEngine:null,view:'home',profile:null,searchIndex:new Map(),playerRetryCount:0,playerRetryTimer:null,currentSourceUrl:'',currentSourceType:'video/mp4',resumeAt:0};
+const state={user:null,admin:false,guest:false,titles:[],seasons:[],episodes:[],genres:[],watchlist:new Set(),history:[],watched:new Set(),selected:null,selectedSeason:null,activeEpisode:null,episodeQueue:[],playerEngine:null,view:'home',publicSiteUrl:'',profile:null,searchIndex:new Map(),playerRetryCount:0,playerRetryTimer:null,currentSourceUrl:'',currentSourceType:'video/mp4',resumeAt:0};
 function publishStreamHubCatalog(){
  const frame=document.getElementById('streamhubFrame');if(!frame?.contentWindow)return;
  const items=state.titles.map(t=>{
@@ -979,7 +979,49 @@ $('prevEpisode').onclick=()=>{const i=state.episodeQueue.findIndex(x=>String(x.i
 $('episodesButton').onclick=()=>{const seriesId=state.activeEpisode?.series_id;if(!seriesId)return;if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});dismissPlayerModal();openDetails(seriesId);};
 async function toggleWatchlist(id){if(state.guest){alert('Inicia sesión para usar Mi lista.');return;}const key=String(id);if(state.watchlist.has(key)){const {error}=await supabase.from('anime_watchlist').delete().eq('user_id',state.user.id).eq('series_id',key);if(error)alert(error.message);else state.watchlist.delete(key);}else{const {error}=await supabase.from('anime_watchlist').insert({user_id:state.user.id,series_id:key});if(error)alert(error.message);else state.watchlist.add(key);}if(state.selected) $('toggleWatchlist').textContent=state.watchlist.has(key)?'✓ En mi lista':'＋ Mi lista';render();}
 $('adminOpen').onclick=()=>{if(!adminOnly())return;renderAdmin();history.pushState({miAnimeRoute:'admin',returnView:state.view},'',appRouteUrl('admin'));setPageRouteClass('admin');modal('adminModal');};
-document.querySelectorAll('[data-admin-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-admin-tab]').forEach(x=>x.classList.toggle('active',x===b));['dashboard','content','discovery','cloud','users','diagnostics'].forEach(x=>$('admin'+x[0].toUpperCase()+x.slice(1)).classList.toggle('hidden',x!==b.dataset.adminTab));if(b.dataset.adminTab==='users')loadUsers();if(b.dataset.adminTab==='diagnostics')renderDiagnosticsPanel();});
+document.querySelectorAll('[data-admin-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-admin-tab]').forEach(x=>x.classList.toggle('active',x===b));['dashboard','content','discovery','cloud','users','diagnostics','siteUrl'].forEach(x=>$('admin'+x[0].toUpperCase()+x.slice(1)).classList.toggle('hidden',x!==b.dataset.adminTab));if(b.dataset.adminTab==='users')loadUsers();if(b.dataset.adminTab==='diagnostics')renderDiagnosticsPanel();if(b.dataset.adminTab==='siteUrl')renderPublicSiteUrlPanel();});
+async function renderPublicSiteUrlPanel(){
+ const input=$('publicSiteUrlInput'),current=$('publicSiteUrlCurrent'),status=$('publicSiteUrlStatus');
+ if(!input||!current||!status)return;
+ status.textContent='Consultando la configuración global…';
+ input.value=state.publicSiteUrl||'';
+ try{
+  const {data,error}=await supabase.from('app_settings').select('setting_value').eq('setting_key','public_site_url').maybeSingle();
+  if(error)throw error;
+  state.publicSiteUrl=String(data?.setting_value||'').trim();
+  input.value=state.publicSiteUrl;
+  current.textContent='URL pública actual: '+(state.publicSiteUrl||location.origin+' (dirección predeterminada)');
+  status.textContent='';
+ }catch(error){
+  status.textContent='No se pudo cargar la URL: '+(error?.message||'Error de conexión');
+ }
+}
+$('savePublicSiteUrl')?.addEventListener('click',async()=>{
+ if(!adminOnly())return;
+ const button=$('savePublicSiteUrl'),status=$('publicSiteUrlStatus');
+ let raw=$('publicSiteUrlInput').value.trim();
+ if(raw&&!/^https?:\/\//i.test(raw))raw='https://'+raw;
+ if(raw){
+  let parsed;
+  try{parsed=new URL(raw);}catch{status.textContent='Escribe una URL válida, por ejemplo https://mi-anime.com';return;}
+  if(!['http:','https:'].includes(parsed.protocol)||parsed.username||parsed.password){status.textContent='La URL debe comenzar con http:// o https:// y no incluir credenciales.';return;}
+  raw=parsed.toString().replace(/\/$/,'');
+ }
+ button.disabled=true;status.textContent='Guardando URL para todos los usuarios…';
+ try{
+  const {error}=await supabase.from('app_settings').upsert({setting_key:'public_site_url',setting_value:raw,updated_at:new Date().toISOString()},{onConflict:'setting_key'});
+  if(error)throw error;
+  state.publicSiteUrl=raw;
+  $('publicSiteUrlCurrent').textContent='URL pública actual: '+(raw||location.origin+' (dirección predeterminada)');
+  status.textContent=raw?'URL pública guardada correctamente.':'Se restauró la dirección predeterminada.';
+ }catch(error){status.textContent='No se pudo guardar la URL: '+(error?.message||'Error de permisos o conexión');}
+ finally{button.disabled=false;}
+});
+$('copyPublicSiteUrl')?.addEventListener('click',async()=>{
+ const value=state.publicSiteUrl||location.origin;
+ try{await navigator.clipboard.writeText(value);$('publicSiteUrlStatus').textContent='Enlace copiado: '+value;}
+ catch{$('publicSiteUrlStatus').textContent='No se pudo copiar automáticamente. Enlace: '+value;}
+});
 function renderAdmin(){
  $('statTitles').textContent=state.titles.length;$('statSeasons').textContent=state.seasons.length;$('statEpisodes').textContent=state.episodes.length;$('statUsers').textContent='—';
  $('adminCatalog').replaceChildren(...state.titles.map(t=>{const r=document.createElement('div');r.className='admin-row';r.innerHTML='<span><b>'+esc(t.name)+'</b><small>'+(t.type==='movie'?'Película':'Serie')+'</small></span><button class="secondary">Editar</button><button class="danger">Eliminar</button>';r.querySelector('.secondary').onclick=()=>editTitle(t);r.querySelector('.danger').onclick=()=>deleteTitle(t);return r;}));
