@@ -253,6 +253,11 @@ function appRouteUrl(view,id){
  const path=paths[view]||'/';
  return id?path.replace(/\/$/,'')+'/'+encodeURIComponent(String(id)):path;
 }
+// Genera enlaces públicos absolutos usando la URL global configurada por el administrador.
+function publicAppUrl(view='home',id){
+ const base=(state.publicSiteUrl||location.origin).trim().replace(/\/+$/,'');
+ return new URL(appRouteUrl(view,id),base).toString();
+}
 function setPageRouteClass(view){document.body.classList.remove('page-detail','page-profile','page-admin');if(view==='profile')document.body.classList.add('page-profile');else if(view==='admin')document.body.classList.add('page-admin');else if(view==='detail'||view==='episodes')document.body.classList.add('page-detail');}
 function appRouteFromLocation(){
  const parts=location.pathname.split('/').filter(Boolean),first=parts[0]||'home';
@@ -1018,8 +1023,8 @@ $('savePublicSiteUrl')?.addEventListener('click',async()=>{
  finally{button.disabled=false;}
 });
 $('copyPublicSiteUrl')?.addEventListener('click',async()=>{
- const value=state.publicSiteUrl||location.origin;
- try{await navigator.clipboard.writeText(value);$('publicSiteUrlStatus').textContent='Enlace copiado: '+value;}
+ const value=publicAppUrl('home');
+ try{await navigator.clipboard.writeText(value);$('publicSiteUrlStatus').textContent='Enlace público copiado: '+value;}
  catch{$('publicSiteUrlStatus').textContent='No se pudo copiar automáticamente. Enlace: '+value;}
 });
 function renderAdmin(){
