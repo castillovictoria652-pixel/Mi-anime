@@ -421,3 +421,45 @@ html body #appView:not(.hidden) {
 .admin-quick-action{min-height:54px!important;padding:11px 13px!important;border:1px solid #343e54!important;border-radius:9px!important;background:linear-gradient(145deg,#1b2436,#121827)!important;color:#e9edf6!important;text-align:left!important;font-size:13px!important;font-weight:650!important;cursor:pointer!important;transition:border-color .16s,transform .16s,background .16s!important}
 .admin-quick-action:hover,.admin-quick-action:focus-visible{border-color:#8b5cf6!important;background:#292141!important;transform:translateY(-1px)!important;outline:none!important}
 @media(max-width:640px){.admin-quick-selectors{grid-template-columns:1fr!important;padding:12px!important}.admin-quick-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}.admin-quick-action{min-height:58px!important;padding:9px!important;font-size:12px!important}}
+
+
+/* Admin panel: reliable vertical scrolling on desktop and touch devices. */
+#adminModal.modal.open {
+  display: flex !important;
+  align-items: flex-start !important;
+  justify-content: center !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch !important;
+  overscroll-behavior-y: contain !important;
+  touch-action: pan-y !important;
+}
+#adminModal .admin-panel {
+  flex: 0 0 auto !important;
+  width: min(1120px, 100%) !important;
+  height: auto !important;
+  min-height: min-content !important;
+  max-height: none !important;
+  overflow: visible !important;
+  margin: 18px auto !important;
+  touch-action: pan-y !important;
+}
+#adminModal .admin-tabs {
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 15 !important;
+  background: #111 !important;
+}
+@media (max-width: 760px) {
+  #adminModal.modal.open {
+    padding: 0 !important;
+    align-items: flex-start !important;
+  }
+  #adminModal .admin-panel {
+    width: 100% !important;
+    min-height: 100dvh !important;
+    margin: 0 !important;
+    padding: 18px 16px 40px !important;
+    border-radius: 0 !important;
+  }
+}
