@@ -406,7 +406,7 @@ export default {
         responseHeaders.set("Vary", "Origin");
         responseHeaders.set("Cache-Control", "no-store");
         const contentType = upstream.headers.get("Content-Type") || "";
-        const isPlaylist = /\.m3u8(?:$|[?#])/i.test(current.pathname) || /mpegurl/i.test(contentType);
+        const isPlaylist = url.searchParams.get("format") === "hls" || /\.m3u8(?:$|[?#])/i.test(current.pathname) || /mpegurl/i.test(contentType);
         if (isPlaylist && request.method !== "HEAD" && upstream.ok) {
           const manifest = await upstream.text();
           const h = encodedHeaders ? "&h=" + encodeURIComponent(encodedHeaders) : "";
