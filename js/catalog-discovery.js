@@ -231,13 +231,99 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
       const titleName=String(item.title||item.name||'').trim();
       const {data:existing,error:lookupError}=await supabase.from('series').select('id').eq('name',titleName).limit(1);
       if(lookupError)throw lookupError;
-      if(existing?.length){set('Este título ya está en Mi Anime.');importButton.textContent='Ya añadido';return;}
+      const existingSeriesId=existing?.[0]?.id||null;
+      if(existingSeriesId){
+       const {data:existingEpisodes,error:episodeLookupError}=await supabase.from('anime_episodes').select('id').eq('series_id',existingSeriesId).limit(1);
+       if(episodeLookupError)throw episodeLookupError;
+       if(existingEpisodes?.length){set('Este título ya está en Mi Anime y ya tiene episodios.');importButton.textContent='Ya añadido';return;}
+      }
       const rawId=String(item.id||'').replace(/[^a-zA-Z0-9_-]/g,'-').slice(0,100);
-      const row={id:'provider-'+itemProvider+'-'+rawId,type:'series',name:titleName,titulo:titleName,description:'',poster:item.thumbnailUrl||'',genres:'',rating:0,url:''};
-      const {error}=await supabase.from('series').insert(row);
-      if(error)throw error;
-      importButton.textContent='Añadido ✓';set(titleName+' se añadió al catálogo. Ahora puedes crear sus temporadas y episodios desde el administrador.');
+      if(!rawId)throw new Error('La fuente no devolvió un identificador válido para este anime.');
+      importButton.textContent='Cargando episodios…';
+      set('Obteniendo episodios y enlaces reproducibles de '+titleName+'…');
+      const units=await call('anime/content',{provider:itemProvider,mediaId:item.id});
+      if(!Array.isArray(units)||!units.length)throw new Error('La fuente no devolvió episodios para este anime. No se añadió al catálogo.');
+      const supportedHosts=['allanime.day','allmanga.to','wixstatic.com','wixmp.com','mp4upload.com','fast4speed.rsvp','googlevideo.com','anineko.to','megaplay.buzz','anikototv.to','anikotoapi.site','animeparadise.moe','mangadex.org','uploads.mangadex.org','weebcentral.com','mangapill.com'];
+      const normalizeProviderTitle=value=>String(value||'').normalize('NFD').replace(/\p{M}/gu,'').replace(/&amp;/gi,'and').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+      let fallbackUnitsPromise=null;
+      const getFallbackUnits=async()=>{
+       if(itemProvider==='animeparadise')return [];
+       if(!fallbackUnitsPromise)fallbackUnitsPromise=(async()=>{
+        const matches=await call('anime/search',{provider:'animeparadise',q:titleName});
+        const target=normalizeProviderTitle(titleName);
+        const match=(Array.isArray(matches)?matches:[]).find(candidate=>normalizeProviderTitle(candidate.title)===target);
+        if(!match?.id)return [];
+        const list=await call('anime/content',{provider:'animeparadise',mediaId:match.id});
+        return Array.isArray(list)?list:[];
+       })();
+       return fallbackUnitsPromise;
+      };
+      const hasPlayableStream=async(unit,providerId)=>{
+       try{
+        const language=Array.isArray(unit.availableLanguages)&&unit.availableLanguages.length?(unit.availableLanguages.includes('sub')?'sub':unit.availableLanguages[0]):'sub';
+        const stream=await call('anime/stream',{provider:providerId,unitId:unit.id,language});
+        return stream?.type==='video'&&Array.isArray(stream.streams)&&stream.streams.some(candidate=>{
+         try{const parsed=new URL(candidate.sourceUrl),host=parsed.hostname.toLowerCase();return parsed.protocol==='https:'&&supportedHosts.some(domain=>host===domain||host.endsWith('.'+domain));}catch{return false;}
+        });
+       }catch(error){console.info('No se pudo validar una fuente:',providerId,unit?.id,error.message);return false;}
+      };
+      const fallbackUnits=itemProvider==='animeparadise'?[]:await getFallbackUnits().catch(error=>{console.info('AnimeParadise no está disponible como respaldo:',error);return [];});
+      const fallbackByIndex=new Map();
+      units.forEach((unit,index)=>{
+       const number=Number(unit.number);
+       const fallbackUnit=fallbackUnits.find(candidate=>Number(candidate.number)===number)||fallbackUnits[index];
+       if(fallbackUnit)fallbackByIndex.set(index,fallbackUnit);
+      });
+      let hasPlayable=false,primaryPlayable=false;
+      for(let index=0;index<Math.min(8,units.length)&&!hasPlayable;index++){
+       const unit=units[index];
+       primaryPlayable=await hasPlayableStream(unit,itemProvider);
+       if(primaryPlayable){hasPlayable=true;break;}
+       if(fallbackByIndex.has(index))hasPlayable=await hasPlayableStream(fallbackByIndex.get(index),'animeparadise');
+      }
+      if(!hasPlayable)throw new Error('Se encontraron '+units.length+' episodios, pero ni la fuente elegida ni AnimeParadise entregaron un vídeo reproducible en las primeras unidades. No se añadió una ficha sin reproducción.');
+      const fallbackCount=fallbackByIndex.size;
+      const episodesToInsert=units.map((unit,index)=>{
+       const language=Array.isArray(unit.availableLanguages)&&unit.availableLanguages.length?(unit.availableLanguages.includes('sub')?'sub':unit.availableLanguages[0]):'sub';
+       const fallbackUnit=fallbackByIndex.get(index);
+       const fallbackQuery=fallbackUnit?'&fallbackProvider=animeparadise&fallbackUnitId='+encodeURIComponent(fallbackUnit.id):'';
+       const fallbackPreference=fallbackUnit&&!primaryPlayable?'&preferFallback=1':'';
+       const sourceUrl='mi-anime-sdk://'+itemProvider+'/'+encodeURIComponent(unit.id)+'?lang='+encodeURIComponent(language)+fallbackQuery+fallbackPreference;
+       const displayNumber=Number.isFinite(Number(unit.number))&&Number(unit.number)>0?String(unit.number):String(index+1);
+       return {series_id:'provider-'+itemProvider+'-'+rawId,episode_number:index+1,title:String(unit.title||('Episodio '+displayNumber)).slice(0,150),description:'',source_url:sourceUrl,source_type:'direct',duration_seconds:Math.max(0,Number(unit.durationSeconds??unit.duration)||0)};
+      });
+      const seriesId=existingSeriesId||('provider-'+itemProvider+'-'+rawId);
+      const row={id:seriesId,type:'series',name:titleName,titulo:titleName,description:String(item.description||item.synopsis||'').slice(0,4000),poster:item.thumbnailUrl||item.poster||item.cover||'',genres:Array.isArray(item.genres)?item.genres.join(', '):'',rating:Number(item.rating)||0,url:''};
+      const createdSeries=!existingSeriesId;
+      if(createdSeries){
+       const {error:insertError}=await supabase.from('series').insert(row);
+       if(insertError)throw insertError;
+      }
+      let seasonId=null,createdSeason=false;
+      try{
+       const {data:existingSeason,error:seasonLookupError}=await supabase.from('anime_seasons').select('id').eq('series_id',seriesId).eq('season_number',1).limit(1);
+       if(seasonLookupError)throw seasonLookupError;
+       if(existingSeason?.length)seasonId=existingSeason[0].id;
+       else{
+        const {data:season,error:seasonError}=await supabase.from('anime_seasons').insert({series_id:seriesId,season_number:1,name:'Temporada 1',description:'Importada desde '+itemProvider}).select('id').single();
+        if(seasonError)throw seasonError;
+        seasonId=season.id;createdSeason=true;
+       }
+       const {data:seasonEpisodes,error:existingEpisodeError}=await supabase.from('anime_episodes').select('id').eq('series_id',seriesId).eq('season_id',seasonId).limit(1);
+       if(existingEpisodeError)throw existingEpisodeError;
+       if(seasonEpisodes?.length)throw new Error('La temporada 1 ya contiene episodios. No se duplicó la importación.');
+       const episodeRows=episodesToInsert.map(ep=>({...ep,series_id:seriesId,season_id:seasonId}));
+       const {error:episodeError}=await supabase.from('anime_episodes').insert(episodeRows);
+       if(episodeError)throw episodeError;
+      }catch(error){
+       if(createdSeason&&seasonId)await supabase.from('anime_seasons').delete().eq('id',seasonId);
+       if(createdSeries)await supabase.from('series').delete().eq('id',seriesId);
+       throw error;
+      }
+      importButton.textContent='Añadido ✓';
+      set(titleName+' se añadió con '+episodesToInsert.length+' episodios. '+(fallbackCount?'AnimeParadise quedó configurado como respaldo para '+fallbackCount+'.':'Se guardó la fuente elegida para resolverla al reproducir.'));
       await onImported();
+      window.dispatchEvent(new CustomEvent('mi-anime:open-imported-title',{detail:{id:seriesId}}));
      }catch(error){importButton.disabled=false;set('No se pudo añadir el título: '+(error.message||'Error desconocido'),true);}
     });
     addButton(body,'Ver episodios / capítulos',async()=>{
@@ -252,15 +338,42 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
        addButton(row,'Resolver fuente',async()=>{
         const resolve=row.querySelector('button');resolve.disabled=true;set('Resolviendo '+label.textContent+'…');
         try{
-         const stream=await call('anime/stream',{provider:itemProvider,unitId:unit.id,language:'sub'});
-         const streamList=stream?.type==='video'?stream.streams:[];
+         let stream=null,streamProvider=itemProvider,primaryError=null;
+         try{stream=await call('anime/stream',{provider:itemProvider,unitId:unit.id,language:'sub'});}
+         catch(error){primaryError=error;}
+         let streamList=stream?.type==='video'?stream.streams:[];
+         // Si el proveedor principal (por ejemplo AllManga) no entrega enlaces,
+         // localizar el mismo anime y episodio en AnimeParadise antes de rendirse.
+         if(!streamList.length&&itemProvider!=='animeparadise'){
+          try{
+           const normalize=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+           const matches=await call('anime/search',{provider:'animeparadise',q:title.textContent});
+           const wanted=normalize(title.textContent);
+           const match=(matches||[]).find(candidate=>normalize(candidate.title||candidate.name)===wanted)
+            ||(matches||[]).find(candidate=>{const candidateName=normalize(candidate.title||candidate.name);return candidateName&&wanted&&(candidateName.includes(wanted)||wanted.includes(candidateName));});
+           if(match){
+            const fallbackUnits=await call('anime/content',{provider:'animeparadise',mediaId:match.id});
+            const targetNumber=Number(unit.number);
+            const fallbackUnit=(fallbackUnits||[]).find(candidate=>Number(candidate.number)===targetNumber)
+             ||(fallbackUnits||[])[Math.max(0,(units||[]).indexOf(unit))];
+            if(fallbackUnit){
+             const fallbackStream=await call('anime/stream',{provider:'animeparadise',unitId:fallbackUnit.id,language:'sub'});
+             if(fallbackStream?.type==='video'&&Array.isArray(fallbackStream.streams)&&fallbackStream.streams.length){
+              stream=fallbackStream;streamList=fallbackStream.streams;streamProvider='animeparadise';
+              set('AllManga no entregó enlaces. Se encontró el episodio equivalente en AnimeParadise.');
+             }
+            }
+           }
+          }catch(fallbackError){console.info('AnimeParadise no pudo resolver el episodio alternativo:',fallbackError.message);}
+         }
+         if(!streamList.length&&primaryError)throw new Error(primaryError.message+'; AnimeParadise tampoco encontró una fuente alternativa.');
          if(stream?.type==='manga'){const pages=stream.pages?.imageUrls||[];const reader=document.createElement('div');reader.className='provider-manga-reader';pages.slice(0,40).forEach((src,index)=>{const image=document.createElement('img');image.loading='lazy';image.alt='Página '+(index+1);const headers=stream.pages.headers||{};const encoded=btoa(unescape(encodeURIComponent(JSON.stringify(headers))));image.src='/api/media-proxy?url='+encodeURIComponent(src)+'&h='+encodeURIComponent(encoded);image.style.cssText='display:block;width:100%;height:auto;margin:10px auto';reader.append(image);});row.append(reader);set('Capítulo listo: '+pages.length+' páginas. Se muestran hasta 40 en esta vista.');return;}
          if(!streamList.length){set('El proveedor no devolvió fuentes para esta unidad.',true);return;}
          const options=document.createElement('div');options.className='provider-stream-options';
          streamList.forEach(candidate=>{
           const host=(()=>{try{return new URL(candidate.sourceUrl).hostname;}catch{return 'Fuente externa';}})();
           const sourceButton=addButton(options,[candidate.quality||'Auto',candidate.isHLS?'HLS':'Vídeo',host].join(' · '),()=>{
-           const headers=candidate.headers||{};const encoded=btoa(unescape(encodeURIComponent(JSON.stringify(headers))));const proxy='/api/media-proxy?url='+encodeURIComponent(candidate.sourceUrl)+'&h='+encodeURIComponent(encoded)+(candidate.isHLS?'&format=hls':'');window.dispatchEvent(new CustomEvent('mi-anime:play-provider-source',{detail:{url:proxy,title:title.textContent+' · '+label.textContent,provider:itemProvider,headers:{}}}));
+           const headers=candidate.headers||{};const encoded=btoa(unescape(encodeURIComponent(JSON.stringify(headers))));const proxy='/api/media-proxy?url='+encodeURIComponent(candidate.sourceUrl)+'&h='+encodeURIComponent(encoded)+(candidate.isHLS?'&format=hls':'');window.dispatchEvent(new CustomEvent('mi-anime:play-provider-source',{detail:{url:proxy,title:title.textContent+' · '+label.textContent,provider:streamProvider,headers:{}}}));
           });
           sourceButton.title=Object.keys(candidate.headers||{}).length?'La fuente requiere cabeceras del proveedor; puede necesitar proxy.':'Abrir en el reproductor de Mi Anime';
          });

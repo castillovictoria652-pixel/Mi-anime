@@ -56,7 +56,6 @@ jobs:
           node scripts/verify_route_contract.mjs
           grep -Fq "'/api/'+path+'?'" js/catalog-discovery.js
           grep -Fq 'api/media-proxy?url=' js/catalog-discovery.js
-          grep -Fq 'api/media-proxy?url=' js/catalog-discovery.js
           grep -Fq 'mi-anime:play-provider-source' js/app.js
           node --check js/visual-effects.js
           node scripts/verify_memory_contract.mjs
@@ -118,7 +117,7 @@ jobs:
           ! grep -Eiq 'videojs|Video\\.js|player-v2' js/app.js
           grep -Fq 'nativePlayerAvailable: input.nativePlayerReady' js/platform-contracts.js
           grep -Fq 'nativePlayerReady: boolean' src/platform-contracts.ts
-          grep -Fq 'mi-anime-shell-v66-admin-settings' sw.js
+          grep -Eq "const CACHE_VERSION = 'mi-anime-shell-v[0-9]+(-[a-z0-9-]+)?'" sw.js
           ! grep -Eiq 'mux-uploader|vjs.zencdn.net|videojs' index.html
           grep -Fq '.vjs-subs-caps-button' css/player.css
           grep -Fq '.subtitle-link-button' css/player.css

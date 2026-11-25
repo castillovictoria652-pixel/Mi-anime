@@ -674,6 +674,44 @@ function enterLandscapePlayback(){
  }
 }
 
+async function resolveProviderEpisodeSource(marker){
+ const parsed=new URL(marker);
+ if(parsed.protocol!=='mi-anime-sdk:')return marker;
+ const provider=parsed.hostname.toLowerCase();
+ const unitId=decodeURIComponent(parsed.pathname.replace(/^\/+/,'')); 
+ const language=parsed.searchParams.get('lang')||'sub';
+ const fallbackProvider=parsed.searchParams.get('fallbackProvider')||'';
+ const fallbackUnitId=parsed.searchParams.get('fallbackUnitId')||'';
+ const preferFallback=parsed.searchParams.get('preferFallback')==='1';
+ const supportedHosts=['allanime.day','allmanga.to','wixstatic.com','wixmp.com','mp4upload.com','fast4speed.rsvp','googlevideo.com','anineko.to','megaplay.buzz','anikototv.to','anikotoapi.site','animeparadise.moe','mangadex.org','uploads.mangadex.org','weebcentral.com','mangapill.com'];
+ const resolve=async attempt=>{
+  if(!attempt.provider||!attempt.unitId)return null;
+  const params=new URLSearchParams({provider:attempt.provider,unitId:attempt.unitId,language:attempt.language||'sub'});
+  const response=await fetch('/api/anime/stream?'+params.toString(),{headers:{accept:'application/json'}});
+  const payload=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(payload.error||'HTTP '+response.status);
+  const stream=payload.data;
+  if(stream?.type!=='video'||!Array.isArray(stream.streams))return null;
+  for(const candidate of stream.streams){
+   let target;try{target=new URL(candidate.sourceUrl,location.origin);}catch{continue;}
+   const host=target.hostname.toLowerCase();
+   if(target.protocol!=='https:'||!supportedHosts.some(domain=>host===domain||host.endsWith('.'+domain)))continue;
+   const headers=candidate.headers||{},encoded=btoa(unescape(encodeURIComponent(JSON.stringify(headers))));
+   return '/api/media-proxy?url='+encodeURIComponent(target.href)+'&h='+encodeURIComponent(encoded)+(candidate.isHLS?'&format=hls':'');
+  }
+  return null;
+ };
+ const primary={provider,unitId,language};
+ const fallback={provider:fallbackProvider,unitId:fallbackUnitId,language:'sub'};
+ const attempts=preferFallback?[fallback,primary]:[primary,fallback];
+ for(const attempt of attempts){
+  if(!attempt.provider||!attempt.unitId)continue;
+  try{const source=await resolve(attempt);if(source)return source;}
+  catch(error){console.info('No se pudo resolver la fuente '+attempt.provider+':',error.message);}
+ }
+ throw new Error('No se encontró un vídeo disponible en la fuente seleccionada ni en su respaldo.');
+}
+
 async function startPlayer(ep,queue,resumeAt=0){
  // Al reproducir, salir de la ficha y mostrar el reproductor como pantalla activa.
  closeAllPlayer();
@@ -684,7 +722,13 @@ async function startPlayer(ep,queue,resumeAt=0){
  openPlayerModal();
  
  state.activeEpisode=ep;const seasonNo=ep.season_number??ep.season??'';const episodeNo=ep.episode_number??ep.number??'';const episodeLabel=(seasonNo!==''&&episodeNo!=='')?`S${String(seasonNo).padStart(2,'0')} E${String(episodeNo).padStart(2,'0')} · `:'';$('playerTitle').textContent=episodeLabel+(ep.title||ep.name||'Reproduciendo');
- const originalUrl=ep.source_url||ep.url;let source=resolveSource(originalUrl),url=source.url;
+ let originalUrl=ep.source_url||ep.url;
+ if(String(originalUrl||'').startsWith('mi-anime-sdk://')){
+  $('playerNotice').textContent='Resolviendo enlace de reproducción…';
+  try{originalUrl=await resolveProviderEpisodeSource(originalUrl);}
+  catch(error){diagnostics.record('player.provider-resolve-error',{message:error?.message||'error'},'error');$('playerNotice').textContent='No se pudo resolver este episodio: '+(error?.message||'fuente no disponible');openPlayerModal();return;}
+ }
+ let source=resolveSource(originalUrl),url=source.url;
  diagnostics.record('player.start',{source:source.kind,mode:source.mode});
  $('playerNotice').textContent='';
  if(source.mode==='pcloud'){try{const share=parsePcloudShare(originalUrl);if(!share.code)throw new Error('Formato no reconocido. Usa un enlace público pCloud con ?code=… o #code=….');const streamUrl=new URL('/api/pcloud-stream',location.origin);streamUrl.searchParams.set('code',share.code);if(share.fileid)streamUrl.searchParams.set('fileid',share.fileid);url=streamUrl.toString();source={url,mode:'video',kind:'pcloud-native'};}catch(error){$('playerNotice').textContent='No se pudo preparar el vídeo de pCloud: '+error.message;openPlayerModal();return;}}
@@ -1177,6 +1221,7 @@ try{await loadData();restoreAppRoute();restorePlayerRoute();}catch(err){diagnost
 supabase.auth.onAuthStateChange((_event,session)=>{setTimeout(()=>{void boot(session?.user||null).catch(error=>{diagnostics.record('auth.session-boot-error',{message:error?.message||'error'},'error');msg('loginError','No se pudo restaurar la sesión. Inicia sesión de nuevo.');});},0);});
 try{const {data:{session},error}=await supabase.auth.getSession();if(error)throw error;if(session)await boot(session.user);else{state.guest=false;applyUser(null);authMode('login');}}catch(error){state.guest=false;applyUser(null);authMode('login');msg('loginError','No se pudo comprobar tu sesión. Comprueba tu conexión e inténtalo de nuevo.');diagnostics.record('auth.session-read-error',{message:error?.message||'error'},'warning');}
 initCatalogDiscovery({supabase,canImport:()=>!!state.admin&&!state.guest,onImported:loadData});
+window.addEventListener('mi-anime:open-imported-title',event=>{const id=event.detail?.id;if(id&&state.titles.some(title=>String(title.id)===String(id)))openDetails(id);});
 window.addEventListener('mi-anime:play-provider-source',event=>{const detail=event.detail||{};if(!detail.url)return;startPlayer({id:'provider-'+Date.now(),title:detail.title||'Fuente externa',source_url:detail.url,duration_seconds:0},[]);if(Object.keys(detail.headers||{}).length)msg('playerNotice','Esta fuente requiere cabeceras externas; si no reproduce, necesitará el proxy seguro del proveedor.');});
 // Re-render once Rust/WASM is ready so the same Rust query normalization is used by the UI.
 rustEngineReady.then(engine=>{if(engine)render();});
