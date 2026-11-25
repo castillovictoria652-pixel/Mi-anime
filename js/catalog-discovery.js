@@ -323,6 +323,7 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
          window.dispatchEvent(new CustomEvent('mi-anime:open-imported-title',{detail:{id:seriesId}}));
         }
        }catch(error){
+        if(error?.name==='AbortError')throw error;
         skippedEpisodes++;
         console.warn('No se pudo importar el capítulo '+displayNumber+':',error);
        }
