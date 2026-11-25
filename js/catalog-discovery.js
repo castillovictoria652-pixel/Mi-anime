@@ -348,16 +348,16 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
        }
       }
       if(!destinationReady||(!importedEpisodes&&!updatedEpisodes)){
+       if(!existingSeriesId&&destinationReady&&seasonId){
+        await supabase.from('anime_seasons').delete().eq('id',seasonId);
+        await supabase.from('series').delete().eq('id',seriesId);
+       }
        if(saveFailures){
         const examples=saveDiagnostics.slice(0,4).map(x=>'E'+x.episode+': '+x.reason).join(' | ');
         throw new Error('Se encontraron vídeos, pero no se guardó ningún episodio en Supabase. '+examples);
        }
        const examples=streamDiagnostics.slice(0,4).map(x=>'E'+x.episode+' ('+x.providers+')').join(' | ');
        throw new Error('Ninguna fuente entregó vídeo reproducible. No se publicó una ficha vacía. '+examples);
-      }
-      if(!importedEpisodes&&!updatedEpisodes){
-       const examples=saveDiagnostics.slice(0,4).map(x=>'E'+x.episode+': '+x.reason).join(' | ');
-       throw new Error('Se encontraron vídeos, pero no se guardó ningún episodio en Supabase. '+examples);
       }
       importButton.textContent='Importado ✓';
       set(titleName+': '+importedEpisodes+' episodios nuevos, '+updatedEpisodes+' actualizados, '+skippedEpisodes+' sin vídeo'+(saveFailures?' y '+saveFailures+' fallidos al guardar.':'.'));
