@@ -239,7 +239,7 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
       const units=await call('anime/content',{provider:itemProvider,mediaId:item.id});
       if(!Array.isArray(units)||!units.length)throw new Error('La fuente no devolvió episodios para este anime. No se añadió al catálogo.');
       const supportedHosts=['allanime.day','allmanga.to','wixstatic.com','wixmp.com','mp4upload.com','fast4speed.rsvp','googlevideo.com','anineko.to','megaplay.buzz','anikototv.to','anikotoapi.site','animeparadise.moe','mangadex.org','uploads.mangadex.org','weebcentral.com','mangapill.com'];
-      const normalizeProviderTitle=value=>String(value||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').replace(/&amp;/gi,'and').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+      const normalizeProviderTitle=value=>String(value||'').normalize('NFD').replace(/\\p{M}/gu,'').replace(/&amp;/gi,'and').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
       let fallbackUnitsPromise=null;const fallbackIndexes=new Set();
       const getFallbackUnits=async()=>{
        if(itemProvider==='animeparadise')return [];
@@ -265,7 +265,7 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
          const headers=candidate.headers||{},encoded=btoa(unescape(encodeURIComponent(JSON.stringify(headers))));
          const sourceUrl='/api/media-proxy?url='+encodeURIComponent(parsed.href)+'&h='+encodeURIComponent(encoded)+(candidate.isHLS?'&format=hls':'');
          const displayNumber=Number.isFinite(Number(unit.number))&&Number(unit.number)>0?String(unit.number):String(index+1);
-         if(providerId==='animeparadise')fallbackIndexes.add(index);
+         if(providerId==='animeparadise'&&itemProvider!=='animeparadise')fallbackIndexes.add(index);
          return {series_id:'provider-'+itemProvider+'-'+rawId,episode_number:index+1,title:String(unit.title||('Episodio '+displayNumber)).slice(0,150),description:'',source_url:sourceUrl,source_type:candidate.isHLS?'hls':'direct',duration_seconds:Math.max(0,Number(unit.durationSeconds??unit.duration)||0)};
         }
        }catch(error){console.info('No se pudo resolver el episodio:',unit?.id,providerId,error.message);}
