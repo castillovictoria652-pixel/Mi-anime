@@ -1,6 +1,6 @@
 {
   "$schema": "https://developers.cloudflare.com/workers/wrangler/config-schema.json",
-  "name": "mi-anime",
+  "name": "netflix",
   "main": "./cloudflare/worker.js",
   "compatibility_date": "2026-11-15",
   "assets": {
