@@ -724,6 +724,7 @@ async function startPlayer(ep,queue,resumeAt=0){
  state.activeEpisode=ep;const seasonNo=ep.season_number??ep.season??'';const episodeNo=ep.episode_number??ep.number??'';const episodeLabel=(seasonNo!==''&&episodeNo!=='')?`S${String(seasonNo).padStart(2,'0')} E${String(episodeNo).padStart(2,'0')} · `:'';$('playerTitle').textContent=episodeLabel+(ep.title||ep.name||'Reproduciendo');
  let originalUrl=ep.source_url||ep.url;
  if(String(originalUrl||'').startsWith('mi-anime-sdk://')){
+  $('playerNotice').textContent='Resolviendo enlace de reproducción…';
   try{originalUrl=await resolveProviderEpisodeSource(originalUrl);}
   catch(error){diagnostics.record('player.provider-resolve-error',{message:error?.message||'error'},'error');$('playerNotice').textContent='No se pudo resolver este episodio: '+(error?.message||'fuente no disponible');openPlayerModal();return;}
  }
