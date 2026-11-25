@@ -434,13 +434,16 @@ async function loadData(){
   supabase.from('anime_watch_history').select('*').eq('user_id',state.user.id).order('updated_at',{ascending:false}).limit(30),
   supabase.from('anime_profiles').select('*').eq('id',state.user.id).maybeSingle()
  ]);
- for(const [r,n] of [[titlesRes,'series'],[seasonsRes,'temporadas'],[episodesRes,'episodios'],[watchRes,'lista'],[historyRes,'historial']])if(r.error)throw new Error('Error cargando '+n+': '+r.error.message);
+ for(const [r,n] of [[titlesRes,'series'],[seasonsRes,'temporadas'],[episodesRes,'episodios']])if(r.error)throw new Error('Error cargando '+n+': '+r.error.message);
+ // Los datos personales son complementarios: un fallo de RLS o de una tabla de perfil no debe impedir que una cuenta autenticada entre al catálogo.
+ if(watchRes.error)diagnostics.record('data.watchlist-unavailable',{message:watchRes.error.message},'warning');
+ if(historyRes.error)diagnostics.record('data.history-unavailable',{message:historyRes.error.message},'warning');
  // Mostrar el catálogo en cuanto Supabase entrega los registros; no esperar a que Storage firme cada archivo.
  saveOfflineCatalog(titlesRes.data||[],seasonsRes.data||[],episodesRes.data||[]);
  state.titles=(titlesRes.data||[]).map(normTitle);rebuildSearchIndex();
  state.seasons=seasonsRes.data||[];state.episodes=episodesRes.data||[];
- state.watchlist=new Set((watchRes.data||[]).map(x=>String(x.series_id)));
- state.history=historyRes.data||[];
+ state.watchlist=new Set((watchRes.error?[]:(watchRes.data||[])).map(x=>String(x.series_id)));
+ state.history=historyRes.error?[]:(historyRes.data||[]);
  state.watched=new Set(state.history.filter(h=>h.duration_seconds>0&&h.progress_seconds>=h.duration_seconds*.95).map(h=>String(h.episode_id)));
  saveCachedUserHistory();state.profile=profileRes.data||null;
  const g=[...new Set(state.titles.flatMap(x=>String(x.genres||'').split(',').map(s=>s.trim()).filter(Boolean)))].sort();state.genres=g;
@@ -1222,18 +1225,49 @@ function restorePlayerRoute(){
  if(ep&&String(state.activeEpisode?.id)!==String(ep.id))playEpisode(ep);
  else if(!ep)msg('playerNotice','No se encontró este episodio. Vuelve al catálogo e inténtalo de nuevo.');
 }
-async function boot(user){const appVisible=!$('appView').classList.contains('hidden');const sameActiveUser=!!user&&state.user?.id===user.id&&appVisible;const sameActiveGuest=!user&&state.guest&&appVisible;applyUser(user);if(sameActiveUser||sameActiveGuest)return;if(!user&&!state.guest){
-  if(location.pathname==='/login'){
+let bootPromise=null,bootPromiseUserId=null;
+async function boot(user){
+ const requestedUserId=user?.id||'guest';
+ if(bootPromise&&bootPromiseUserId===requestedUserId)return bootPromise;
+ if(bootPromise)await bootPromise.catch(()=>{});
+ const task=(async()=>{
+  const appVisible=!$('appView').classList.contains('hidden');
+  const sameActiveUser=!!user&&state.user?.id===user.id&&appVisible;
+  const sameActiveGuest=!user&&state.guest&&appVisible;
+  applyUser(user);
+  if(sameActiveUser||sameActiveGuest)return;
+  if(!user&&!state.guest){
+   if(location.pathname==='/login'){
     $('appView').classList.add('hidden');
     $('loginView').classList.remove('hidden');
     authMode('login');
     return;
+   }
+   state.guest=true;
   }
-  state.guest=true;
+  $('loginView').classList.add('hidden');
+  $('appView').classList.remove('hidden');
+  try{
+   await loadData();
+   msg('offlineStatus','');
+   restoreAppRoute();
+   restorePlayerRoute();
+  }catch(err){
+   diagnostics.record('data.load-error',{message:err.message,userId:user?.id||null},'error');
+   console.error('No se pudo sincronizar el catálogo:',err);
+   const recovered=restoreOfflineCatalog();
+   $('loginView').classList.add('hidden');
+   $('appView').classList.remove('hidden');
+   msg('offlineStatus',recovered
+    ?'No se pudo actualizar el catálogo. Se muestra la última copia guardada en este dispositivo. Comprueba tu conexión e inténtalo de nuevo.'
+    :'No se pudo cargar el catálogo: '+(err?.message||'Error desconocido')+'. Tu sesión sigue activa; vuelve a intentarlo en unos momentos.');
+  }
+ })();
+ bootPromise=task;
+ bootPromiseUserId=requestedUserId;
+ try{return await task;}
+ finally{if(bootPromise===task){bootPromise=null;bootPromiseUserId=null;}}
 }
-$('loginView').classList.add('hidden');
-$('appView').classList.remove('hidden');
-try{await loadData();restoreAppRoute();restorePlayerRoute();}catch(err){diagnostics.record('data.load-error',{message:err.message},'error');console.error(err);$('appView').classList.add('hidden');$('loginView').classList.remove('hidden');msg('loginError','No se pudo cargar tu biblioteca: '+(err?.message||'Error desconocido'));}}
 supabase.auth.onAuthStateChange((_event,session)=>{setTimeout(()=>{void boot(session?.user||null).catch(error=>{diagnostics.record('auth.session-boot-error',{message:error?.message||'error'},'error');msg('loginError','No se pudo restaurar la sesión. Inicia sesión de nuevo.');});},0);});
 try{const {data:{session},error}=await supabase.auth.getSession();if(error)throw error;if(session)await boot(session.user);else{state.guest=false;applyUser(null);authMode('login');}}catch(error){state.guest=false;applyUser(null);authMode('login');msg('loginError','No se pudo comprobar tu sesión. Comprueba tu conexión e inténtalo de nuevo.');diagnostics.record('auth.session-read-error',{message:error?.message||'error'},'warning');}
 initCatalogDiscovery({supabase,canImport:()=>!!state.admin&&!state.guest,onImported:loadData});
