@@ -231,7 +231,12 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
       const titleName=String(item.title||item.name||'').trim();
       const {data:existing,error:lookupError}=await supabase.from('series').select('id').eq('name',titleName).limit(1);
       if(lookupError)throw lookupError;
-      if(existing?.length){set('Este título ya está en Mi Anime.');importButton.textContent='Ya añadido';return;}
+      const existingSeriesId=existing?.[0]?.id||null;
+      if(existingSeriesId){
+       const {data:existingEpisodes,error:episodeLookupError}=await supabase.from('anime_episodes').select('id').eq('series_id',existingSeriesId).limit(1);
+       if(episodeLookupError)throw episodeLookupError;
+       if(existingEpisodes?.length){set('Este título ya está en Mi Anime y ya tiene episodios.');importButton.textContent='Ya añadido';return;}
+      }
       const rawId=String(item.id||'').replace(/[^a-zA-Z0-9_-]/g,'-').slice(0,100);
       if(!rawId)throw new Error('La fuente no devolvió un identificador válido para este anime.');
       importButton.textContent='Cargando episodios…';
@@ -287,26 +292,30 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
        const displayNumber=Number.isFinite(Number(unit.number))&&Number(unit.number)>0?String(unit.number):String(index+1);
        return {series_id:'provider-'+itemProvider+'-'+rawId,episode_number:index+1,title:String(unit.title||('Episodio '+displayNumber)).slice(0,150),description:'',source_url:sourceUrl,source_type:'direct',duration_seconds:Math.max(0,Number(unit.durationSeconds??unit.duration)||0)};
       });
-      const row={id:'provider-'+itemProvider+'-'+rawId,type:'series',name:titleName,titulo:titleName,description:String(item.description||item.synopsis||'').slice(0,4000),poster:item.thumbnailUrl||item.poster||item.cover||'',genres:Array.isArray(item.genres)?item.genres.join(', '):'',rating:Number(item.rating)||0,url:''};
-      const {error:insertError}=await supabase.from('series').insert(row);
-      if(insertError)throw insertError;
+      const seriesId=existingSeriesId||('provider-'+itemProvider+'-'+rawId);
+      const row={id:seriesId,type:'series',name:titleName,titulo:titleName,description:String(item.description||item.synopsis||'').slice(0,4000),poster:item.thumbnailUrl||item.poster||item.cover||'',genres:Array.isArray(item.genres)?item.genres.join(', '):'',rating:Number(item.rating)||0,url:''};
+      const createdSeries=!existingSeriesId;
+      if(createdSeries){
+       const {error:insertError}=await supabase.from('series').insert(row);
+       if(insertError)throw insertError;
+      }
       let seasonId=null;
       try{
-       const {data:season,error:seasonError}=await supabase.from('anime_seasons').insert({series_id:row.id,season_number:1,name:'Temporada 1',description:'Importada desde '+itemProvider}).select('id').single();
+       const {data:season,error:seasonError}=await supabase.from('anime_seasons').insert({series_id:seriesId,season_number:1,name:'Temporada 1',description:'Importada desde '+itemProvider}).select('id').single();
        if(seasonError)throw seasonError;
        seasonId=season.id;
-       const episodeRows=episodesToInsert.map(ep=>({...ep,season_id:seasonId}));
+       const episodeRows=episodesToInsert.map(ep=>({...ep,series_id:seriesId,season_id:seasonId}));
        const {error:episodeError}=await supabase.from('anime_episodes').insert(episodeRows);
        if(episodeError)throw episodeError;
       }catch(error){
        if(seasonId)await supabase.from('anime_seasons').delete().eq('id',seasonId);
-       await supabase.from('series').delete().eq('id',row.id);
+       if(createdSeries)await supabase.from('series').delete().eq('id',seriesId);
        throw error;
       }
       importButton.textContent='Añadido ✓';
       set(titleName+' se añadió con '+episodesToInsert.length+' episodios. '+(fallbackCount?'AnimeParadise quedó configurado como respaldo para '+fallbackCount+'.':'Se guardó la fuente elegida para resolverla al reproducir.'));
       await onImported();
-      window.dispatchEvent(new CustomEvent('mi-anime:open-imported-title',{detail:{id:row.id}}));
+      window.dispatchEvent(new CustomEvent('mi-anime:open-imported-title',{detail:{id:seriesId}}));
      }catch(error){importButton.disabled=false;set('No se pudo añadir el título: '+(error.message||'Error desconocido'),true);}
     });
     addButton(body,'Ver episodios / capítulos',async()=>{
