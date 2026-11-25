@@ -14,6 +14,7 @@ on:
       - "manifest.webmanifest"
       - "wrangler.jsonc"
       - ".assetsignore"
+      - "package.json"
       - ".github/workflows/deploy-cloudflare.yml"
   workflow_dispatch:
 
@@ -40,8 +41,11 @@ jobs:
           test -n "$CLOUDFLARE_API_TOKEN" || { echo "::error::Missing repository secret CLOUDFLARE_API_TOKEN"; exit 1; }
           test -n "$CLOUDFLARE_ACCOUNT_ID" || { echo "::error::Missing repository secret CLOUDFLARE_ACCOUNT_ID"; exit 1; }
 
-      - name: Install Worker dependencies
+      - name: Install Worker and browser dependencies
         run: npm install --no-audit --no-fund
+
+      - name: Bundle Supabase locally for browser and Android WebView
+        run: npm run build:client
 
       - name: Deploy Worker and assets
         uses: cloudflare/wrangler-action@v3
