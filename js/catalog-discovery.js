@@ -310,6 +310,7 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
        }
       }
       if(!importedEpisodes)throw new Error('El título quedó publicado, pero ningún capítulo pudo importarse con un stream válido. Puedes reintentar la importación de capítulos.');
+      importButton.textContent='Añadido ✓';
       set(titleName+' publicado. '+importedEpisodes+' capítulos guardados.'+(skippedEpisodes?' '+skippedEpisodes+' omitidos o fallidos.':'')+(fallbackCount?' AnimeParadise aportó '+fallbackCount+' respaldos.':''));
       await onImported();
       window.dispatchEvent(new CustomEvent('mi-anime:open-imported-title',{detail:{id:seriesId}}));
