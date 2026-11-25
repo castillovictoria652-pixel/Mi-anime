@@ -304,6 +304,15 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
         const {error:episodeError}=await supabase.from('anime_episodes').insert(episodeRow);
         if(episodeError)throw episodeError;
         importedEpisodes++;
+        // Notificar inmediatamente: el episodio ya existe en Supabase y la UI
+        // puede incorporarlo sin esperar a que termine toda la importación.
+        window.dispatchEvent(new CustomEvent('mi-anime:imported-episode',{
+         detail:{id:seriesId,episodeId:episodeRow.id||null,episodeNumber:index+1}
+        }));
+        if(importedEpisodes===1){
+         await onImported();
+         window.dispatchEvent(new CustomEvent('mi-anime:open-imported-title',{detail:{id:seriesId}}));
+        }
        }catch(error){
         skippedEpisodes++;
         console.warn('No se pudo importar el capítulo '+displayNumber+':',error);
@@ -313,7 +322,6 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
       importButton.textContent='Añadido ✓';
       set(titleName+' publicado. '+importedEpisodes+' capítulos guardados.'+(skippedEpisodes?' '+skippedEpisodes+' omitidos o fallidos.':'')+(fallbackCount?' AnimeParadise aportó '+fallbackCount+' respaldos.':''));
       await onImported();
-      window.dispatchEvent(new CustomEvent('mi-anime:open-imported-title',{detail:{id:seriesId}}));
 
      }catch(error){importButton.disabled=false;set('No se pudo añadir el título: '+(error.message||'Error desconocido'),true);}
     });
