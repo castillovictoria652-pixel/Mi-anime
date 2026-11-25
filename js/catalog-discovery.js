@@ -314,9 +314,6 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
       await onImported();
       window.dispatchEvent(new CustomEvent('mi-anime:open-imported-title',{detail:{id:seriesId}}));
 
-      set(titleName+' se añadió con '+episodesToInsert.length+' episodios reproducibles.'+(skippedEpisodes?' Se omitieron '+skippedEpisodes+' episodios sin vídeo válido.':'')+(fallbackCount?' AnimeParadise proporcionó respaldo para '+fallbackCount+'.':''));
-      await onImported();
-      window.dispatchEvent(new CustomEvent('mi-anime:open-imported-title',{detail:{id:seriesId}}));
      }catch(error){importButton.disabled=false;set('No se pudo añadir el título: '+(error.message||'Error desconocido'),true);}
     });
     addButton(body,'Ver episodios / capítulos',async()=>{
