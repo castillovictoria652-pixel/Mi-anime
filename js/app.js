@@ -715,16 +715,13 @@ async function resolveProviderEpisodeSource(marker){
 async function resolveInternalAnimePlayUrl(value){
  const target=new URL(value,location.href);
  if(target.origin!==location.origin||target.pathname!=='/api/anime/play')return value;
- const response=await fetch(target.href,{method:'GET',redirect:'manual',headers:{accept:'*/*'}});
- if(response.status>=300&&response.status<400){
-  const locationHeader=response.headers.get('Location');
-  if(!locationHeader)throw new Error('El Worker no devolvió la ruta del vídeo.');
-  const resolved=new URL(locationHeader,target.href);
-  if(resolved.origin!==location.origin||resolved.pathname!=='/api/media-proxy')throw new Error('La ruta de reproducción redirigió a un destino no permitido.');
-  return resolved.href;
- }
+ target.searchParams.set('resolve','json');
+ const response=await fetch(target.href,{headers:{accept:'application/json'}});
  const payload=await response.json().catch(()=>({}));
- throw new Error(payload.error||'AllManga no pudo resolver un stream reproducible (HTTP '+response.status+').');
+ if(!response.ok)throw new Error(payload.error||'AllManga no pudo resolver un stream reproducible (HTTP '+response.status+').');
+ const resolved=new URL(payload?.data?.url||'',target.href);
+ if(resolved.origin!==location.origin||resolved.pathname!=='/api/media-proxy')throw new Error('El Worker no devolvió una ruta de vídeo permitida.');
+ return resolved.href;
 }
 async function startPlayer(ep,queue,resumeAt=0){
  // Al reproducir, salir de la ficha y mostrar el reproductor como pantalla activa.
