@@ -5,7 +5,7 @@ type Assets struct{Directory string `json:"directory"`;Binding string `json:"bin
 type Wrangler struct{Name string `json:"name"`;Main string `json:"main"`;Assets Assets `json:"assets"`}
 func main(){
  raw,err:=os.ReadFile("../../../wrangler.jsonc");must(err);var cfg Wrangler;must(json.Unmarshal(raw,&cfg))
- if cfg.Name!="mi-anime"||cfg.Main!="./cloudflare/worker.js"{fail("Worker identity or entry point changed")}
+ if cfg.Name!="netflix"||cfg.Main!="./cloudflare/worker.js"{fail("Worker identity or entry point changed")}
  if cfg.Assets.Binding!="ASSETS"||cfg.Assets.Directory!="./"||cfg.Assets.NotFoundHandling!="single-page-application"{fail("Static asset binding or SPA fallback is misconfigured")}
  apiFirst:=false;for _,route:=range cfg.Assets.RunWorkerFirst{if route=="/api/*"{apiFirst=true}}
  if !apiFirst{fail("API routes must execute through Worker before static assets")}
