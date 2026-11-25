@@ -243,7 +243,7 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
       set('Obteniendo episodios y enlaces reproducibles de '+titleName+'…');
       const units=await call('anime/content',{provider:itemProvider,mediaId:item.id});
       if(!Array.isArray(units)||!units.length)throw new Error('La fuente no devolvió episodios para este anime. No se añadió al catálogo.');
-      const supportedHosts=['allanime.day','allmanga.to','wixstatic.com','wixmp.com','mp4upload.com','fast4speed.rsvp','googlevideo.com','anineko.to','megaplay.buzz','anikototv.to','anikotoapi.site','animeparadise.moe','mangadex.org','uploads.mangadex.org','weebcentral.com','mangapill.com'];
+      const supportedHosts=['allanime.day','allmanga.to','wixstatic.com','wixmp.com','mp4upload.com','fast4speed.rsvp','googlevideo.com','anineko.to','megaplay.buzz','anikototv.to','anikotoapi.site','animeparadise.moe','stream.animeparadise.moe','mangadex.org','uploads.mangadex.org','weebcentral.com','mangapill.com'];
       const normalizeProviderTitle=value=>String(value||'').normalize('NFD').replace(/\p{M}/gu,'').replace(/&amp;/gi,'and').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
       let fallbackUnitsPromise=null;
       const getFallbackUnits=async()=>{
@@ -258,40 +258,33 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
        })();
        return fallbackUnitsPromise;
       };
-      const hasPlayableStream=async(unit,providerId)=>{
+      const playableProvider=async(unit,providerId)=>{
        try{
         const language=Array.isArray(unit.availableLanguages)&&unit.availableLanguages.length?(unit.availableLanguages.includes('sub')?'sub':unit.availableLanguages[0]):'sub';
         const stream=await call('anime/stream',{provider:providerId,unitId:unit.id,language});
-        return stream?.type==='video'&&Array.isArray(stream.streams)&&stream.streams.some(candidate=>{
-         try{const parsed=new URL(candidate.sourceUrl),host=parsed.hostname.toLowerCase();return parsed.protocol==='https:'&&supportedHosts.some(domain=>host===domain||host.endsWith('.'+domain));}catch{return false;}
+        const candidate=(stream?.type==='video'&&Array.isArray(stream.streams)?stream.streams:[]).find(entry=>{
+         try{const parsed=new URL(entry.sourceUrl),host=parsed.hostname.toLowerCase();return parsed.protocol==='https:'&&supportedHosts.some(domain=>host===domain||host.endsWith('.'+domain));}catch{return false;}
         });
-       }catch(error){console.info('No se pudo validar una fuente:',providerId,unit?.id,error.message);return false;}
+        return candidate?{provider:providerId,unit,language}:null;
+       }catch(error){console.info('No se pudo validar una fuente:',providerId,unit?.id,error.message);return null;}
       };
       const fallbackUnits=itemProvider==='animeparadise'?[]:await getFallbackUnits().catch(error=>{console.info('AnimeParadise no está disponible como respaldo:',error);return [];});
-      const fallbackByIndex=new Map();
-      units.forEach((unit,index)=>{
-       const number=Number(unit.number);
-       const fallbackUnit=fallbackUnits.find(candidate=>Number(candidate.number)===number)||fallbackUnits[index];
-       if(fallbackUnit)fallbackByIndex.set(index,fallbackUnit);
-      });
-      let hasPlayable=false,primaryPlayable=false;
-      for(let index=0;index<Math.min(8,units.length)&&!hasPlayable;index++){
-       const unit=units[index];
-       primaryPlayable=await hasPlayableStream(unit,itemProvider);
-       if(primaryPlayable){hasPlayable=true;break;}
-       if(fallbackByIndex.has(index))hasPlayable=await hasPlayableStream(fallbackByIndex.get(index),'animeparadise');
+      const fallbackByNumber=new Map(fallbackUnits.map(unit=>[Number(unit.number),unit]));
+      const episodesToInsert=[];
+      let skippedEpisodes=0,fallbackCount=0;
+      for(let index=0;index<units.length;index++){
+       const unit=units[index],number=Number(unit.number);
+       const fallbackUnit=fallbackByNumber.get(number)||fallbackUnits[index]||null;
+       let playable=await playableProvider(unit,itemProvider);
+       if(!playable&&fallbackUnit)playable=await playableProvider(fallbackUnit,'animeparadise');
+       if(!playable){skippedEpisodes++;continue;}
+       if(playable.provider!=='animeparadise'&&fallbackUnit)fallbackCount++;
+       const params=new URLSearchParams({provider:playable.provider,unitId:playable.unit.id,language:playable.language});
+       const sourceUrl='/api/anime/play?'+params.toString();
+       const displayNumber=Number.isFinite(number)&&number>0?String(number):String(index+1);
+       episodesToInsert.push({series_id:'provider-'+itemProvider+'-'+rawId,episode_number:index+1,title:String(unit.title||('Episodio '+displayNumber)).slice(0,150),description:'',source_url:sourceUrl,source_type:'direct',duration_seconds:Math.max(0,Number(unit.durationSeconds??unit.duration)||0)});
       }
-      if(!hasPlayable)throw new Error('Se encontraron '+units.length+' episodios, pero ni la fuente elegida ni AnimeParadise entregaron un vídeo reproducible en las primeras unidades. No se añadió una ficha sin reproducción.');
-      const fallbackCount=fallbackByIndex.size;
-      const episodesToInsert=units.map((unit,index)=>{
-       const language=Array.isArray(unit.availableLanguages)&&unit.availableLanguages.length?(unit.availableLanguages.includes('sub')?'sub':unit.availableLanguages[0]):'sub';
-       const fallbackUnit=fallbackByIndex.get(index);
-       const fallbackQuery=fallbackUnit?'&fallbackProvider=animeparadise&fallbackUnitId='+encodeURIComponent(fallbackUnit.id):'';
-       const fallbackPreference=fallbackUnit&&!primaryPlayable?'&preferFallback=1':'';
-       const sourceUrl='mi-anime-sdk://'+itemProvider+'/'+encodeURIComponent(unit.id)+'?lang='+encodeURIComponent(language)+fallbackQuery+fallbackPreference;
-       const displayNumber=Number.isFinite(Number(unit.number))&&Number(unit.number)>0?String(unit.number):String(index+1);
-       return {series_id:'provider-'+itemProvider+'-'+rawId,episode_number:index+1,title:String(unit.title||('Episodio '+displayNumber)).slice(0,150),description:'',source_url:sourceUrl,source_type:'direct',duration_seconds:Math.max(0,Number(unit.durationSeconds??unit.duration)||0)};
-      });
+      if(!episodesToInsert.length)throw new Error('No se encontró ningún episodio con un stream de vídeo válido. No se añadió una ficha vacía.');
       const seriesId=existingSeriesId||('provider-'+itemProvider+'-'+rawId);
       const row={id:seriesId,type:'series',name:titleName,titulo:titleName,description:String(item.description||item.synopsis||'').slice(0,4000),poster:item.thumbnailUrl||item.poster||item.cover||'',genres:Array.isArray(item.genres)?item.genres.join(', '):'',rating:Number(item.rating)||0,url:''};
       const createdSeries=!existingSeriesId;
@@ -321,7 +314,7 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
        throw error;
       }
       importButton.textContent='Añadido ✓';
-      set(titleName+' se añadió con '+episodesToInsert.length+' episodios. '+(fallbackCount?'AnimeParadise quedó configurado como respaldo para '+fallbackCount+'.':'Se guardó la fuente elegida para resolverla al reproducir.'));
+      set(titleName+' se añadió con '+episodesToInsert.length+' episodios reproducibles.'+(skippedEpisodes?' Se omitieron '+skippedEpisodes+' episodios sin vídeo válido.':'')+(fallbackCount?' AnimeParadise proporcionó respaldo para '+fallbackCount+'.':''));
       await onImported();
       window.dispatchEvent(new CustomEvent('mi-anime:open-imported-title',{detail:{id:seriesId}}));
      }catch(error){importButton.disabled=false;set('No se pudo añadir el título: '+(error.message||'Error desconocido'),true);}
