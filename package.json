@@ -3,12 +3,15 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "build:client": "esbuild js/supabase-vendor-entry.js --bundle --format=esm --platform=browser --target=es2020 --outfile=js/vendor/supabase.js",
     "check:worker": "wrangler deploy --dry-run --outdir=/tmp/mi-anime-worker"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.57.4",
     "anime-sdk": "1.1.0"
   },
   "devDependencies": {
+    "esbuild": "^0.25.0",
     "wrangler": "^4.0.0"
   }
 }
