@@ -496,7 +496,11 @@ export default {
         }
       } catch (error) {
         if (error?.name === "AbortError") return json({ error: "La consulta fue cancelada." }, 408);
-        return json({ error: error?.message || "Error del proveedor." }, 502);
+        const detail = error?.message || "Error del proveedor.";
+        if (url.hostname.startsWith("fix-provider-import-episodes-playback-") && url.searchParams.get("debug") === "1") {
+          return json({ error: detail, stack: String(error?.stack || "").slice(0, 1800) });
+        }
+        return json({ error: detail }, 502);
       }
     }
 
