@@ -47,7 +47,7 @@ require(wasm_bin.is_file() and "mi_anime_rust_bg.wasm" in wasm_js,
         "Generated Rust/WebAssembly runtime assets are missing.")
 require("createClient(SUPABASE_URL,SUPABASE_KEY)" in app and "create table if not exists public.anime_episodes" in migration,
         "Supabase client and relational episode migration must remain connected.")
-require("ASSETS" in worker and '"name": "mi-anime"' in read("wrangler.jsonc"),
+require("ASSETS" in worker and '"name": "netflix"' in read("wrangler.jsonc"),
         "Cloudflare Worker and static asset binding must remain configured.")
 require("MiAnimeIntegrationStatus" in app and "MiAnimeDiagnostics" in app,
         "Integrated runtime diagnostics must be exposed.")
