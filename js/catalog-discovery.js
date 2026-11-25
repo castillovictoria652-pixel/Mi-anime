@@ -269,11 +269,12 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
        const fallbackUnit=fallbackUnits.find(candidate=>Number(candidate.number)===number)||fallbackUnits[index];
        if(fallbackUnit)fallbackByIndex.set(index,fallbackUnit);
       });
-      let hasPlayable=false;
-      for(let index=0;index<Math.min(3,units.length)&&!hasPlayable;index++){
+      let hasPlayable=false,primaryPlayable=false;
+      for(let index=0;index<Math.min(8,units.length)&&!hasPlayable;index++){
        const unit=units[index];
-       hasPlayable=await hasPlayableStream(unit,itemProvider);
-       if(!hasPlayable&&fallbackByIndex.has(index))hasPlayable=await hasPlayableStream(fallbackByIndex.get(index),'animeparadise');
+       primaryPlayable=await hasPlayableStream(unit,itemProvider);
+       if(primaryPlayable){hasPlayable=true;break;}
+       if(fallbackByIndex.has(index))hasPlayable=await hasPlayableStream(fallbackByIndex.get(index),'animeparadise');
       }
       if(!hasPlayable)throw new Error('Se encontraron '+units.length+' episodios, pero ni la fuente elegida ni AnimeParadise entregaron un vídeo reproducible en las primeras unidades. No se añadió una ficha sin reproducción.');
       const fallbackCount=fallbackByIndex.size;
@@ -281,7 +282,8 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
        const language=Array.isArray(unit.availableLanguages)&&unit.availableLanguages.length?(unit.availableLanguages.includes('sub')?'sub':unit.availableLanguages[0]):'sub';
        const fallbackUnit=fallbackByIndex.get(index);
        const fallbackQuery=fallbackUnit?'&fallbackProvider=animeparadise&fallbackUnitId='+encodeURIComponent(fallbackUnit.id):'';
-       const sourceUrl='mi-anime-sdk://'+itemProvider+'/'+encodeURIComponent(unit.id)+'?lang='+encodeURIComponent(language)+fallbackQuery;
+       const fallbackPreference=fallbackUnit&&!primaryPlayable?'&preferFallback=1':'';
+       const sourceUrl='mi-anime-sdk://'+itemProvider+'/'+encodeURIComponent(unit.id)+'?lang='+encodeURIComponent(language)+fallbackQuery+fallbackPreference;
        const displayNumber=Number.isFinite(Number(unit.number))&&Number(unit.number)>0?String(unit.number):String(index+1);
        return {series_id:'provider-'+itemProvider+'-'+rawId,episode_number:index+1,title:String(unit.title||('Episodio '+displayNumber)).slice(0,150),description:'',source_url:sourceUrl,source_type:'direct',duration_seconds:Math.max(0,Number(unit.durationSeconds??unit.duration)||0)};
       });
