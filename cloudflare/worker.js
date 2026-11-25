@@ -479,6 +479,7 @@ export default {
               proxy.searchParams.set("url", target.href);
               if (Object.keys(headers).length) proxy.searchParams.set("h", encoded);
               if (candidate.isHLS) proxy.searchParams.set("format", "hls");
+              if (url.searchParams.get("resolve") === "json") return json({ data: { url: proxy.href, isHLS: !!candidate.isHLS } });
               return new Response(null, { status: 302, headers: { "Location": proxy.href, "Cache-Control": "no-store", "Access-Control-Allow-Origin": APP_ORIGIN } });
             }
           }
