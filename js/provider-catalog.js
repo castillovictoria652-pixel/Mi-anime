@@ -1,7 +1,6 @@
 // Catálogo virtual de proveedores: no escribe en Supabase ni altera el catálogo local.
 const PROVIDERS = [
-  ["allmanga","AllManga"],["animeparadise","AnimeParadise"],["anikoto","Anikoto"],
-  ["megaplay","MegaPlay"],["gogoanime","Gogoanime"]
+  ["allmanga","AllManga"]
 ];
 const PREF_KEY = "mi-anime-provider-catalog-v1";
 const $ = id => document.getElementById(id);
