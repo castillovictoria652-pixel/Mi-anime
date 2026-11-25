@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'mi-anime-shell-v78-auth-bundle';
+const CACHE_VERSION = 'mi-anime-shell-v79-auth-order-fix';
 const SHELL = [
   '/', '/index.html', '/css/player.css', '/css/player-v3.css', '/css/auth-fix.css', '/css/mi-anime-v2.css', '/js/rebuild-ui.js', '/js/app.js', '/js/vendor/supabase.js', '/js/ui-v2.js', '/js/native-player.js', '/js/catalog-discovery.js',
   '/js/rust-engine.js', '/js/visual-effects.js', '/js/diagnostics.js', '/js/platform-contracts.js', '/streamhub/index.html', '/streamhub/player.html', '/streamhub/Js/app.js', '/streamhub/Js/player.js', '/streamhub/subtitles/js/index.js', '/streamhub/subtitles/js/detector.js', '/streamhub/subtitles/js/parsers.js', '/streamhub/subtitles/js/personajes.js', '/streamhub/subtitles/js/renderer.js', '/streamhub/subtitles/js/fuentes.js', '/wasm/mi_anime_rust.js', '/wasm/mi_anime_rust_bg.wasm', '/manifest.webmanifest'
