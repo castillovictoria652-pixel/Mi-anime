@@ -280,6 +280,7 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
       importButton.textContent='Añadido ✓';
       set(titleName+' se añadió con '+playable.length+' de '+units.length+' episodios reproducibles.');
       await onImported();
+      window.dispatchEvent(new CustomEvent('mi-anime:open-imported-title',{detail:{id:row.id}}));
      }catch(error){importButton.disabled=false;set('No se pudo añadir el título: '+(error.message||'Error desconocido'),true);}
     });
     addButton(body,'Ver episodios / capítulos',async()=>{
