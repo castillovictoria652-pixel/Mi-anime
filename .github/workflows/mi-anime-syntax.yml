@@ -23,4 +23,4 @@ jobs:
           grep -q 'MIANIME_STREAMHUB_CATALOG' streamhub/Js/app.js
           grep -q 'MIANIME_STREAMHUB_CATALOG_REQUEST' streamhub/Js/app.js
           grep -q 'settingsClose' streamhub/index.html
-          grep -q 'mi-anime-shell-v66-admin-settings' sw.js
+          grep -Eq "const CACHE_VERSION = 'mi-anime-shell-v[0-9]+(-[a-z0-9-]+)?'" sw.js
