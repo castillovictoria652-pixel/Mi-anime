@@ -245,7 +245,7 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
       const streamDiagnostics=[];
       const playableProvider=async(unit)=>{
        const declared=Array.isArray(unit.availableLanguages)?unit.availableLanguages:[];
-       const languages=[...new Set([...declared.filter(x=>['sub','dub','raw'].includes(x)).sort((a,b)=>({sub:0,dub:1,raw:2}[a]-{sub:0,dub:1,raw:2}[b])), 'sub','dub','raw'])];
+       const languages=declared.length? [...new Set(declared.filter(x=>['sub','dub','raw'].includes(x)).sort((a,b)=>({sub:0,dub:1,raw:2}[a]-{sub:0,dub:1,raw:2}[b])))] : ['sub','dub','raw'];
        const reasons=[];
        for(const language of languages){
         try{
@@ -349,7 +349,8 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
        addButton(row,'Resolver fuente',async()=>{
         const resolve=row.querySelector('button');resolve.disabled=true;set('Resolviendo '+label.textContent+'…');
         try{
-         const stream=await call('anime/stream',{provider:'allmanga',unitId:unit.id,language:'sub'});
+         const previewLanguage=Array.isArray(unit.availableLanguages)&&unit.availableLanguages.includes('sub')?'sub':(unit.availableLanguages?.[0]||'sub');
+         const stream=await call('anime/stream',{provider:'allmanga',unitId:unit.id,language:previewLanguage});
          const streamList=stream?.type==='video'&&Array.isArray(stream.streams)?stream.streams:[];
          if(stream?.type==='manga'){const pages=stream.pages?.imageUrls||[];const reader=document.createElement('div');reader.className='provider-manga-reader';pages.slice(0,40).forEach((src,index)=>{const image=document.createElement('img');image.loading='lazy';image.alt='Página '+(index+1);const headers=stream.pages.headers||{};const encoded=btoa(unescape(encodeURIComponent(JSON.stringify(headers))));image.src='/api/media-proxy?url='+encodeURIComponent(src)+'&h='+encodeURIComponent(encoded);image.style.cssText='display:block;width:100%;height:auto;margin:10px auto';reader.append(image);});row.append(reader);set('Capítulo listo: '+pages.length+' páginas. Se muestran hasta 40 en esta vista.');return;}
          if(!streamList.length){set('El proveedor no devolvió fuentes para esta unidad.',true);return;}
@@ -357,7 +358,7 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
          streamList.forEach(candidate=>{
           const host=(()=>{try{return new URL(candidate.sourceUrl).hostname;}catch{return 'Fuente externa';}})();
           const sourceButton=addButton(options,[candidate.quality||'Auto',candidate.isHLS?'HLS':'Vídeo',host].join(' · '),()=>{
-           const params=new URLSearchParams({provider:'allmanga',unitId:unit.id,language:'sub'});window.dispatchEvent(new CustomEvent('mi-anime:play-provider-source',{detail:{url:'/api/anime/play?'+params.toString(),title:title.textContent+' · '+label.textContent,provider:'allmanga',headers:{}}}));
+           const params=new URLSearchParams({provider:'allmanga',unitId:unit.id,language:previewLanguage});window.dispatchEvent(new CustomEvent('mi-anime:play-provider-source',{detail:{url:'/api/anime/play?'+params.toString(),title:title.textContent+' · '+label.textContent,provider:'allmanga',headers:{}}}));
           });
           sourceButton.title=Object.keys(candidate.headers||{}).length?'La fuente requiere cabeceras del proveedor; puede necesitar proxy.':'Abrir en el reproductor de Mi Anime';
          });
@@ -366,7 +367,7 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
        });
        list.append(row);
       });
-      if(!units?.length){set('No se encontraron episodios o capítulos.',true);return;}
+      if(!units?.length){set('No se encontraron episodios o capítulos.',true);episodesButton.disabled=false;return;}
       body.append(list);episodesButton.textContent='Unidades cargadas';episodesButton.disabled=true;set(units.length+' unidades encontradas.');
      }catch(error){set('No se pudieron cargar las unidades: '+error.message,true);episodesButton.disabled=false;}
     });
