@@ -392,14 +392,8 @@ export default {
           if (![301,302,303,307,308].includes(upstream.status)) break;
           const location = upstream.headers.get("Location");
           if (!location || hop === 4) return json({ error: "Demasiadas redirecciones de la fuente." }, 502);
-          const redirectTarget = new URL(location, current);
-          const next = validTarget(redirectTarget.href);
-          if (!next) {
-            if (url.hostname.startsWith("fix-provider-import-episodes-playback-") && url.searchParams.get("debug") === "1") {
-              return json({ error: "La fuente redirigió a un dominio no permitido.", redirectHost: redirectTarget.hostname, redirectOrigin: redirectTarget.origin });
-            }
-            return json({ error: "La fuente redirigió a un dominio no permitido." }, 403);
-          }
+          const next = validTarget(new URL(location, current).href);
+          if (!next) return json({ error: "La fuente redirigió a un dominio no permitido." }, 403);
           current = next;
         }
         if (!upstream || upstream.status >= 500) return json({ error: "El servidor de vídeo no está disponible." }, 502);
@@ -502,11 +496,7 @@ export default {
         }
       } catch (error) {
         if (error?.name === "AbortError") return json({ error: "La consulta fue cancelada." }, 408);
-        const detail = error?.message || "Error del proveedor.";
-        if (url.hostname.startsWith("fix-provider-import-episodes-playback-") && url.searchParams.get("debug") === "1") {
-          return json({ error: detail, stack: String(error?.stack || "").slice(0, 1800) });
-        }
-        return json({ error: detail }, 502);
+        return json({ error: error?.message || "Error del proveedor." }, 502);
       }
     }
 
