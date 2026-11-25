@@ -359,7 +359,7 @@ export default {
         "Vary": "Origin"
       }});
       if (request.method !== "GET" && request.method !== "HEAD") return json({ error: "Método no permitido." }, 405);
-      const allowedHosts = ["allanime.day","allmanga.to","wixstatic.com","wixmp.com","mp4upload.com","fast4speed.rsvp","googlevideo.com","anineko.to","megaplay.buzz","anikototv.to","anikotoapi.site","animeparadise.moe","mangadex.org","uploads.mangadex.org","weebcentral.com","mangapill.com"];
+      const allowedHosts = ["allanime.day","allmanga.to","wixstatic.com","wixmp.com","mp4upload.com","fast4speed.rsvp","googlevideo.com","anineko.to","megaplay.buzz","anikototv.to","anikotoapi.site","animeparadise.moe","stream.animeparadise.moe","mangadex.org","uploads.mangadex.org","weebcentral.com","mangapill.com"];
       const allowed = host => allowedHosts.some(domain => host === domain || host.endsWith("." + domain));
       const validTarget = value => {
         try { const target = new URL(value); return target.protocol === "https:" && !target.username && !target.password && (!target.port || target.port === "443") && allowed(target.hostname.toLowerCase()) ? target : null; }
