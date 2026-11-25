@@ -338,7 +338,7 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
          // localizar el mismo anime y episodio en AnimeParadise antes de rendirse.
          if(!streamList.length&&itemProvider!=='animeparadise'){
           try{
-           const normalize=value=>String(value||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+           const normalize=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
            const matches=await call('anime/search',{provider:'animeparadise',q:title.textContent});
            const wanted=normalize(title.textContent);
            const match=(matches||[]).find(candidate=>normalize(candidate.title||candidate.name)===wanted)
