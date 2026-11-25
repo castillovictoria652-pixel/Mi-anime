@@ -43,6 +43,8 @@ jobs:
           node-version: "22"
       - name: Install provider SDK and Worker toolchain
         run: npm install --no-audit --no-fund
+      - name: Build local Supabase browser bundle
+        run: npm run build:client
       - name: Bundle Cloudflare Worker in dry-run mode
         run: npx wrangler deploy --dry-run --outdir /tmp/mi-anime-worker --config wrangler.jsonc
       - name: Validate application modules
