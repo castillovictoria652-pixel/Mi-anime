@@ -1,6 +1,11 @@
 // Catálogo virtual de proveedores: no escribe en Supabase ni altera el catálogo local.
 const PROVIDERS = [
-  ["allmanga","AllManga"]
+  ["auto","Todas las fuentes"],
+  ["allmanga","AllManga"],
+  ["animeparadise","AnimeParadise"],
+  ["anikoto","Anikoto"],
+  ["megaplay","MegaPlay"],
+  ["gogoanime","Gogoanime"]
 ];
 const PREF_KEY = "mi-anime-provider-catalog-v1";
 const $ = id => document.getElementById(id);
@@ -55,7 +60,7 @@ function renderCards(items){
   card.addEventListener("click",()=>openProviderTitle({...item,title,providerId:item.providerId||selectedProvider}));
   return card;
  }));
- const count=$("catalogCount");if(count)count.textContent=items.length+" resultados · "+providerName(selectedProvider);
+ const count=$("catalogCount");if(count)count.textContent=items.length+" resultados · "+(selectedProvider==="auto"?"Todas las fuentes":providerName(selectedProvider));
  $("emptyState")?.classList.toggle("hidden",items.length>0);
 }
 async function searchRemote(){
@@ -64,10 +69,14 @@ async function searchRemote(){
  requestController?.abort();requestController=new AbortController();
  setStatus("Buscando en "+providerName(selectedProvider)+"…");
  try{
-  const data=await api("anime/search",{provider:selectedProvider,q:query},requestController.signal);
-  const items=(Array.isArray(data)?data:[]).map(item=>({...item,providerId:selectedProvider}));
-  if(!items.length){renderCards([]);setStatus("No se encontraron títulos en esta fuente.");return;}
-  renderCards(items);setStatus(items.length+" títulos encontrados.");
+  const sources=selectedProvider==="auto"?PROVIDERS.filter(([id])=>id!=="auto").map(([id])=>id):[selectedProvider];
+  const batches=await Promise.all(sources.map(async provider=>{
+   try{const data=await api("anime/search",{provider,q:query},requestController.signal);return (Array.isArray(data)?data:[]).map(item=>({...item,providerId:provider}));}
+   catch(error){if(error.name==="AbortError")throw error;console.info("Proveedor no disponible:",provider,error.message);return [];}
+  }));
+  const items=batches.flat();
+  if(!items.length){renderCards([]);setStatus("Ningún proveedor encontró títulos disponibles.");return;}
+  renderCards(items);setStatus(items.length+" títulos encontrados en "+sources.length+" fuente(s).");
  }catch(error){
   if(error.name==="AbortError")return;
   renderCards([]);setStatus("Esta fuente no está disponible: "+error.message,true);
