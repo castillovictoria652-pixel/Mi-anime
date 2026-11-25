@@ -304,47 +304,56 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
        storedByNumber=new Map((stored||[]).map(episode=>[Number(episode.episode_number),episode]));
        destinationReady=true;
       };
-      const resolvedUnits=[];
-      for(let index=0;index<units.length;index++){
-       const unit=units[index],rawNumber=Number(unit.number),episodeNumber=Number.isFinite(rawNumber)&&rawNumber>0?Math.floor(rawNumber):index+1;
-       set('Validando episodio '+(index+1)+' de '+units.length+' · '+titleName+'…');
-       const candidates=[{provider:itemProvider,unit},...(fallbackByNumber.get(episodeNumber)||[])];
-       const outcomes=await Promise.all(candidates.map(candidate=>playableProvider(candidate.unit,candidate.provider)));
-       let playableIndex=outcomes.findIndex(result=>!result.failure);
-       if(playableIndex<0){
-        skippedEpisodes++;
-        streamDiagnostics.push({episode:episodeNumber,providers:candidates.map((candidate,i)=>candidate.provider+': '+(outcomes[i]?.failure||'sin fuente')).join(' / ')});
-        continue;
+      for(let offset=0;offset<units.length;offset+=5){
+       const batch=units.slice(offset,offset+5);
+       set('Validando episodios '+(offset+1)+'–'+(offset+batch.length)+' de '+units.length+' · '+titleName+'…');
+       const outcomes=await Promise.all(batch.map(async(unit,batchIndex)=>{
+        const absoluteIndex=offset+batchIndex,rawNumber=Number(unit.number);
+        const episodeNumber=Number.isFinite(rawNumber)&&rawNumber>0?Math.floor(rawNumber):absoluteIndex+1;
+        const candidates=[{provider:itemProvider,unit},...(fallbackByNumber.get(episodeNumber)||[])];
+        const resolved=await Promise.all(candidates.map(candidate=>playableProvider(candidate.unit,candidate.provider)));
+        const playableIndex=resolved.findIndex(result=>!result.failure);
+        if(playableIndex<0){
+         skippedEpisodes++;
+         streamDiagnostics.push({episode:episodeNumber,providers:candidates.map((candidate,i)=>candidate.provider+': '+(resolved[i]?.failure||'sin fuente')).join(' / ')});
+         return null;
+        }
+        return {unit,episodeNumber,playable:resolved[playableIndex]};
+       }));
+       const playableBatch=outcomes.filter(Boolean);
+       if(!playableBatch.length)continue;
+       // Crear ficha y temporada solo cuando ya existe al menos un vídeo validado.
+       await ensureDestination();
+       for(const {unit,episodeNumber,playable} of playableBatch){
+        const params=new URLSearchParams({provider:playable.provider,unitId:playable.unit.id,language:playable.language});
+        const sourceUrl='/api/anime/play?'+params.toString();
+        const episodeRow={series_id:seriesId,season_id:seasonId,episode_number:episodeNumber,title:String(unit.title||('Episodio '+episodeNumber)).slice(0,150),description:'',source_url:sourceUrl,source_type:'direct',duration_seconds:Math.max(0,Number(unit.durationSeconds??unit.duration)||0)};
+        const existingEpisode=storedByNumber.get(episodeNumber);
+        let savedEpisodeId=existingEpisode?.id||null;
+        try{
+         if(existingEpisode){
+          const {data,error}=await supabase.from('anime_episodes').update(episodeRow).eq('id',existingEpisode.id).select('id').maybeSingle();
+          if(error)throw error;if(!data?.id)throw new Error('Supabase no confirmó la actualización del episodio.');
+          updatedEpisodes++;
+         }else{
+          const {data,error}=await supabase.from('anime_episodes').insert(episodeRow).select('id').single();
+          if(error)throw error;savedEpisodeId=data.id;storedByNumber.set(episodeNumber,{id:data.id,episode_number:episodeNumber,source_url:sourceUrl});importedEpisodes++;
+         }
+        }catch(error){saveFailures++;saveDiagnostics.push({episode:episodeNumber,reason:String(error.message||error).slice(0,180)});continue;}
+        window.dispatchEvent(new CustomEvent('mi-anime:imported-episode',{detail:{id:seriesId,episodeId:savedEpisodeId,episodeNumber}}));
+        if(importedEpisodes+updatedEpisodes===1){
+         await onImported();
+         window.dispatchEvent(new CustomEvent('mi-anime:open-imported-title',{detail:{id:seriesId}}));
+        }
        }
-       resolvedUnits.push({unit,episodeNumber,playable:outcomes[playableIndex]});
       }
-      if(!resolvedUnits.length){
+      if(!destinationReady||(!importedEpisodes&&!updatedEpisodes)){
+       if(saveFailures){
+        const examples=saveDiagnostics.slice(0,4).map(x=>'E'+x.episode+': '+x.reason).join(' | ');
+        throw new Error('Se encontraron vídeos, pero no se guardó ningún episodio en Supabase. '+examples);
+       }
        const examples=streamDiagnostics.slice(0,4).map(x=>'E'+x.episode+' ('+x.providers+')').join(' | ');
        throw new Error('Ninguna fuente entregó vídeo reproducible. No se publicó una ficha vacía. '+examples);
-      }
-      await ensureDestination();
-      for(let index=0;index<resolvedUnits.length;index++){
-       const {unit,episodeNumber,playable}=resolvedUnits[index];
-       const params=new URLSearchParams({provider:playable.provider,unitId:playable.unit.id,language:playable.language});
-       const sourceUrl='/api/anime/play?'+params.toString();
-       const episodeRow={series_id:seriesId,season_id:seasonId,episode_number:episodeNumber,title:String(unit.title||('Episodio '+episodeNumber)).slice(0,150),description:'',source_url:sourceUrl,source_type:'direct',duration_seconds:Math.max(0,Number(unit.durationSeconds??unit.duration)||0)};
-       const existingEpisode=storedByNumber.get(episodeNumber);
-       let savedEpisodeId=existingEpisode?.id||null;
-       try{
-        if(existingEpisode){
-         const {data,error}=await supabase.from('anime_episodes').update(episodeRow).eq('id',existingEpisode.id).select('id').maybeSingle();
-         if(error)throw error;if(!data?.id)throw new Error('Supabase no confirmó la actualización del episodio.');
-         updatedEpisodes++;
-        }else{
-         const {data,error}=await supabase.from('anime_episodes').insert(episodeRow).select('id').single();
-         if(error)throw error;savedEpisodeId=data.id;storedByNumber.set(episodeNumber,{id:data.id,episode_number:episodeNumber,source_url:sourceUrl});importedEpisodes++;
-        }
-       }catch(error){saveFailures++;saveDiagnostics.push({episode:episodeNumber,reason:String(error.message||error).slice(0,180)});continue;}
-       window.dispatchEvent(new CustomEvent('mi-anime:imported-episode',{detail:{id:seriesId,episodeId:savedEpisodeId,episodeNumber}}));
-       if(importedEpisodes+updatedEpisodes===1){
-        await onImported();
-        window.dispatchEvent(new CustomEvent('mi-anime:open-imported-title',{detail:{id:seriesId}}));
-       }
       }
       if(!importedEpisodes&&!updatedEpisodes){
        const examples=saveDiagnostics.slice(0,4).map(x=>'E'+x.episode+': '+x.reason).join(' | ');
