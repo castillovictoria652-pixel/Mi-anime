@@ -4,7 +4,7 @@ import {
   AnilistMeta, MalMeta, MappingClient, BloggerExtractor
 } from "anime-sdk";
 
-const APP_ORIGIN = "https://mi-anime.castillovictoria652.workers.dev";
+const APP_ORIGIN = "https://netflix.castillovictoria652.workers.dev";
 const APP_ORIGINS = new Set([APP_ORIGIN, "https://netflix.castillovictoria652.workers.dev"]);
 
 
@@ -41,7 +41,7 @@ function json(data, status = 200) {
     headers: {
       "Content-Type": "application/json; charset=utf-8",
       "Cache-Control": "no-store",
-      "Access-Control-Allow-Origin": APP_ORIGIN,
+      "Access-Control-Allow-Origin": "*",
       "Vary": "Origin"
     }
   });
