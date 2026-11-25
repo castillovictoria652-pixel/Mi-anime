@@ -1221,7 +1221,27 @@ try{await loadData();restoreAppRoute();restorePlayerRoute();}catch(err){diagnost
 supabase.auth.onAuthStateChange((_event,session)=>{setTimeout(()=>{void boot(session?.user||null).catch(error=>{diagnostics.record('auth.session-boot-error',{message:error?.message||'error'},'error');msg('loginError','No se pudo restaurar la sesión. Inicia sesión de nuevo.');});},0);});
 try{const {data:{session},error}=await supabase.auth.getSession();if(error)throw error;if(session)await boot(session.user);else{state.guest=false;applyUser(null);authMode('login');}}catch(error){state.guest=false;applyUser(null);authMode('login');msg('loginError','No se pudo comprobar tu sesión. Comprueba tu conexión e inténtalo de nuevo.');diagnostics.record('auth.session-read-error',{message:error?.message||'error'},'warning');}
 initCatalogDiscovery({supabase,canImport:()=>!!state.admin&&!state.guest,onImported:loadData});
-window.addEventListener('mi-anime:open-imported-title',event=>{const id=event.detail?.id;if(id&&state.titles.some(title=>String(title.id)===String(id)))openDetails(id);});
+window.addEventListener('mi-anime:open-imported-title',event=>{
+ const id=event.detail?.id;
+ if(id&&state.titles.some(title=>String(title.id)===String(id)))openDetails(id);
+});
+window.addEventListener('mi-anime:imported-episode',async event=>{
+ const id=event.detail?.id;
+ if(!id||!state.titles.some(title=>String(title.id)===String(id)))return;
+ try{
+  const [seasonsRes,episodesRes]=await Promise.all([
+   supabase.from('anime_seasons').select('*').eq('series_id',id).order('season_number'),
+   supabase.from('anime_episodes').select('*').eq('series_id',id).order('episode_number')
+  ]);
+  if(seasonsRes.error||episodesRes.error)throw seasonsRes.error||episodesRes.error;
+  state.seasons=state.seasons.filter(s=>String(s.series_id)!==String(id)).concat(seasonsRes.data||[]);
+  state.episodes=state.episodes.filter(e=>String(e.series_id)!==String(id)).concat(episodesRes.data||[]);
+  renderEpisodes();
+  render();
+ }catch(error){
+  console.warn('No se pudo actualizar el episodio recién importado:',error.message);
+ }
+});
 window.addEventListener('mi-anime:play-provider-source',event=>{const detail=event.detail||{};if(!detail.url)return;startPlayer({id:'provider-'+Date.now(),title:detail.title||'Fuente externa',source_url:detail.url,duration_seconds:0},[]);if(Object.keys(detail.headers||{}).length)msg('playerNotice','Esta fuente requiere cabeceras externas; si no reproduce, necesitará el proxy seguro del proveedor.');});
 // Re-render once Rust/WASM is ready so the same Rust query normalization is used by the UI.
 rustEngineReady.then(engine=>{if(engine)render();});
