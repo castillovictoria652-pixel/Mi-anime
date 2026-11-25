@@ -678,7 +678,7 @@ async function resolveProviderEpisodeSource(marker){
  const parsed=new URL(marker);
  if(parsed.protocol!=='mi-anime-sdk:')return marker;
  const provider=parsed.hostname.toLowerCase();
- const unitId=decodeURIComponent(parsed.pathname.replace(/^\\/+/,'')); 
+ const unitId=decodeURIComponent(parsed.pathname.replace(/^\/+/,'')); 
  const language=parsed.searchParams.get('lang')||'sub';
  const fallbackProvider=parsed.searchParams.get('fallbackProvider')||'';
  const fallbackUnitId=parsed.searchParams.get('fallbackUnitId')||'';
