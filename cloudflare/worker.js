@@ -455,6 +455,35 @@ export default {
           if (!provider || !mediaId) return json({ error: "Proveedor o mediaId no válido." }, 400);
           return await cached("sdk:content:" + providerId + ":" + mediaId, 180, () => provider.fetchContentUnits(mediaId, { signal: request.signal }));
         }
+        if (url.pathname === "/api/anime/play") {
+          const fallbackProviderId = (url.searchParams.get("fallbackProvider") || "").toLowerCase();
+          const fallbackUnitId = (url.searchParams.get("fallbackUnitId") || "").trim().slice(0, 300);
+          const attempts = [{ provider, unitId }];
+          if (fallbackProviderId && fallbackUnitId) attempts.push({ provider: sdkProviders.get(fallbackProviderId), unitId: fallbackUnitId });
+          const allowedHosts = ["allanime.day","allmanga.to","wixstatic.com","wixmp.com","mp4upload.com","fast4speed.rsvp","googlevideo.com","anineko.to","megaplay.buzz","anikototv.to","anikotoapi.site","animeparadise.moe","stream.animeparadise.moe","mangadex.org","uploads.mangadex.org","weebcentral.com","mangapill.com"];
+          for (const attempt of attempts) {
+            if (!attempt.provider || !attempt.unitId) continue;
+            const result = await attempt.provider.resolveStream(attempt.unitId, language, { signal: request.signal });
+            const streams = result?.type === "video" && Array.isArray(result.streams) ? result.streams : [];
+            for (const candidate of streams) {
+              let target;
+              try { target = new URL(candidate.sourceUrl); } catch (_) { continue; }
+              const host = target.hostname.toLowerCase();
+              if (target.protocol !== "https:" || !allowedHosts.some(domain => host === domain || host.endsWith("." + domain))) continue;
+              const headers = {};
+              for (const [key, value] of Object.entries(candidate.headers || {})) {
+                if (["referer","origin","user-agent","accept"].includes(key.toLowerCase()) && typeof value === "string" && value.length <= 1000 && !/[\\r\\n]/.test(value)) headers[key] = value;
+              }
+              const encoded = btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(headers))));
+              const proxy = new URL("/api/media-proxy", APP_ORIGIN);
+              proxy.searchParams.set("url", target.href);
+              if (Object.keys(headers).length) proxy.searchParams.set("h", encoded);
+              if (candidate.isHLS) proxy.searchParams.set("format", "hls");
+              return new Response(null, { status: 302, headers: { "Location": proxy.href, "Cache-Control": "no-store", "Access-Control-Allow-Origin": APP_ORIGIN } });
+            }
+          }
+          return json({ error: "El proveedor no entregó un stream de vídeo válido." }, 502);
+        }
         if (url.pathname === "/api/anime/stream") {
           if (!provider || !unitId) return json({ error: "Proveedor o unitId no válido." }, 400);
           const result = await provider.resolveStream(unitId, language, { signal: request.signal });
