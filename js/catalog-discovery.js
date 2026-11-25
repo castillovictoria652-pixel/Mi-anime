@@ -241,7 +241,8 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
       const supportedHosts=['allanime.day','allmanga.to','wixstatic.com','wixmp.com','mp4upload.com','fast4speed.rsvp','googlevideo.com','anineko.to','megaplay.buzz','anikototv.to','anikotoapi.site','animeparadise.moe','mangadex.org','uploads.mangadex.org','weebcentral.com','mangapill.com'];
       const resolveUnit=async(unit,index)=>{
        try{
-        const stream=await call('anime/stream',{provider:itemProvider,unitId:unit.id,language:'sub'});
+        const language=Array.isArray(unit.availableLanguages)&&unit.availableLanguages.length?(unit.availableLanguages.includes('sub')?'sub':unit.availableLanguages[0]):'sub';
+        const stream=await call('anime/stream',{provider:itemProvider,unitId:unit.id,language});
         if(stream?.type!=='video'||!Array.isArray(stream.streams))return null;
         for(const candidate of stream.streams){
          let parsed;try{parsed=new URL(candidate.sourceUrl);}catch{continue;}
@@ -249,7 +250,8 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
          if(parsed.protocol!=='https:'||!supportedHosts.some(domain=>host===domain||host.endsWith('.'+domain)))continue;
          const headers=candidate.headers||{},encoded=btoa(unescape(encodeURIComponent(JSON.stringify(headers))));
          const sourceUrl='/api/media-proxy?url='+encodeURIComponent(parsed.href)+'&h='+encodeURIComponent(encoded)+(candidate.isHLS?'&format=hls':'');
-         return {series_id:'provider-'+itemProvider+'-'+rawId,episode_number:Number(unit.number)||index+1,title:String(unit.title||('Episodio '+(Number(unit.number)||index+1))).slice(0,150),description:'',source_url:sourceUrl,source_type:candidate.isHLS?'hls':'direct',duration_seconds:Math.max(0,Number(unit.duration)||0)};
+         const displayNumber=Number.isFinite(Number(unit.number))&&Number(unit.number)>0?String(unit.number):String(index+1);
+         return {series_id:'provider-'+itemProvider+'-'+rawId,episode_number:index+1,title:String(unit.title||('Episodio '+displayNumber)).slice(0,150),description:'',source_url:sourceUrl,source_type:candidate.isHLS?'hls':'direct',duration_seconds:Math.max(0,Number(unit.durationSeconds??unit.duration)||0)};
         }
        }catch(error){console.info('No se pudo resolver el episodio:',unit?.id,error.message);}
        return null;
