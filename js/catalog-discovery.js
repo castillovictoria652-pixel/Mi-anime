@@ -299,16 +299,24 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
        const {error:insertError}=await supabase.from('series').insert(row);
        if(insertError)throw insertError;
       }
-      let seasonId=null;
+      let seasonId=null,createdSeason=false;
       try{
-       const {data:season,error:seasonError}=await supabase.from('anime_seasons').insert({series_id:seriesId,season_number:1,name:'Temporada 1',description:'Importada desde '+itemProvider}).select('id').single();
-       if(seasonError)throw seasonError;
-       seasonId=season.id;
+       const {data:existingSeason,error:seasonLookupError}=await supabase.from('anime_seasons').select('id').eq('series_id',seriesId).eq('season_number',1).limit(1);
+       if(seasonLookupError)throw seasonLookupError;
+       if(existingSeason?.length)seasonId=existingSeason[0].id;
+       else{
+        const {data:season,error:seasonError}=await supabase.from('anime_seasons').insert({series_id:seriesId,season_number:1,name:'Temporada 1',description:'Importada desde '+itemProvider}).select('id').single();
+        if(seasonError)throw seasonError;
+        seasonId=season.id;createdSeason=true;
+       }
+       const {data:seasonEpisodes,error:existingEpisodeError}=await supabase.from('anime_episodes').select('id').eq('series_id',seriesId).eq('season_id',seasonId).limit(1);
+       if(existingEpisodeError)throw existingEpisodeError;
+       if(seasonEpisodes?.length)throw new Error('La temporada 1 ya contiene episodios. No se duplicó la importación.');
        const episodeRows=episodesToInsert.map(ep=>({...ep,series_id:seriesId,season_id:seasonId}));
        const {error:episodeError}=await supabase.from('anime_episodes').insert(episodeRows);
        if(episodeError)throw episodeError;
       }catch(error){
-       if(seasonId)await supabase.from('anime_seasons').delete().eq('id',seasonId);
+       if(createdSeason&&seasonId)await supabase.from('anime_seasons').delete().eq('id',seasonId);
        if(createdSeries)await supabase.from('series').delete().eq('id',seriesId);
        throw error;
       }
