@@ -4,7 +4,7 @@ const SHELL = [
   '/js/rust-engine.js', '/js/visual-effects.js', '/js/diagnostics.js', '/js/platform-contracts.js', '/streamhub/index.html', '/streamhub/player.html', '/streamhub/Js/app.js', '/streamhub/Js/player.js', '/streamhub/subtitles/js/index.js', '/streamhub/subtitles/js/detector.js', '/streamhub/subtitles/js/parsers.js', '/streamhub/subtitles/js/personajes.js', '/streamhub/subtitles/js/renderer.js', '/streamhub/subtitles/js/fuentes.js', '/wasm/mi_anime_rust.js', '/wasm/mi_anime_rust_bg.wasm', '/manifest.webmanifest'
 ];
 const CDN = [
-  'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm',
+  'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/+esm',
   'https://cdn.jsdelivr.net/npm/hls.js@1.6.13/dist/hls.min.js',
   'https://cdn.dashjs.org/v4.7.4/dash.all.min.js'
 ];
