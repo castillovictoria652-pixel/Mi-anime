@@ -199,7 +199,7 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
  if(!sourceSelect||!searchInput||!searchButton||!results||!status)return;
  let controller=null;
  const providerIds=['allmanga','animeparadise','anikoto','megaplay','gogoanime'];
- const preferenceKey='mi-anime-provider-preference-v1';
+ const preferenceKey='mi-anime-provider-preference-v2';
  try{const saved=localStorage.getItem(preferenceKey);if(saved&&[...sourceSelect.options].some(option=>option.value===saved))sourceSelect.value=saved;}catch(_){}
  sourceSelect.addEventListener('change',()=>{try{localStorage.setItem(preferenceKey,sourceSelect.value);}catch(_){}});
  const set=(message,error=false)=>{status.textContent=message;status.classList.toggle('error',!!error);};
