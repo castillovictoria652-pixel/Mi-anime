@@ -392,8 +392,14 @@ export default {
           if (![301,302,303,307,308].includes(upstream.status)) break;
           const location = upstream.headers.get("Location");
           if (!location || hop === 4) return json({ error: "Demasiadas redirecciones de la fuente." }, 502);
-          const next = validTarget(new URL(location, current).href);
-          if (!next) return json({ error: "La fuente redirigió a un dominio no permitido." }, 403);
+          const redirectTarget = new URL(location, current);
+          const next = validTarget(redirectTarget.href);
+          if (!next) {
+            if (url.hostname.startsWith("fix-provider-import-episodes-playback-") && url.searchParams.get("debug") === "1") {
+              return json({ error: "La fuente redirigió a un dominio no permitido.", redirectHost: redirectTarget.hostname, redirectOrigin: redirectTarget.origin });
+            }
+            return json({ error: "La fuente redirigió a un dominio no permitido." }, 403);
+          }
           current = next;
         }
         if (!upstream || upstream.status >= 500) return json({ error: "El servidor de vídeo no está disponible." }, 502);
