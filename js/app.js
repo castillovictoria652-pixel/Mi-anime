@@ -683,7 +683,7 @@ async function resolveProviderEpisodeSource(marker){
  const fallbackProvider=parsed.searchParams.get('fallbackProvider')||'';
  const fallbackUnitId=parsed.searchParams.get('fallbackUnitId')||'';
  const preferFallback=parsed.searchParams.get('preferFallback')==='1';
- const supportedHosts=['allanime.day','allmanga.to','wixstatic.com','wixmp.com','mp4upload.com','fast4speed.rsvp','googlevideo.com','anineko.to','megaplay.buzz','anikototv.to','anikotoapi.site','animeparadise.moe','mangadex.org','uploads.mangadex.org','weebcentral.com','mangapill.com'];
+ const supportedHosts=['allanime.day','allmanga.to','wixstatic.com','wixmp.com','mp4upload.com','fast4speed.rsvp','googlevideo.com','anineko.to','megaplay.buzz','anikototv.to','anikotoapi.site','animeparadise.moe','stream.animeparadise.moe','mangadex.org','uploads.mangadex.org','weebcentral.com','mangapill.com'];
  const resolve=async attempt=>{
   if(!attempt.provider||!attempt.unitId)return null;
   const params=new URLSearchParams({provider:attempt.provider,unitId:attempt.unitId,language:attempt.language||'sub'});
@@ -734,9 +734,9 @@ async function startPlayer(ep,queue,resumeAt=0){
  if(source.mode==='pcloud'){try{const share=parsePcloudShare(originalUrl);if(!share.code)throw new Error('Formato no reconocido. Usa un enlace público pCloud con ?code=… o #code=….');const streamUrl=new URL('/api/pcloud-stream',location.origin);streamUrl.searchParams.set('code',share.code);if(share.fileid)streamUrl.searchParams.set('fileid',share.fileid);url=streamUrl.toString();source={url,mode:'video',kind:'pcloud-native'};}catch(error){$('playerNotice').textContent='No se pudo preparar el vídeo de pCloud: '+error.message;openPlayerModal();return;}}
  const directControls=source.mode==='video';$('skipBack').classList.toggle('hidden',!directControls);$('skipForward').classList.toggle('hidden',!directControls);$('playbackRate').closest('label').classList.toggle('hidden',!directControls);$('qualitySelect').closest('label').classList.toggle('hidden',!directControls);
  if(source.mode==='iframe'){
-  state.playerEngine?.reset();$('player').classList.add('hidden');$('drivePlayer').classList.remove('hidden');$('drivePlayer').src=url;updateSubtitleLinkButton();$('playerNotice').textContent=/youtube\.com\/embed\//i.test(url)?'Reproductor oficial de YouTube.':'Contenido abierto mediante el reproductor externo del proveedor.';
+  state.playerEngine?.reset();$('player').classList.add('hidden');$('drivePlayer').classList.remove('hidden');$('drivePlayer').src=url;const externalLink=$('externalSourceLink');if(externalLink){externalLink.href=url;externalLink.classList.remove('hidden');}updateSubtitleLinkButton();$('playerNotice').textContent=/youtube\.com\/embed\//i.test(url)?'Reproductor oficial de YouTube.':'Contenido abierto mediante el reproductor externo del proveedor. Si la página bloquea los iframes, puedes abrirla directamente.';
  }else{
-  $('drivePlayer').classList.add('hidden');$('player').classList.remove('hidden');
+  $('drivePlayer').classList.add('hidden');$('externalSourceLink')?.classList.add('hidden');$('player').classList.remove('hidden');
   if(!state.playerEngine){
    state.playerEngine=createNativePlayer($('player'));
    state.playerEngine.on('error',()=>{
