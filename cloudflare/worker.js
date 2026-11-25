@@ -5,6 +5,7 @@ import {
 } from "anime-sdk";
 
 const APP_ORIGIN = "https://mi-anime.castillovictoria652.workers.dev";
+const APP_ORIGINS = new Set([APP_ORIGIN, "https://netflix.castillovictoria652.workers.dev"]);
 
 
 const sdkHttp = new HttpClient({ timeoutMs: 25000, transport: new FetchTransport() });
@@ -78,7 +79,7 @@ export default {
 
     if (url.pathname === "/api/pcloud-stream") {
       const origin = request.headers.get("Origin") || "";
-      if (origin && origin !== APP_ORIGIN) return json({ error: "Origen no autorizado." }, 403);
+      if (origin && !APP_ORIGINS.has(origin)) return json({ error: "Origen no autorizado." }, 403);
       if (request.method === "OPTIONS") {
         return new Response(null, {
           status: 204,
@@ -266,7 +267,7 @@ export default {
 
     if (url.pathname === "/api/pcloud-subtitle") {
       const origin = request.headers.get("Origin") || "";
-      if (origin && origin !== APP_ORIGIN) return json({ error: "Origen no autorizado." }, 403);
+      if (origin && !APP_ORIGINS.has(origin)) return json({ error: "Origen no autorizado." }, 403);
       if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: {
         "Access-Control-Allow-Origin": APP_ORIGIN, "Access-Control-Allow-Methods": "GET, OPTIONS",
         "Access-Control-Allow-Headers": "Content-Type", "Access-Control-Max-Age": "86400", "Vary": "Origin"
@@ -319,7 +320,7 @@ export default {
 
     if (url.pathname === "/api/pcloud-video") {
       const origin = request.headers.get("Origin") || "";
-      if (origin && origin !== APP_ORIGIN) return json({ error: "Origen no autorizado." }, 403);
+      if (origin && !APP_ORIGINS.has(origin)) return json({ error: "Origen no autorizado." }, 403);
       if (request.method !== "GET") return json({ error: "Método no permitido." }, 405);
 
       const code = url.searchParams.get("code") || "";
@@ -352,9 +353,9 @@ export default {
     // destinos arbitrarios, IPs privadas ni cabeceras sensibles.
     if (url.pathname === "/api/media-proxy") {
       const origin = request.headers.get("Origin") || "";
-      if (origin && origin !== APP_ORIGIN) return json({ error: "Origen no autorizado." }, 403);
+      if (origin && !APP_ORIGINS.has(origin)) return json({ error: "Origen no autorizado." }, 403);
       if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: {
-        "Access-Control-Allow-Origin": APP_ORIGIN, "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
+        "Access-Control-Allow-Origin": origin || url.origin, "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
         "Access-Control-Allow-Headers": "Range, If-Range, Accept", "Access-Control-Expose-Headers": "Accept-Ranges, Content-Length, Content-Range, Content-Type, ETag",
         "Vary": "Origin"
       }});
@@ -401,7 +402,7 @@ export default {
         for (const name of ["Accept-Ranges","Content-Length","Content-Range","Content-Type","ETag","Last-Modified"]) {
           const value = upstream.headers.get(name); if (value) responseHeaders.set(name, value);
         }
-        responseHeaders.set("Access-Control-Allow-Origin", APP_ORIGIN);
+        responseHeaders.set("Access-Control-Allow-Origin", origin || url.origin);
         responseHeaders.set("Access-Control-Expose-Headers", "Accept-Ranges, Content-Length, Content-Range, Content-Type, ETag, Last-Modified");
         responseHeaders.set("Vary", "Origin");
         responseHeaders.set("Cache-Control", "no-store");
@@ -475,12 +476,12 @@ export default {
                 if (["referer","origin","user-agent","accept"].includes(key.toLowerCase()) && typeof value === "string" && value.length <= 1000 && !/[\\r\\n]/.test(value)) headers[key] = value;
               }
               const encoded = btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(headers))));
-              const proxy = new URL("/api/media-proxy", APP_ORIGIN);
+              const proxy = new URL("/api/media-proxy", url.origin);
               proxy.searchParams.set("url", target.href);
               if (Object.keys(headers).length) proxy.searchParams.set("h", encoded);
               if (candidate.isHLS) proxy.searchParams.set("format", "hls");
               if (url.searchParams.get("resolve") === "json") return json({ data: { url: proxy.href, isHLS: !!candidate.isHLS } });
-              return new Response(null, { status: 302, headers: { "Location": proxy.href, "Cache-Control": "no-store", "Access-Control-Allow-Origin": APP_ORIGIN } });
+              return new Response(null, { status: 302, headers: { "Location": proxy.href, "Cache-Control": "no-store", "Access-Control-Allow-Origin": request.headers.get("Origin") || url.origin } });
             }
           }
           return json({ error: "El proveedor no entregó un stream de vídeo válido." }, 502);
