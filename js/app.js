@@ -712,6 +712,20 @@ async function resolveProviderEpisodeSource(marker){
  throw new Error('No se encontró un vídeo disponible en la fuente seleccionada ni en su respaldo.');
 }
 
+async function resolveInternalAnimePlayUrl(value){
+ const target=new URL(value,location.href);
+ if(target.origin!==location.origin||target.pathname!=='/api/anime/play')return value;
+ const response=await fetch(target.href,{method:'GET',redirect:'manual',headers:{accept:'*/*'}});
+ if(response.status>=300&&response.status<400){
+  const locationHeader=response.headers.get('Location');
+  if(!locationHeader)throw new Error('El Worker no devolvió la ruta del vídeo.');
+  const resolved=new URL(locationHeader,target.href);
+  if(resolved.origin!==location.origin||resolved.pathname!=='/api/media-proxy')throw new Error('La ruta de reproducción redirigió a un destino no permitido.');
+  return resolved.href;
+ }
+ const payload=await response.json().catch(()=>({}));
+ throw new Error(payload.error||'AllManga no pudo resolver un stream reproducible (HTTP '+response.status+').');
+}
 async function startPlayer(ep,queue,resumeAt=0){
  // Al reproducir, salir de la ficha y mostrar el reproductor como pantalla activa.
  closeAllPlayer();
@@ -723,6 +737,11 @@ async function startPlayer(ep,queue,resumeAt=0){
  
  state.activeEpisode=ep;const seasonNo=ep.season_number??ep.season??'';const episodeNo=ep.episode_number??ep.number??'';const episodeLabel=(seasonNo!==''&&episodeNo!=='')?`S${String(seasonNo).padStart(2,'0')} E${String(episodeNo).padStart(2,'0')} · `:'';$('playerTitle').textContent=episodeLabel+(ep.title||ep.name||'Reproduciendo');
  let originalUrl=ep.source_url||ep.url;
+ if(String(originalUrl||'').startsWith('/api/anime/play')||(()=>{try{return new URL(originalUrl,location.href).pathname==='/api/anime/play';}catch{return false;}})()){
+  $('playerNotice').textContent='Preparando vídeo de AllManga…';
+  try{originalUrl=await resolveInternalAnimePlayUrl(originalUrl);}
+  catch(error){diagnostics.record('player.allmanga-resolve-error',{message:error?.message||'error'},'error');$('playerNotice').textContent='No se pudo preparar este vídeo: '+(error?.message||'fuente no disponible');openPlayerModal();return;}
+ }
  if(String(originalUrl||'').startsWith('mi-anime-sdk://')){
   $('playerNotice').textContent='Resolviendo enlace de reproducción…';
   try{originalUrl=await resolveProviderEpisodeSource(originalUrl);}
