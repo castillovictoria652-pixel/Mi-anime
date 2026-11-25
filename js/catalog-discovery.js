@@ -201,7 +201,7 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
  const sourceSelect=document.getElementById('providerSource'),searchInput=document.getElementById('metadataSearch'),searchButton=document.getElementById('providerSearchButton'),results=document.getElementById('providerResults'),status=document.getElementById('providerStatus');
  if(!sourceSelect||!searchInput||!searchButton||!results||!status)return;
  let controller=null;
- const providerIds=['allmanga','animeparadise','anikoto','megaplay','gogoanime'];
+ const providerIds=['allmanga'];
  const preferenceKey='mi-anime-provider-preference-v1';
  try{const saved=localStorage.getItem(preferenceKey);if(saved&&[...sourceSelect.options].some(option=>option.value===saved))sourceSelect.value=saved;}catch(_){}
  sourceSelect.addEventListener('change',()=>{try{localStorage.setItem(preferenceKey,sourceSelect.value);}catch(_){}});
@@ -209,7 +209,8 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
  const call=async(path,params)=>{const response=await fetch('/api/'+path+'?'+new URLSearchParams(params),{signal:controller?.signal,headers:{accept:'application/json'}});const payload=await response.json();if(!response.ok)throw new Error(payload.error||'HTTP '+response.status);return payload.data;};
  const addButton=(parent,label,action)=>{const b=document.createElement('button');b.type='button';b.className='secondary';b.textContent=label;b.addEventListener('click',action);parent.append(b);return b;};
  searchButton.addEventListener('click',async()=>{
-  const query=searchInput.value.trim(),provider=sourceSelect.value;
+  const query=searchInput.value.trim(),provider='allmanga';
+  sourceSelect.value='allmanga';
   if(query.length<2){set('Escribe al menos dos caracteres.',true);return;}
   controller?.abort();controller=new AbortController();searchButton.disabled=true;results.replaceChildren();set('Consultando '+provider+'…');
   try{
@@ -244,20 +245,6 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
       const units=await call('anime/content',{provider:itemProvider,mediaId:item.id});
       if(!Array.isArray(units)||!units.length)throw new Error('La fuente no devolvió episodios para este anime. No se añadió al catálogo.');
       const supportedHosts=['allanime.day','allmanga.to','wixstatic.com','wixmp.com','mp4upload.com','fast4speed.rsvp','googlevideo.com','anineko.to','megaplay.buzz','anikototv.to','anikotoapi.site','animeparadise.moe','stream.animeparadise.moe','mangadex.org','uploads.mangadex.org','weebcentral.com','mangapill.com'];
-      const normalizeProviderTitle=value=>String(value||'').normalize('NFD').replace(/\p{M}/gu,'').replace(/&amp;/gi,'and').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
-      let fallbackUnitsPromise=null;
-      const getFallbackUnits=async()=>{
-       if(itemProvider==='animeparadise')return [];
-       if(!fallbackUnitsPromise)fallbackUnitsPromise=(async()=>{
-        const matches=await call('anime/search',{provider:'animeparadise',q:titleName});
-        const target=normalizeProviderTitle(titleName);
-        const match=(Array.isArray(matches)?matches:[]).find(candidate=>normalizeProviderTitle(candidate.title)===target);
-        if(!match?.id)return [];
-        const list=await call('anime/content',{provider:'animeparadise',mediaId:match.id});
-        return Array.isArray(list)?list:[];
-       })();
-       return fallbackUnitsPromise;
-      };
       const playableProvider=async(unit,providerId)=>{
        try{
         const language=Array.isArray(unit.availableLanguages)&&unit.availableLanguages.length?(unit.availableLanguages.includes('sub')?'sub':unit.availableLanguages[0]):'sub';
@@ -268,8 +255,6 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
         return candidate?{provider:providerId,unit,language}:null;
        }catch(error){console.info('No se pudo validar una fuente:',providerId,unit?.id,error.message);return null;}
       };
-      const fallbackUnits=itemProvider==='animeparadise'?[]:await getFallbackUnits().catch(error=>{console.info('AnimeParadise no está disponible como respaldo:',error);return [];});
-      const fallbackByNumber=new Map(fallbackUnits.map(unit=>[Number(unit.number),unit]));
       const seriesId=existingSeriesId||('provider-'+itemProvider+'-'+rawId);
       const row={id:seriesId,type:'series',name:titleName,titulo:titleName,description:String(item.description||item.synopsis||'').slice(0,4000),poster:item.thumbnailUrl||item.poster||item.cover||'',genres:Array.isArray(item.genres)?item.genres.join(', '):'',rating:Number(item.rating)||0,url:''};
       const createdSeries=!existingSeriesId;
@@ -287,17 +272,14 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
        if(seasonError)throw seasonError;
        seasonId=season.id;
       }
-      let importedEpisodes=0,skippedEpisodes=0,fallbackCount=0;
+      let importedEpisodes=0,skippedEpisodes=0;
       for(let index=0;index<units.length;index++){
        const unit=units[index],number=Number(unit.number);
-       const fallbackUnit=fallbackByNumber.get(number)||fallbackUnits[index]||null;
        const displayNumber=Number.isFinite(number)&&number>0?String(number):String(index+1);
        set('Título publicado · Importando capítulo '+(index+1)+' de '+units.length+'… ('+importedEpisodes+' guardados)');
        try{
-        let playable=await playableProvider(unit,itemProvider);
-        if(!playable&&fallbackUnit)playable=await playableProvider(fallbackUnit,'animeparadise');
+        const playable=await playableProvider(unit,'allmanga');
         if(!playable){skippedEpisodes++;continue;}
-        if(playable.provider==='animeparadise'&&itemProvider!=='animeparadise')fallbackCount++;
         const params=new URLSearchParams({provider:playable.provider,unitId:playable.unit.id,language:playable.language});
         const sourceUrl='/api/anime/play?'+params.toString();
         const episodeRow={series_id:seriesId,season_id:seasonId,episode_number:index+1,title:String(unit.title||('Episodio '+displayNumber)).slice(0,150),description:'',source_url:sourceUrl,source_type:'direct',duration_seconds:Math.max(0,Number(unit.durationSeconds??unit.duration)||0)};
@@ -320,7 +302,7 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
       }
       if(!importedEpisodes)throw new Error('El título quedó publicado, pero ningún capítulo pudo importarse con un stream válido. Puedes reintentar la importación de capítulos.');
       importButton.textContent='Añadido ✓';
-      set(titleName+' publicado. '+importedEpisodes+' capítulos guardados.'+(skippedEpisodes?' '+skippedEpisodes+' omitidos o fallidos.':'')+(fallbackCount?' AnimeParadise aportó '+fallbackCount+' respaldos.':''));
+      set(titleName+' publicado. '+importedEpisodes+' capítulos guardados.'+(skippedEpisodes?' '+skippedEpisodes+' omitidos o fallidos.':''));
       await onImported();
 
      }catch(error){importButton.disabled=false;set('No se pudo añadir el título: '+(error.message||'Error desconocido'),true);}
@@ -337,35 +319,8 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
        addButton(row,'Resolver fuente',async()=>{
         const resolve=row.querySelector('button');resolve.disabled=true;set('Resolviendo '+label.textContent+'…');
         try{
-         let stream=null,streamProvider=itemProvider,primaryError=null;
-         try{stream=await call('anime/stream',{provider:itemProvider,unitId:unit.id,language:'sub'});}
-         catch(error){primaryError=error;}
-         let streamList=stream?.type==='video'?stream.streams:[];
-         // Si el proveedor principal (por ejemplo AllManga) no entrega enlaces,
-         // localizar el mismo anime y episodio en AnimeParadise antes de rendirse.
-         if(!streamList.length&&itemProvider!=='animeparadise'){
-          try{
-           const normalize=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
-           const matches=await call('anime/search',{provider:'animeparadise',q:title.textContent});
-           const wanted=normalize(title.textContent);
-           const match=(matches||[]).find(candidate=>normalize(candidate.title||candidate.name)===wanted)
-            ||(matches||[]).find(candidate=>{const candidateName=normalize(candidate.title||candidate.name);return candidateName&&wanted&&(candidateName.includes(wanted)||wanted.includes(candidateName));});
-           if(match){
-            const fallbackUnits=await call('anime/content',{provider:'animeparadise',mediaId:match.id});
-            const targetNumber=Number(unit.number);
-            const fallbackUnit=(fallbackUnits||[]).find(candidate=>Number(candidate.number)===targetNumber)
-             ||(fallbackUnits||[])[Math.max(0,(units||[]).indexOf(unit))];
-            if(fallbackUnit){
-             const fallbackStream=await call('anime/stream',{provider:'animeparadise',unitId:fallbackUnit.id,language:'sub'});
-             if(fallbackStream?.type==='video'&&Array.isArray(fallbackStream.streams)&&fallbackStream.streams.length){
-              stream=fallbackStream;streamList=fallbackStream.streams;streamProvider='animeparadise';
-              set('AllManga no entregó enlaces. Se encontró el episodio equivalente en AnimeParadise.');
-             }
-            }
-           }
-          }catch(fallbackError){console.info('AnimeParadise no pudo resolver el episodio alternativo:',fallbackError.message);}
-         }
-         if(!streamList.length&&primaryError)throw new Error(primaryError.message+'; AnimeParadise tampoco encontró una fuente alternativa.');
+         const stream=await call('anime/stream',{provider:'allmanga',unitId:unit.id,language:'sub'});
+         const streamList=stream?.type==='video'&&Array.isArray(stream.streams)?stream.streams:[];
          if(stream?.type==='manga'){const pages=stream.pages?.imageUrls||[];const reader=document.createElement('div');reader.className='provider-manga-reader';pages.slice(0,40).forEach((src,index)=>{const image=document.createElement('img');image.loading='lazy';image.alt='Página '+(index+1);const headers=stream.pages.headers||{};const encoded=btoa(unescape(encodeURIComponent(JSON.stringify(headers))));image.src='/api/media-proxy?url='+encodeURIComponent(src)+'&h='+encodeURIComponent(encoded);image.style.cssText='display:block;width:100%;height:auto;margin:10px auto';reader.append(image);});row.append(reader);set('Capítulo listo: '+pages.length+' páginas. Se muestran hasta 40 en esta vista.');return;}
          if(!streamList.length){set('El proveedor no devolvió fuentes para esta unidad.',true);return;}
          const options=document.createElement('div');options.className='provider-stream-options';
