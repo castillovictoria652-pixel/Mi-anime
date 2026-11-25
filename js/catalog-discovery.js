@@ -270,50 +270,50 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
       };
       const fallbackUnits=itemProvider==='animeparadise'?[]:await getFallbackUnits().catch(error=>{console.info('AnimeParadise no está disponible como respaldo:',error);return [];});
       const fallbackByNumber=new Map(fallbackUnits.map(unit=>[Number(unit.number),unit]));
-      const episodesToInsert=[];
-      let skippedEpisodes=0,fallbackCount=0;
-      for(let index=0;index<units.length;index++){
-       const unit=units[index],number=Number(unit.number);
-       const fallbackUnit=fallbackByNumber.get(number)||fallbackUnits[index]||null;
-       let playable=await playableProvider(unit,itemProvider);
-       if(!playable&&fallbackUnit)playable=await playableProvider(fallbackUnit,'animeparadise');
-       if(!playable){skippedEpisodes++;continue;}
-       if(playable.provider!=='animeparadise'&&fallbackUnit)fallbackCount++;
-       const params=new URLSearchParams({provider:playable.provider,unitId:playable.unit.id,language:playable.language});
-       const sourceUrl='/api/anime/play?'+params.toString();
-       const displayNumber=Number.isFinite(number)&&number>0?String(number):String(index+1);
-       episodesToInsert.push({series_id:'provider-'+itemProvider+'-'+rawId,episode_number:index+1,title:String(unit.title||('Episodio '+displayNumber)).slice(0,150),description:'',source_url:sourceUrl,source_type:'direct',duration_seconds:Math.max(0,Number(unit.durationSeconds??unit.duration)||0)});
-      }
-      if(!episodesToInsert.length)throw new Error('No se encontró ningún episodio con un stream de vídeo válido. No se añadió una ficha vacía.');
       const seriesId=existingSeriesId||('provider-'+itemProvider+'-'+rawId);
       const row={id:seriesId,type:'series',name:titleName,titulo:titleName,description:String(item.description||item.synopsis||'').slice(0,4000),poster:item.thumbnailUrl||item.poster||item.cover||'',genres:Array.isArray(item.genres)?item.genres.join(', '):'',rating:Number(item.rating)||0,url:''};
       const createdSeries=!existingSeriesId;
       if(createdSeries){
        const {error:insertError}=await supabase.from('series').insert(row);
        if(insertError)throw insertError;
+       set(titleName+' ya está publicado. Preparando capítulos…');
       }
-      let seasonId=null,createdSeason=false;
-      try{
-       const {data:existingSeason,error:seasonLookupError}=await supabase.from('anime_seasons').select('id').eq('series_id',seriesId).eq('season_number',1).limit(1);
-       if(seasonLookupError)throw seasonLookupError;
-       if(existingSeason?.length)seasonId=existingSeason[0].id;
-       else{
-        const {data:season,error:seasonError}=await supabase.from('anime_seasons').insert({series_id:seriesId,season_number:1,name:'Temporada 1',description:'Importada desde '+itemProvider}).select('id').single();
-        if(seasonError)throw seasonError;
-        seasonId=season.id;createdSeason=true;
+      let seasonId=null;
+      const {data:existingSeason,error:seasonLookupError}=await supabase.from('anime_seasons').select('id').eq('series_id',seriesId).eq('season_number',1).limit(1);
+      if(seasonLookupError)throw seasonLookupError;
+      if(existingSeason?.length)seasonId=existingSeason[0].id;
+      else{
+       const {data:season,error:seasonError}=await supabase.from('anime_seasons').insert({series_id:seriesId,season_number:1,name:'Temporada 1',description:'Importada desde '+itemProvider}).select('id').single();
+       if(seasonError)throw seasonError;
+       seasonId=season.id;
+      }
+      let importedEpisodes=0,skippedEpisodes=0,fallbackCount=0;
+      for(let index=0;index<units.length;index++){
+       const unit=units[index],number=Number(unit.number);
+       const fallbackUnit=fallbackByNumber.get(number)||fallbackUnits[index]||null;
+       const displayNumber=Number.isFinite(number)&&number>0?String(number):String(index+1);
+       set('Título publicado · Importando capítulo '+(index+1)+' de '+units.length+'… ('+importedEpisodes+' guardados)');
+       try{
+        let playable=await playableProvider(unit,itemProvider);
+        if(!playable&&fallbackUnit)playable=await playableProvider(fallbackUnit,'animeparadise');
+        if(!playable){skippedEpisodes++;continue;}
+        if(playable.provider==='animeparadise'&&itemProvider!=='animeparadise')fallbackCount++;
+        const params=new URLSearchParams({provider:playable.provider,unitId:playable.unit.id,language:playable.language});
+        const sourceUrl='/api/anime/play?'+params.toString();
+        const episodeRow={series_id:seriesId,season_id:seasonId,episode_number:index+1,title:String(unit.title||('Episodio '+displayNumber)).slice(0,150),description:'',source_url:sourceUrl,source_type:'direct',duration_seconds:Math.max(0,Number(unit.durationSeconds??unit.duration)||0)};
+        const {error:episodeError}=await supabase.from('anime_episodes').insert(episodeRow);
+        if(episodeError)throw episodeError;
+        importedEpisodes++;
+       }catch(error){
+        skippedEpisodes++;
+        console.warn('No se pudo importar el capítulo '+displayNumber+':',error);
        }
-       const {data:seasonEpisodes,error:existingEpisodeError}=await supabase.from('anime_episodes').select('id').eq('series_id',seriesId).eq('season_id',seasonId).limit(1);
-       if(existingEpisodeError)throw existingEpisodeError;
-       if(seasonEpisodes?.length)throw new Error('La temporada 1 ya contiene episodios. No se duplicó la importación.');
-       const episodeRows=episodesToInsert.map(ep=>({...ep,series_id:seriesId,season_id:seasonId}));
-       const {error:episodeError}=await supabase.from('anime_episodes').insert(episodeRows);
-       if(episodeError)throw episodeError;
-      }catch(error){
-       if(createdSeason&&seasonId)await supabase.from('anime_seasons').delete().eq('id',seasonId);
-       if(createdSeries)await supabase.from('series').delete().eq('id',seriesId);
-       throw error;
       }
-      importButton.textContent='Añadido ✓';
+      if(!importedEpisodes)throw new Error('El título quedó publicado, pero ningún capítulo pudo importarse con un stream válido. Puedes reintentar la importación de capítulos.');
+      set(titleName+' publicado. '+importedEpisodes+' capítulos guardados.'+(skippedEpisodes?' '+skippedEpisodes+' omitidos o fallidos.':'')+(fallbackCount?' AnimeParadise aportó '+fallbackCount+' respaldos.':''));
+      await onImported();
+      window.dispatchEvent(new CustomEvent('mi-anime:open-imported-title',{detail:{id:seriesId}}));
+
       set(titleName+' se añadió con '+episodesToInsert.length+' episodios reproducibles.'+(skippedEpisodes?' Se omitieron '+skippedEpisodes+' episodios sin vídeo válido.':'')+(fallbackCount?' AnimeParadise proporcionó respaldo para '+fallbackCount+'.':''));
       await onImported();
       window.dispatchEvent(new CustomEvent('mi-anime:open-imported-title',{detail:{id:seriesId}}));
