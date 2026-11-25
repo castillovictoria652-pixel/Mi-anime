@@ -233,11 +233,6 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
       const {data:existing,error:lookupError}=await supabase.from('series').select('id').eq('name',titleName).limit(1);
       if(lookupError)throw lookupError;
       const existingSeriesId=existing?.[0]?.id||null;
-      if(existingSeriesId){
-       const {data:existingEpisodes,error:episodeLookupError}=await supabase.from('anime_episodes').select('id').eq('series_id',existingSeriesId).limit(1);
-       if(episodeLookupError)throw episodeLookupError;
-       if(existingEpisodes?.length){set('Este título ya está en Mi Anime y ya tiene episodios.');importButton.textContent='Ya añadido';return;}
-      }
       const rawId=String(item.id||'').replace(/[^a-zA-Z0-9_-]/g,'-').slice(0,100);
       if(!rawId)throw new Error('La fuente no devolvió un identificador válido para este anime.');
       importButton.textContent='Cargando episodios…';
@@ -272,7 +267,10 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
        if(seasonError)throw seasonError;
        seasonId=season.id;
       }
-      let importedEpisodes=0,skippedEpisodes=0;
+      const {data:storedEpisodes,error:storedEpisodesError}=await supabase.from('anime_episodes').select('id,episode_number,source_url').eq('series_id',seriesId).eq('season_id',seasonId);
+      if(storedEpisodesError)throw storedEpisodesError;
+      const storedByNumber=new Map((storedEpisodes||[]).map(episode=>[Number(episode.episode_number),episode]));
+      let importedEpisodes=0,updatedEpisodes=0,skippedEpisodes=0;
       for(let index=0;index<units.length;index++){
        const unit=units[index],number=Number(unit.number);
        const displayNumber=Number.isFinite(number)&&number>0?String(number):String(index+1);
@@ -283,15 +281,23 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
         const params=new URLSearchParams({provider:playable.provider,unitId:playable.unit.id,language:playable.language});
         const sourceUrl='/api/anime/play?'+params.toString();
         const episodeRow={series_id:seriesId,season_id:seasonId,episode_number:index+1,title:String(unit.title||('Episodio '+displayNumber)).slice(0,150),description:'',source_url:sourceUrl,source_type:'direct',duration_seconds:Math.max(0,Number(unit.durationSeconds??unit.duration)||0)};
-        const {error:episodeError}=await supabase.from('anime_episodes').insert(episodeRow);
-        if(episodeError)throw episodeError;
-        importedEpisodes++;
+        const existingEpisode=storedByNumber.get(index+1);
+        if(existingEpisode){
+         const {error:episodeError}=await supabase.from('anime_episodes').update(episodeRow).eq('id',existingEpisode.id);
+         if(episodeError)throw episodeError;
+         updatedEpisodes++;
+        }else{
+         const {data:insertedEpisode,error:episodeError}=await supabase.from('anime_episodes').insert(episodeRow).select('id').single();
+         if(episodeError)throw episodeError;
+         storedByNumber.set(index+1,{id:insertedEpisode.id,episode_number:index+1,source_url:sourceUrl});
+         importedEpisodes++;
+        }
         // Notificar inmediatamente: el episodio ya existe en Supabase y la UI
         // puede incorporarlo sin esperar a que termine toda la importación.
         window.dispatchEvent(new CustomEvent('mi-anime:imported-episode',{
          detail:{id:seriesId,episodeId:episodeRow.id||null,episodeNumber:index+1}
         }));
-        if(importedEpisodes===1){
+        if(importedEpisodes+updatedEpisodes===1){
          await onImported();
          window.dispatchEvent(new CustomEvent('mi-anime:open-imported-title',{detail:{id:seriesId}}));
         }
@@ -300,9 +306,9 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
         console.warn('No se pudo importar el capítulo '+displayNumber+':',error);
        }
       }
-      if(!importedEpisodes)throw new Error('El título quedó publicado, pero ningún capítulo pudo importarse con un stream válido. Puedes reintentar la importación de capítulos.');
-      importButton.textContent='Añadido ✓';
-      set(titleName+' publicado. '+importedEpisodes+' capítulos guardados.'+(skippedEpisodes?' '+skippedEpisodes+' omitidos o fallidos.':''));
+      if(!importedEpisodes&&!updatedEpisodes)throw new Error('El título quedó publicado, pero AllManga no entregó capítulos nuevos ni streams válidos.');
+      importButton.textContent='Actualizado ✓';
+      set(titleName+' actualizado. '+importedEpisodes+' capítulos nuevos y '+updatedEpisodes+' enlaces actualizados desde AllManga.'+(skippedEpisodes?' '+skippedEpisodes+' omitidos o fallidos.':''));
       await onImported();
 
      }catch(error){importButton.disabled=false;set('No se pudo añadir el título: '+(error.message||'Error desconocido'),true);}
