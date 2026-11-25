@@ -11,7 +11,7 @@ const rustEngineReady = initRustEngine();
 const SUPABASE_URL='https://decgateulvuuxofksmii.supabase.co';
 const SUPABASE_KEY='sb_publishable_uoeZPmJbAQeDh-lrS27F0g_ZqE8HfWk';
 const ADMIN_EMAIL='castillovictoria652@gmail.com';
-const supabase=createClient(SUPABASE_URL,SUPABASE_KEY);
+const supabase=createClient(SUPABASE_URL,SUPABASE_KEY); window.__miAnimeAuthReady=true;
 const $=id=>document.getElementById(id);
 const androidNative=window.MiAnimeAndroid||null;
 const androidPlatform=readNativePlatform(androidNative);
