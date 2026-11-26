@@ -10,13 +10,6 @@
       "view": "home"
     },
     {
-      "id": "login",
-      "path": "/login",
-      "futureSubdomain": "cuenta",
-      "view": "login",
-      "auth": "public"
-    },
-    {
       "id": "anime",
       "path": "/anime",
       "futureSubdomain": "anime",
@@ -38,15 +31,13 @@
       "id": "my-list",
       "path": "/mi-lista",
       "futureSubdomain": "lista",
-      "view": "watchlist",
-      "auth": "user"
+      "view": "watchlist"
     },
     {
       "id": "history",
       "path": "/historial",
       "futureSubdomain": "historial",
-      "view": "history",
-      "auth": "user"
+      "view": "history"
     },
     {
       "id": "title",
@@ -85,13 +76,6 @@
       "view": "player"
     },
     {
-      "id": "profile",
-      "path": "/perfil",
-      "futureSubdomain": "perfil",
-      "view": "profile",
-      "auth": "user"
-    },
-    {
       "id": "admin",
       "path": "/admin",
       "futureSubdomain": "admin",
@@ -102,9 +86,8 @@
   "subdomainsEnabled": false,
   "activationRequirements": [
     "A user-owned custom domain and DNS access",
-    "A shared Supabase auth session across sibling subdomains using secure cookie storage or a reviewed session bridge",
     "Cloudflare hostname routing and redirect validation",
-    "End-to-end login, refresh, logout and deep-link tests across all hosts"
+    "Public catalog, player and administrator route tests across all hosts"
   ],
   "dataPolicy": "Keep existing Supabase Auth users, tables, records, storage objects and RLS policies. No destructive migration."
 }
