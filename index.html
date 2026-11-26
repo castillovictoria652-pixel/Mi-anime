@@ -37,6 +37,13 @@
 <section id="hero" class="hero"><div class="hero-shade"></div><div class="hero-inner"><span class="eyebrow">TU UNIVERSO ANIME</span><h1 id="featuredTitle">Descubre tu próxima historia</h1><p id="featuredDescription">Miles de aventuras te esperan.</p><div class="hero-actions"><button id="featuredPlay" class="primary">▶ Reproducir</button><button id="featuredInfo" class="secondary">ⓘ Más información</button></div></div></section>
 <section id="continueSection" class="shelf hidden"><div class="shelf-head"><h2>Continuar viendo</h2></div><div id="continueList" class="poster-row"></div></section>
 <div id="homeShelves" class="home-shelves"></div>
+<section id="openCatalogSection" class="open-catalog-section hidden" aria-label="Películas y televisión de dominio público y licencias abiertas">
+ <div class="open-catalog-heading"><div><span class="eyebrow">CINE Y TELEVISIÓN ABIERTOS</span><h2>Películas y series clásicas</h2><p>Vídeos alojados en Internet Archive con licencia abierta indicada en cada ficha. Sin cuenta, token ni clave.</p></div></div>
+ <div class="open-catalog-controls"><input id="openCatalogSearch" type="search" maxlength="100" placeholder="Buscar película o programa clásico"><select id="openCatalogKind" aria-label="Tipo de contenido"><option value="movies">Películas</option><option value="tv">Series y TV clásica</option></select><button id="openCatalogSearchButton" class="primary" type="button">Buscar</button></div>
+ <p id="openCatalogStatus" class="notice" role="status" aria-live="polite">Preparando el catálogo abierto…</p>
+ <div id="openCatalogGrid" class="open-catalog-grid"></div>
+ <small class="muted open-catalog-note">La disponibilidad depende del archivo original y de la licencia declarada por quien lo publicó en Internet Archive. El catálogo se limita a títulos con archivo de vídeo compatible.</small>
+</section>
 <section id="catalogResults" class="catalog-results hidden" aria-label="Resultados del catálogo">
  <div class="catalog-results-head"><div><span class="eyebrow">EXPLORA</span><h2 id="catalogHeading">Anime</h2></div>
  <div class="filters"><select id="genreFilter"><option value="">Todos los géneros</option></select><select id="sortFilter"><option value="recent">Más recientes</option><option value="az">Nombre A-Z</option><option value="rating">Mejor valorados</option></select></div></div>
