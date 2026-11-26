@@ -1,7 +1,7 @@
-const CACHE_VERSION = 'mi-anime-shell-v2-videojs-unified';
+const CACHE_VERSION = 'mi-anime-shell-v3-archive-player';
 const SHELL = [
   '/', '/index.html', '/css/player.css', '/css/player-v3.css', '/css/mi-anime-v2.css', '/css/experience.css', '/css/tv-experience.css', '/js/rebuild-ui.js', '/js/tv-experience.js', '/js/app.js', '/js/vendor/supabase.js', '/js/ui-v2.js', '/js/native-player.js', '/js/catalog-discovery.js', '/js/open-license-catalog.js',
-  '/js/rust-engine.js', '/js/visual-effects.js', '/js/diagnostics.js', '/js/platform-contracts.js', '/streamhub/index.html', '/streamhub/player.html', '/streamhub/Js/app.js', '/streamhub/Js/player.js', '/streamhub/subtitles/js/index.js', '/streamhub/subtitles/js/detector.js', '/streamhub/subtitles/js/parsers.js', '/streamhub/subtitles/js/personajes.js', '/streamhub/subtitles/js/renderer.js', '/streamhub/subtitles/js/fuentes.js', '/wasm/mi_anime_rust.js', '/wasm/mi_anime_rust_bg.wasm', '/manifest.webmanifest'
+  '/archive-org-source/archive-org-source.js', '/archive-org-source/Reproductor/mi-player.js', '/archive-org-source/Reproductor/mi-player.css', '/archive-org-source/Reproductor/demo.html', '/archive-org-source/Reproductor/sample.mp4', '/archive-org-source/Reproductor/sample.srt', '/js/rust-engine.js', '/js/visual-effects.js', '/js/diagnostics.js', '/js/platform-contracts.js', '/streamhub/index.html', '/streamhub/player.html', '/streamhub/Js/app.js', '/streamhub/Js/player.js', '/streamhub/subtitles/js/index.js', '/streamhub/subtitles/js/detector.js', '/streamhub/subtitles/js/parsers.js', '/streamhub/subtitles/js/personajes.js', '/streamhub/subtitles/js/renderer.js', '/streamhub/subtitles/js/fuentes.js', '/wasm/mi_anime_rust.js', '/wasm/mi_anime_rust_bg.wasm', '/manifest.webmanifest'
 ];
 const CDN = [
   'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/+esm',
