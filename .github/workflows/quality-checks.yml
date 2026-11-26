@@ -120,7 +120,8 @@ jobs:
           grep -Fq 'nativePlayerAvailable: input.nativePlayerReady' js/platform-contracts.js
           grep -Fq 'nativePlayerReady: boolean' src/platform-contracts.ts
           grep -Eq "const CACHE_VERSION = 'mi-anime-shell-v[0-9]+(-[a-z0-9-]+)?'" sw.js
-          ! grep -Eiq 'mux-uploader|vjs.zencdn.net|videojs' index.html
+          grep -Fq 'vjs.zencdn.net/8.23.4/video-js.min.css' index.html
+          grep -Fq 'videojs-contrib-quality-levels' index.html
           grep -Fq '.vjs-subs-caps-button' css/player.css
           grep -Fq '.subtitle-link-button' css/player.css
 
