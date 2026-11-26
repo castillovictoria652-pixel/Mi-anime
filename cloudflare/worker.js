@@ -5,18 +5,29 @@ import {
 } from "anime-sdk";
 
 const APP_ORIGIN = "https://netflix.castillovictoria652.workers.dev";
-const APP_ORIGINS = new Set([APP_ORIGIN, "https://netflix.castillovictoria652.workers.dev"]);
+const APP_ORIGINS = new Set([APP_ORIGIN, "https://mi-anime.castillovictoria652.workers.dev"]);
 
 
 const sdkHttp = new HttpClient({ timeoutMs: 25000, transport: new FetchTransport() });
+const SDK_CACHE_MAX_ENTRIES = 500;
 const sdkCacheStore = new Map();
 const sdkCache = {
   get: async key => {
     const entry = sdkCacheStore.get(key);
-    if (!entry || entry.expiresAt < Date.now()) { sdkCacheStore.delete(key); return undefined; }
+    if (!entry || entry.expiresAt <= Date.now()) { sdkCacheStore.delete(key); return undefined; }
+    sdkCacheStore.delete(key);
+    sdkCacheStore.set(key, entry);
     return entry.value;
   },
-  set: async (key, value) => { sdkCacheStore.set(key, { value, expiresAt: Date.now() + 5 * 60 * 1000 }); }
+  set: async (key, value, ttlMs = 5 * 60 * 1000) => {
+    sdkCacheStore.delete(key);
+    while (sdkCacheStore.size >= SDK_CACHE_MAX_ENTRIES) {
+      const oldestKey = sdkCacheStore.keys().next().value;
+      if (oldestKey === undefined) break;
+      sdkCacheStore.delete(oldestKey);
+    }
+    sdkCacheStore.set(key, { value, expiresAt: Date.now() + Math.max(1000, ttlMs) });
+  }
 };
 const sdkProviders = new Map([
   // Fuentes de anime intercambiables. El cliente puede consultar una o varias.
@@ -84,7 +95,7 @@ export default {
         return new Response(null, {
           status: 204,
           headers: {
-            "Access-Control-Allow-Origin": APP_ORIGIN,
+            "Access-Control-Allow-Origin": origin || APP_ORIGIN,
             "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
             "Access-Control-Allow-Headers": "Range, If-Range, Accept, Content-Type",
             "Access-Control-Expose-Headers": "Accept-Ranges, Content-Length, Content-Range, Content-Type, ETag, Last-Modified",
@@ -445,7 +456,7 @@ export default {
           const hit = await sdkCache.get(key);
           if (hit !== undefined) return json({ data: hit, cached: true });
           const value = await operation();
-          await sdkCache.set(key, value);
+          await sdkCache.set(key, value, ttl * 1000);
           return json({ data: value, cached: false });
         };
         if (url.pathname === "/api/anime/search") {
@@ -459,8 +470,8 @@ export default {
         if (url.pathname === "/api/anime/play") {
           const fallbackProviderId = (url.searchParams.get("fallbackProvider") || "").toLowerCase();
           const fallbackUnitId = (url.searchParams.get("fallbackUnitId") || "").trim().slice(0, 300);
-          const attempts = [{ provider, unitId }];
-          if (fallbackProviderId && fallbackUnitId) attempts.push({ provider: sdkProviders.get(fallbackProviderId), unitId: fallbackUnitId });
+          const attempts = [{ provider, unitId, providerId }];
+          if (fallbackProviderId && fallbackUnitId) attempts.push({ provider: sdkProviders.get(fallbackProviderId), unitId: fallbackUnitId, providerId: fallbackProviderId });
           const allowedHosts = ["allanime.day","allmanga.to","wixstatic.com","wixmp.com","mp4upload.com","fast4speed.rsvp","googlevideo.com","sharepoint.com","1drv.ms","1drv.com","anineko.to","megaplay.buzz","anikototv.to","anikotoapi.site","animeparadise.moe","stream.animeparadise.moe","mangadex.org","uploads.mangadex.org","weebcentral.com","mangapill.com"];
           for (const attempt of attempts) {
             if (!attempt.provider || !attempt.unitId) continue;
@@ -480,7 +491,7 @@ export default {
               proxy.searchParams.set("url", target.href);
               if (Object.keys(headers).length) proxy.searchParams.set("h", encoded);
               if (candidate.isHLS) proxy.searchParams.set("format", "hls");
-              if (url.searchParams.get("resolve") === "json") return json({ data: { url: proxy.href, isHLS: !!candidate.isHLS } });
+              if (url.searchParams.get("resolve") === "json") return json({ data: { sourceUrl: target.href, playbackUrl: proxy.href, url: proxy.href, provider: attempt.providerId, quality: candidate.quality || null, isHLS: !!candidate.isHLS } });
               return new Response(null, { status: 302, headers: { "Location": proxy.href, "Cache-Control": "no-store", "Access-Control-Allow-Origin": request.headers.get("Origin") || url.origin } });
             }
           }

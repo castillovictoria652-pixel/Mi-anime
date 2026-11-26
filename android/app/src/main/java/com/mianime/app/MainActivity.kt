@@ -15,6 +15,8 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.webkit.ValueCallback
+import android.net.Uri
 import android.net.http.SslError
 import android.webkit.SslErrorHandler
 import android.widget.FrameLayout
@@ -26,6 +28,8 @@ class MainActivity : Activity() {
     companion object {
         private const val HOME = "https://mi-anime.castillovictoria652.workers.dev"
         private const val APP_HOST = "netflix.castillovictoria652.workers.dev"
+        private const val LEGACY_APP_HOST = "mi-anime.castillovictoria652.workers.dev"
+        private const val FILE_CHOOSER_REQUEST = 1001
         private const val BRIDGE_VERSION = "1.5.0"
     }
 
@@ -35,6 +39,7 @@ class MainActivity : Activity() {
     private var customViewCallback: WebChromeClient.CustomViewCallback? = null
     @Volatile private var keepScreenOn = false
     private var backCallback: OnBackInvokedCallback? = null
+    private var fileChooserCallback: ValueCallback<Array<Uri>>? = null
 
     inner class MiAnimeBridge {
         @JavascriptInterface
@@ -123,6 +128,19 @@ class MainActivity : Activity() {
             addJavascriptInterface(MiAnimeBridge(), "MiAnimeAndroid")
 
             webChromeClient = object : WebChromeClient() {
+                override fun onShowFileChooser(view: WebView, callback: ValueCallback<Array<Uri>>, params: FileChooserParams): Boolean {
+                    fileChooserCallback?.onReceiveValue(null)
+                    fileChooserCallback = callback
+                    return try {
+                        startActivityForResult(params.createIntent(), FILE_CHOOSER_REQUEST)
+                        true
+                    } catch (_: Exception) {
+                        fileChooserCallback = null
+                        callback.onReceiveValue(null)
+                        false
+                    }
+                }
+
                 override fun onShowCustomView(view: View, callback: CustomViewCallback) {
                     if (customView != null) {
                         callback.onCustomViewHidden()
@@ -151,7 +169,7 @@ class MainActivity : Activity() {
             webViewClient = object : WebViewClient() {
                 override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                     val uri = request.url
-                    if (uri.scheme == "https" && uri.host.equals(APP_HOST, ignoreCase = true)) return false
+                    if (uri.scheme == "https" && (uri.host.equals(APP_HOST, ignoreCase = true) || uri.host.equals(LEGACY_APP_HOST, ignoreCase = true))) return false
                     if (uri.scheme == "https" || uri.scheme == "mailto" || uri.scheme == "tel") {
                         return try {
                             startActivity(Intent(Intent.ACTION_VIEW, uri))
@@ -211,6 +229,18 @@ class MainActivity : Activity() {
         } else {
             webView.loadUrl(HOME)
         }
+    }
+
+    @Deprecated("Deprecated in Android API; retained for WebView file selection compatibility")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (requestCode == FILE_CHOOSER_REQUEST) {
+            val callback = fileChooserCallback
+            fileChooserCallback = null
+            val results = if (resultCode == Activity.RESULT_OK) WebChromeClient.FileChooserParams.parseResult(resultCode, data) else null
+            callback?.onReceiveValue(results)
+            return
+        }
+        super.onActivityResult(requestCode, resultCode, data)
     }
 
     override fun onSaveInstanceState(outState: Bundle) {

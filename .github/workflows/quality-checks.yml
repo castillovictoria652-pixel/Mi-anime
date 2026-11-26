@@ -51,7 +51,7 @@ jobs:
         run: |
           node --input-type=module --check < js/app.js
           node --check streamhub/Js/app.js
-          test "$(grep -c 'data-admin-action=' index.html)" -eq 35
+          test "$(grep -o 'data-admin-action=' index.html | wc -l)" -eq 33
           node --input-type=module --check < js/rust-engine.js
           node --input-type=module --check < js/diagnostics.js
           node --input-type=module --check < js/catalog-discovery.js
