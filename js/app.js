@@ -5,6 +5,7 @@ import { initCatalogDiscovery } from './catalog-discovery.js';
 import { initOpenLicenseCatalog } from './open-license-catalog.js';
 import { readNativePlatform, buildIntegrationStatus } from './platform-contracts.js';
 import { createNativePlayer } from './native-player.js';
+import { createMiPlayer } from '../archive-org-source/Reproductor/mi-player.js';
 
 // Rust se reserva para análisis costosos de manifiestos; las operaciones ligeras permanecen en JavaScript.
 const rustEngineReady = initRustEngine();
@@ -1293,6 +1294,20 @@ window.addEventListener('mi-anime:imported-episode',async event=>{
   console.warn('No se pudo actualizar el episodio recién importado:',error.message);
  }
 });
-window.addEventListener('mi-anime:play-provider-source',event=>{const detail=event.detail||{};if(!detail.url)return;startPlayer({id:'provider-'+Date.now(),title:detail.title||'Fuente externa',source_url:detail.url,duration_seconds:0},[]);if(Object.keys(detail.headers||{}).length)msg('playerNotice','Esta fuente requiere cabeceras externas; si no reproduce, necesitará el proxy seguro del proveedor.');});
+window.addEventListener('mi-anime:play-provider-source',event=>{
+ const detail=event.detail||{};if(!detail.url)return;
+ if(detail.player==='mi-player'){
+  document.getElementById('miPlayerOverlay')?.remove();
+  const overlay=document.createElement('div');overlay.id='miPlayerOverlay';overlay.className='mi-player-overlay';
+  const host=document.createElement('div');host.className='mi-player-host';overlay.append(host);document.body.append(overlay);
+  let player=null;
+  const close=()=>{player?.destroy();overlay.remove();};
+  player=createMiPlayer(host,{title:detail.title||'Fuente Archive.org',src:detail.url,subtitles:detail.subtitles||'',onClose:close});
+  overlay.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();close();}});
+  return;
+ }
+ startPlayer({id:'provider-'+Date.now(),title:detail.title||'Fuente externa',source_url:detail.url,duration_seconds:0},[]);
+ if(Object.keys(detail.headers||{}).length)msg('playerNotice','Esta fuente requiere cabeceras externas; si no reproduce, necesitará el proxy seguro del proveedor.');
+});
 // Re-render once Rust/WASM is ready so the same Rust query normalization is used by the UI.
 rustEngineReady.then(engine=>{if(engine)render();});
