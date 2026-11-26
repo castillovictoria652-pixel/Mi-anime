@@ -94,6 +94,9 @@ jobs:
           grep -Fq 'new FetchTransport()' cloudflare/worker.js
           grep -Fq 'url.pathname === "/api/media-proxy"' cloudflare/worker.js
           grep -Fq 'new BloggerExtractor(sdkHttp)' cloudflare/worker.js
+          grep -Fq 'async function verifyPlayableStream' cloudflare/worker.js
+          grep -Fq 'verifyPlayableStream(target, headers, candidate, allowedHosts, request.signal)' cloudflare/worker.js
+          grep -Fq 'Ningún proveedor entregó un vídeo reproducible' cloudflare/worker.js
           grep -Fq 'new AnimeParadiseProvider(sdkHttp)' cloudflare/worker.js
           grep -Fq 'new AnikotoProvider(sdkHttp)' cloudflare/worker.js
           grep -Fq 'new MegaPlayProvider(sdkHttp)' cloudflare/worker.js

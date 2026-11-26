@@ -47,6 +47,55 @@ function json(data, status = 200) {
   });
 }
 
+async function verifyPlayableStream(target, headers, candidate, allowedHosts, signal) {
+  const isAllowedHost = host => allowedHosts.some(domain => host === domain || host.endsWith("." + domain));
+  const isHls = !!candidate.isHLS || /\.m3u8(?:$|[?#])/i.test(target.pathname);
+  let response;
+  try {
+    response = await fetch(target.href, {
+      method: "GET",
+      headers: { ...headers, "Range": "bytes=0-4095", "Accept": isHls ? "application/vnd.apple.mpegurl,application/x-mpegURL,*/*" : "video/*,application/octet-stream,*/*" },
+      redirect: "follow",
+      signal
+    });
+  } catch (_) { return null; }
+  if (!response.ok && response.status !== 206) { try { await response.body?.cancel(); } catch (_) {} return null; }
+  let finalUrl;
+  try { finalUrl = new URL(response.url || target.href); } catch (_) { try { await response.body?.cancel(); } catch (_) {} return null; }
+  if (finalUrl.protocol !== "https:" || !isAllowedHost(finalUrl.hostname.toLowerCase())) { try { await response.body?.cancel(); } catch (_) {} return null; }
+  const contentType = (response.headers.get("Content-Type") || "").toLowerCase();
+  if (isHls || /mpegurl/.test(contentType)) {
+    let manifest = "";
+    try { manifest = await response.text(); } catch (_) { return null; }
+    if (!/^\s*#EXTM3U(?:\s|$)/m.test(manifest) || !/#EXTINF:|#EXT-X-STREAM-INF:/.test(manifest)) return null;
+    return { url: finalUrl.href, isHLS: true };
+  }
+  let bytes = new Uint8Array();
+  try {
+    if (response.body?.getReader) {
+      const reader = response.body.getReader(), chunks = [];
+      let size = 0;
+      while (size < 4096) {
+        const part = await reader.read();
+        if (part.done) break;
+        chunks.push(part.value); size += part.value.length;
+      }
+      try { await reader.cancel(); } catch (_) {}
+      bytes = new Uint8Array(Math.min(size, 4096));
+      let offset = 0;
+      for (const chunk of chunks) { const take = Math.min(chunk.length, bytes.length - offset); if (take <= 0) break; bytes.set(chunk.subarray(0, take), offset); offset += take; }
+    } else bytes = new Uint8Array(await response.arrayBuffer());
+  } catch (_) { return null; }
+  const signature = bytes.length >= 8 && String.fromCharCode(...bytes.subarray(4, 8)) === "ftyp";
+  const webm = bytes.length >= 4 && bytes[0] === 0x1a && bytes[1] === 0x45 && bytes[2] === 0xdf && bytes[3] === 0xa3;
+  if (!bytes.length) return null;
+  const explicitVideoType = /^video\//.test(contentType);
+  const genericBinary = /application\/octet-stream/.test(contentType);
+  const knownVideoPath = /\.(?:mp4|m4v|webm|mov|ogv)(?:$|[?#])/i.test(finalUrl.href);
+  if (!(explicitVideoType || signature || webm || (genericBinary && knownVideoPath))) return null;
+  return { url: finalUrl.href, isHLS: false };
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -464,7 +513,9 @@ export default {
           const allowedHosts = ["allanime.day","allmanga.to","wixstatic.com","wixmp.com","mp4upload.com","fast4speed.rsvp","googlevideo.com","sharepoint.com","1drv.ms","1drv.com","anineko.to","megaplay.buzz","anikototv.to","anikotoapi.site","animeparadise.moe","stream.animeparadise.moe","mangadex.org","uploads.mangadex.org","weebcentral.com","mangapill.com"];
           for (const attempt of attempts) {
             if (!attempt.provider || !attempt.unitId) continue;
-            const result = await attempt.provider.resolveStream(attempt.unitId, language, { signal: request.signal });
+            let result;
+            try { result = await attempt.provider.resolveStream(attempt.unitId, language, { signal: request.signal }); }
+            catch (error) { if (error?.name === "AbortError") throw error; continue; }
             const streams = result?.type === "video" && Array.isArray(result.streams) ? result.streams : [];
             for (const candidate of streams) {
               let target;
@@ -473,18 +524,20 @@ export default {
               if (target.protocol !== "https:" || !allowedHosts.some(domain => host === domain || host.endsWith("." + domain))) continue;
               const headers = {};
               for (const [key, value] of Object.entries(candidate.headers || {})) {
-                if (["referer","origin","user-agent","accept"].includes(key.toLowerCase()) && typeof value === "string" && value.length <= 1000 && !/[\\r\\n]/.test(value)) headers[key] = value;
+                if (["referer","origin","user-agent","accept"].includes(key.toLowerCase()) && typeof value === "string" && value.length <= 1000 && !/[\r\n]/.test(value)) headers[key] = value;
               }
+              const verified = await verifyPlayableStream(target, headers, candidate, allowedHosts, request.signal);
+              if (!verified) continue;
               const encoded = btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(headers))));
               const proxy = new URL("/api/media-proxy", url.origin);
-              proxy.searchParams.set("url", target.href);
+              proxy.searchParams.set("url", verified.url);
               if (Object.keys(headers).length) proxy.searchParams.set("h", encoded);
-              if (candidate.isHLS) proxy.searchParams.set("format", "hls");
-              if (url.searchParams.get("resolve") === "json") return json({ data: { url: proxy.href, isHLS: !!candidate.isHLS } });
+              if (verified.isHLS) proxy.searchParams.set("format", "hls");
+              if (url.searchParams.get("resolve") === "json") return json({ data: { url: proxy.href, isHLS: verified.isHLS } });
               return new Response(null, { status: 302, headers: { "Location": proxy.href, "Cache-Control": "no-store", "Access-Control-Allow-Origin": request.headers.get("Origin") || url.origin } });
             }
           }
-          return json({ error: "El proveedor no entregó un stream de vídeo válido." }, 502);
+          return json({ error: "Ningún proveedor entregó un vídeo reproducible; se descartaron enlaces vacíos, páginas y manifiestos inválidos." }, 502);
         }
         if (url.pathname === "/api/anime/stream") {
           if (!provider || !unitId) return json({ error: "Proveedor o unitId no válido." }, 400);
