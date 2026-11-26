@@ -459,8 +459,8 @@ export default {
         if (url.pathname === "/api/anime/play") {
           const fallbackProviderId = (url.searchParams.get("fallbackProvider") || "").toLowerCase();
           const fallbackUnitId = (url.searchParams.get("fallbackUnitId") || "").trim().slice(0, 300);
-          const attempts = [{ provider, unitId }];
-          if (fallbackProviderId && fallbackUnitId) attempts.push({ provider: sdkProviders.get(fallbackProviderId), unitId: fallbackUnitId });
+          const attempts = [{ provider, unitId, providerId }];
+          if (fallbackProviderId && fallbackUnitId) attempts.push({ provider: sdkProviders.get(fallbackProviderId), unitId: fallbackUnitId, providerId: fallbackProviderId });
           const allowedHosts = ["allanime.day","allmanga.to","wixstatic.com","wixmp.com","mp4upload.com","fast4speed.rsvp","googlevideo.com","sharepoint.com","1drv.ms","1drv.com","anineko.to","megaplay.buzz","anikototv.to","anikotoapi.site","animeparadise.moe","stream.animeparadise.moe","mangadex.org","uploads.mangadex.org","weebcentral.com","mangapill.com"];
           for (const attempt of attempts) {
             if (!attempt.provider || !attempt.unitId) continue;
@@ -480,7 +480,7 @@ export default {
               proxy.searchParams.set("url", target.href);
               if (Object.keys(headers).length) proxy.searchParams.set("h", encoded);
               if (candidate.isHLS) proxy.searchParams.set("format", "hls");
-              if (url.searchParams.get("resolve") === "json") return json({ data: { sourceUrl: target.href, playbackUrl: proxy.href, url: proxy.href, provider: fallbackProviderId && attempt === attempts[1] ? fallbackProviderId : providerId, quality: candidate.quality || null, isHLS: !!candidate.isHLS } });
+              if (url.searchParams.get("resolve") === "json") return json({ data: { sourceUrl: target.href, playbackUrl: proxy.href, url: proxy.href, provider: attempt.providerId, quality: candidate.quality || null, isHLS: !!candidate.isHLS } });
               return new Response(null, { status: 302, headers: { "Location": proxy.href, "Cache-Control": "no-store", "Access-Control-Allow-Origin": request.headers.get("Origin") || url.origin } });
             }
           }
