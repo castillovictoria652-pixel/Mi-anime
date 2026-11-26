@@ -77,13 +77,13 @@
     } else {
       if (adminBar) adminBar.hidden = true;
       if (host) host.classList.remove('admin-mode');
-      if (!appView.classList.contains('hidden')) mountStreamHub();
+      // Keep the primary application visible; the StreamHub iframe is disabled until its full integration is validated.
     }
   };
   const check = () => {
     if (appView.classList.contains('hidden')) return;
     syncRouteMode();
-    if (!isAdminRoute()) mountStreamHub();
+    // Do not mount the experimental StreamHub overlay on the main application.
   };
   check();
   new MutationObserver(check).observe(appView, { attributes:true, attributeFilter:['class','style'] });
