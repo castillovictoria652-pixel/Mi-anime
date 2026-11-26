@@ -281,7 +281,7 @@ export default {
       const origin = request.headers.get("Origin") || "";
       if (origin && !APP_ORIGINS.has(origin)) return json({ error: "Origen no autorizado." }, 403);
       if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: {
-        "Access-Control-Allow-Origin": APP_ORIGIN, "Access-Control-Allow-Methods": "GET, OPTIONS",
+        "Access-Control-Allow-Origin": origin || APP_ORIGIN, "Access-Control-Allow-Methods": "GET, OPTIONS",
         "Access-Control-Allow-Headers": "Content-Type", "Access-Control-Max-Age": "86400", "Vary": "Origin"
       }});
       if (request.method !== "GET") return json({ error: "Método no permitido." }, 405);
@@ -305,7 +305,7 @@ export default {
           const body = await direct.text();
           if (new TextEncoder().encode(body).byteLength > 8 * 1024 * 1024) return json({ error: "El subtítulo supera el límite de 8 MB." }, 413);
           if (!body.trim() || /^\s*(?:<!doctype html|<html|\{\s*"result")/i.test(body)) return json({ error: "pCloud no entregó el contenido del archivo." }, 502);
-          return new Response(body, { headers: { "Content-Type": "text/plain; charset=utf-8", "Access-Control-Allow-Origin": APP_ORIGIN, "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "Vary": "Origin" } });
+          return new Response(body, { headers: { "Content-Type": "text/plain; charset=utf-8", "Access-Control-Allow-Origin": origin || APP_ORIGIN, "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "Vary": "Origin" } });
         }
         if (payload.path && Array.isArray(payload.hosts)) {
           let lastHostStatus = 0;
@@ -319,7 +319,7 @@ export default {
               const body = await upstream.text(), type = (upstream.headers.get("Content-Type") || "").toLowerCase();
               if (new TextEncoder().encode(body).byteLength > 8 * 1024 * 1024) return json({ error: "El subtítulo supera el límite de 8 MB." }, 413);
               if (type.includes("text/html") || type.includes("application/json") || !body.trim()) continue;
-              return new Response(body, { headers: { "Content-Type": "text/plain; charset=utf-8", "Access-Control-Allow-Origin": APP_ORIGIN, "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "Vary": "Origin" } });
+              return new Response(body, { headers: { "Content-Type": "text/plain; charset=utf-8", "Access-Control-Allow-Origin": origin || APP_ORIGIN, "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "Vary": "Origin" } });
             } catch (_) { continue; }
           }
           return json({ error: "Los servidores de descarga de pCloud rechazaron el archivo.", upstream_status: lastHostStatus || null }, 502);
