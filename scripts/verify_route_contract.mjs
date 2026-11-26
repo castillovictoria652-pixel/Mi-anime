@@ -25,4 +25,4 @@ assert.ok(discovery.includes("provider==='auto'"), 'Automatic multi-source disco
 
 assert.ok(app.includes("state.view==='anime'"));
 assert.ok(app.includes("state.view==='series'"));
-console.log(`Mi Anime route contract OK: ${map.pages.length} routes; login and account UI removed; existing admin session check retained.`);
+console.log(`Mi Anime route contract OK: ${map.pages.length} routes; authentication and admin session contracts retained.`);
