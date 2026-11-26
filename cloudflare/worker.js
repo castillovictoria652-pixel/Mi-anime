@@ -5,7 +5,7 @@ import {
 } from "anime-sdk";
 
 const APP_ORIGIN = "https://netflix.castillovictoria652.workers.dev";
-const APP_ORIGINS = new Set([APP_ORIGIN, "https://mi-anime.castillovictoria652.workers.dev"]);
+const APP_ORIGINS = new Set([APP_ORIGIN]);
 
 
 const sdkHttp = new HttpClient({ timeoutMs: 25000, transport: new FetchTransport() });
@@ -53,7 +53,7 @@ function json(data, status = 200) {
     headers: {
       "Content-Type": "application/json; charset=utf-8",
       "Cache-Control": "no-store",
-      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Origin": APP_ORIGIN,
       "Vary": "Origin"
     }
   });
@@ -62,6 +62,10 @@ function json(data, status = 200) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    const requestOrigin = request.headers.get("Origin") || "";
+    if (url.pathname.startsWith("/api/") && requestOrigin && !APP_ORIGINS.has(requestOrigin)) {
+      return json({ error: "Origen no autorizado." }, 403);
+    }
 
     // Runtime JASSUB empaquetado: worker y WASM se sirven bajo el mismo origen.
     if (url.pathname.startsWith("/jassub-assets/")) {
