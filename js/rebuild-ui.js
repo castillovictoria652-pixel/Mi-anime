@@ -1,30 +1,3 @@
-/* Mi Anime Complete Rebuild — accessible authentication controls.
-   Supabase identities and the existing auth flow remain owned by js/app.js. */
-const password = document.getElementById('authPassword');
-const toggle = document.getElementById('authPasswordToggle');
-if (password && toggle) {
-  toggle.addEventListener('click', () => {
-    const reveal = password.type === 'password';
-    password.type = reveal ? 'text' : 'password';
-    toggle.textContent = reveal ? 'Ocultar' : 'Mostrar';
-    toggle.setAttribute('aria-label', reveal ? 'Ocultar contraseña' : 'Mostrar contraseña');
-    toggle.setAttribute('aria-pressed', String(reveal));
-    password.focus({ preventScroll: true });
-  });
-}
-const authForm = document.getElementById('authForm');
-const email = document.getElementById('authEmail');
-if (authForm && email) {
-  email.addEventListener('input', () => {
-    email.setCustomValidity('');
-    if (email.value && !email.validity.valid) email.setCustomValidity('Escribe un correo electrónico válido.');
-  });
-  email.addEventListener('blur', () => {
-    if (email.value) email.reportValidity();
-  });
-}
-
-
 /* StreamHub is the default surface. /admin is a dedicated page, not a modal over the player. */
 (() => {
   const appView = document.getElementById('appView');
@@ -120,7 +93,7 @@ if (authForm && email) {
   const frameMessage = event => {
     const frame = document.getElementById('streamhubFrame');
     if (!frame || event.source !== frame.contentWindow || event.origin !== location.origin) return;
-    const adminEntry = document.getElementById('profileMenuAdmin');
+    const adminEntry = document.getElementById('adminOpen');
     const isAdmin = !!adminEntry && !adminEntry.classList.contains('hidden');
     if (event.data?.type === 'MIANIME_ADMIN_STATUS_REQUEST') frame.contentWindow.postMessage({ type:'MIANIME_ADMIN_STATUS', enabled:isAdmin }, location.origin);
     if (event.data?.type === 'MIANIME_ADMIN_OPEN' && isAdmin) {
@@ -130,7 +103,7 @@ if (authForm && email) {
     }
   };
   window.addEventListener('message', frameMessage);
-  const adminEntry = document.getElementById('profileMenuAdmin');
+  const adminEntry = document.getElementById('adminOpen');
   const publishAdminStatus = () => {
     const frame = document.getElementById('streamhubFrame');
     if (!frame?.contentWindow) return;
