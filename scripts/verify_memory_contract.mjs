@@ -23,7 +23,7 @@ assert.match(css, /will-change:\s*auto\s*!important/);
 assert.match(html, /<video[^>]*preload="auto"/i);
 assert.doesNotMatch(html, /<video[^>]*\bcrossorigin\s*=/i);
 assert.match(app, /createNativePlayer\(\$\('player'\)\)/);
-assert.match(nr.result.content, /window\.videojs/);
+assert.match(read('js/native-player.js'), /window\.videojs/);
 assert.match(app, /isPcloudStream\s*=\s*u=>/);
 assert.match(app, /rustKind==='pcloud'.*mode:'pcloud'/);
 const pcloudConversion = app.indexOf("if(source.mode==='pcloud')");
