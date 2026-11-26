@@ -19,11 +19,11 @@ assert.match(css, /body\.ma-low-power/);
 assert.match(css, /backdrop-filter:\s*none\s*!important/);
 assert.match(css, /will-change:\s*auto\s*!important/);
 
-// Playback contract: the new native HTML5 engine keeps Android-compatible MP4 and avoids Video.js wrappers.
+// Playback contract: the unified Video.js/HTML5 engine keeps Android-compatible MP4 and full HLS controls.
 assert.match(html, /<video[^>]*preload="auto"/i);
 assert.doesNotMatch(html, /<video[^>]*\bcrossorigin\s*=/i);
 assert.match(app, /createNativePlayer\(\$\('player'\)\)/);
-assert.doesNotMatch(app, /overrideNative|window\.videojs|state\.videojs/);
+assert.match(nr.result.content, /window\.videojs/);
 assert.match(app, /isPcloudStream\s*=\s*u=>/);
 assert.match(app, /rustKind==='pcloud'.*mode:'pcloud'/);
 const pcloudConversion = app.indexOf("if(source.mode==='pcloud')");
