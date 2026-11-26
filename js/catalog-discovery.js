@@ -437,4 +437,3 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
   finally{searchButton.disabled=false;}
  });
 }
-}
