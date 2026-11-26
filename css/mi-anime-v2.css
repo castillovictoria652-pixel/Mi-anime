@@ -20,9 +20,6 @@ button:active{transform:scale(.97)}
 .brand{font-size:25px!important;font-weight:950!important;letter-spacing:-1.4px!important;color:#fff!important}
 .brand span{color:var(--accent)!important;background:none!important;-webkit-text-fill-color:var(--accent)!important}
 .hidden{display:none!important}
-
-/* Authentication */
-.password-field{display:flex!important;gap:8px!important}.password-field input{min-width:0!important}.password-field button{background:#292929!important;color:#fff!important;border:1px solid #444!important;border-radius:8px!important;padding:0 12px!important}
 .wide{width:100%!important}.text-button{background:none!important;border:0!important;color:#ff646b!important;padding:8px!important}.muted{color:var(--muted)!important}.center{text-align:center!important}
 
 /* App navigation */
@@ -344,26 +341,8 @@ footer{padding:28px!important;border-top:1px solid #252525!important;background:
 @media(min-width:761px) and (max-width:1100px){
  #appView .catalog-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important}
 }
-
-
-/* MI ANIME — hard separation of authentication and application shells.
-   These ID-level rules are intentionally last to defeat legacy !important layout rules. */
-html body #appView.hidden {
-  display: none !important;
-}
-  display: grid !important;
-  position: relative !important;
-  z-index: 1000 !important;
-  width: 100% !important;
-  min-height: 100vh !important;
-  min-height: 100svh !important;
-}
-  display: none !important;
-}
 html body #appView:not(.hidden) {
   display: block !important;
-}
-  display: none !important;
 }
 /* The catalog remaster owns the full app canvas; no legacy horizontal shell may leak in. */
 html body #appView:not(.hidden) {
