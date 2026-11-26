@@ -116,3 +116,24 @@ html body #appView:not(.hidden){
 .profile-actions{display:flex!important;gap:10px!important;flex-wrap:wrap!important;margin-top:18px!important}
 .profile-actions button{min-height:44px!important;padding:0 16px!important;border-radius:8px!important}
 @media(max-width:560px){.top-right{gap:7px!important}.profile-button{min-height:38px!important;padding:0 9px!important}.profile-button>span:last-child{display:none!important}.profile-panel{padding:18px!important}}
+
+
+/* Keyless public-domain / open-license catalogue */
+.open-catalog-section{width:min(100%,1600px);margin:0 auto;padding:28px clamp(18px,4vw,64px) 54px}
+.open-catalog-heading h2{margin:8px 0;font-size:clamp(22px,2.4vw,30px);font-weight:900;letter-spacing:-.04em}
+.open-catalog-heading p{max-width:760px;color:#aaa;font-size:13px;line-height:1.6}
+.open-catalog-controls{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0 10px}
+.open-catalog-controls input{flex:1 1 240px;min-width:0;min-height:42px;padding:10px 13px;border:1px solid #444;border-radius:7px;background:#171717;color:#fff}
+.open-catalog-controls select{min-height:42px;padding:9px 12px;border:1px solid #444;border-radius:7px;background:#171717;color:#fff}
+.open-catalog-controls button{min-height:42px;padding:0 18px;border-radius:7px}
+.open-catalog-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px;margin-top:16px}
+.open-catalog-card{min-width:0;overflow:hidden;border:1px solid #ffffff18;border-radius:9px;background:#141414;box-shadow:0 8px 24px #0005}
+.open-catalog-card>img{display:block;width:100%;height:145px;object-fit:cover;background:#222}
+.open-catalog-card-body{display:grid;gap:9px;padding:13px}
+.open-catalog-card-body h3{margin:0;font-size:15px;line-height:1.35}
+.open-catalog-card-body p{margin:0;font-size:11px;line-height:1.55}
+.open-catalog-description{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;color:#bbb}
+.open-catalog-license{font-size:10px;color:#b9c8ff;text-decoration:underline}
+.open-catalog-card-body button{min-height:38px;border-radius:6px}
+.open-catalog-note{display:block;margin-top:16px;line-height:1.6;color:#888}
+@media(max-width:600px){.open-catalog-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.open-catalog-card>img{height:120px}.open-catalog-card-body{padding:10px}.open-catalog-card-body h3{font-size:13px}.open-catalog-controls button{flex:1}}
