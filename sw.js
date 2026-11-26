@@ -1,10 +1,12 @@
-const CACHE_VERSION = 'mi-anime-shell-open-license-catalog-v1';
+const CACHE_VERSION = 'mi-anime-shell-videojs-unified-v1';
 const SHELL = [
   '/', '/index.html', '/css/player.css', '/css/player-v3.css', '/css/mi-anime-v2.css', '/css/tv-experience.css', '/js/rebuild-ui.js', '/js/tv-experience.js', '/js/app.js', '/js/vendor/supabase.js', '/js/ui-v2.js', '/js/native-player.js', '/js/catalog-discovery.js', '/js/open-license-catalog.js',
   '/js/rust-engine.js', '/js/visual-effects.js', '/js/diagnostics.js', '/js/platform-contracts.js', '/streamhub/index.html', '/streamhub/player.html', '/streamhub/Js/app.js', '/streamhub/Js/player.js', '/streamhub/subtitles/js/index.js', '/streamhub/subtitles/js/detector.js', '/streamhub/subtitles/js/parsers.js', '/streamhub/subtitles/js/personajes.js', '/streamhub/subtitles/js/renderer.js', '/streamhub/subtitles/js/fuentes.js', '/wasm/mi_anime_rust.js', '/wasm/mi_anime_rust_bg.wasm', '/manifest.webmanifest'
 ];
 const CDN = [
   'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/+esm',
+  'https://vjs.zencdn.net/8.23.4/video.min.js',
+  'https://cdn.jsdelivr.net/npm/videojs-contrib-quality-levels@4.1.0/dist/videojs-contrib-quality-levels.min.js',
   'https://cdn.jsdelivr.net/npm/hls.js@1.6.13/dist/hls.min.js',
   'https://cdn.dashjs.org/v4.7.4/dash.all.min.js'
 ];

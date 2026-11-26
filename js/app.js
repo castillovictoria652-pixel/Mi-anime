@@ -749,7 +749,7 @@ async function startPlayer(ep,queue,resumeAt=0){
   if(state.resumeAt>0){const resumeAt=state.resumeAt;p.one('loadedmetadata',()=>{const duration=Number(p.duration())||resumeAt;const target=Math.min(resumeAt,Math.max(0,duration-3));if(target>0)p.currentTime(target);state.resumeAt=0;diagnostics.record('player.resume',{seconds:Math.floor(target)});});}
   p.src({src:url,type});p.playbackRate(Number($('playbackRate').value)||1);
   if(ep?.subtitle_url)void loadEpisodeSubtitle(ep).catch(error=>diagnostics.record('player.subtitle-load-unhandled',{message:error?.message||'error'},'warning'));else clearExternalSubtitle();
-  $('playerNotice').textContent='Reproductor nativo Mi Anime activo.';
+  $('playerNotice').textContent='Reproductor Mi Anime activo.';
   p.play().catch(()=>msg('playerNotice','Pulsa reproducir si el navegador bloqueó el inicio automático.'));
  }
 
