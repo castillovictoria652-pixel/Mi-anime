@@ -142,11 +142,6 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .form-panel small{font-size:11px}
 .form-panel button[type=submit],.form-panel .primary{min-height:42px}
 
-/* Acceso / inicio de sesión */
- background:radial-gradient(ellipse at 50% 35%,rgba(80,10,16,.22),transparent 52%),linear-gradient(180deg,rgba(0,0,0,.35),#050505),#080808}
- background-image:linear-gradient(rgba(0,0,0,.2),rgba(0,0,0,.85)),url("https://images.unsplash.com/photo-1578632767115-351e7eb2e6d8?auto=format&fit=crop&w=1800&q=80");background-size:cover;background-position:center}
-.brand.large{font-size:39px;letter-spacing:-2px}
-
 /* Pie y detalles de interacción */
 footer{padding:30px 4.2%;border-top:1px solid #1f1f1f;color:#666;font-size:11px;letter-spacing:.4px}
 .empty-state{padding:75px 20px;color:#aaa;font-size:14px}
@@ -221,7 +216,6 @@ footer{padding:30px 4.2%;border-top:1px solid #1f1f1f;color:#666;font-size:11px;
  .admin-row span b{font-size:11px}
  .admin-row button{font-size:9px;padding:7px}
  .form-panel{padding:20px 17px}
- .brand.large{font-size:35px}
 }
 @media(min-width:651px) and (max-width:1050px){
  .catalog-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
