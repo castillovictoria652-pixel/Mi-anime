@@ -57,7 +57,7 @@ jobs:
           node --input-type=module --check < js/catalog-discovery.js
           node scripts/verify_route_contract.mjs
           grep -Fq "'/api/'+path+'?'" js/catalog-discovery.js
-          grep -Fq 'api/media-proxy?url=' js/catalog-discovery.js
+          grep -Fq "target.pathname==='/api/media-proxy'" js/catalog-discovery.js
           grep -Fq 'mi-anime:play-provider-source' js/app.js
           node --check js/visual-effects.js
           node scripts/verify_memory_contract.mjs
