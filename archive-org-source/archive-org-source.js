@@ -23,7 +23,7 @@ export function archivePlayableFile(files){
 }
 export async function archiveSearch(term,signal,kind='movie'){
  const cleanTerm=String(term||'').replace(/["():\\\[\]{}*]/g,' ').trim();
- let query='('+cleanTerm+') AND '+ARCHIVE_LICENSE_QUERY;
+ let query=cleanTerm?'('+cleanTerm+') AND '+ARCHIVE_LICENSE_QUERY:ARCHIVE_LICENSE_QUERY;
  if(kind==='tv')query+=' AND (subject:television OR subject:tv OR subject:series OR collection:classic_tv)';
  const params=new URLSearchParams({q:query,'fl[]':'identifier,title,year,description',rows:'20',page:'1',output:'json'});
  const response=await fetch('https://archive.org/advancedsearch.php?'+params.toString(),{signal,headers:{accept:'application/json'}});
