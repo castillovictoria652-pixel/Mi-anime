@@ -496,7 +496,6 @@ function render(){
  if(sort==='recent')items.sort((a,b)=>Date.parse(b.created_at||b.updated_at||0)-Date.parse(a.created_at||a.updated_at||0));
  const isHome=state.view==='home'&&!q&&!genre;
  $('homeShelves').classList.toggle('hidden',!isHome);
- $('openCatalogSection')?.classList.toggle('hidden',!isHome);
  $('catalogResults').classList.toggle('hidden',isHome);
  $('catalogHeading').textContent=({home:'Resultados',anime:'Anime',series:'Series',movies:'Películas',watchlist:'Mi lista',history:'Seguir viendo'})[state.view];
  $('catalog').replaceChildren(...items.map(card));$('emptyState').classList.toggle('hidden',items.length>0);
@@ -1272,6 +1271,13 @@ supabase.auth.onAuthStateChange((event,session)=>{setTimeout(()=>{
  },0);});
 try{const {data:{session},error}=await supabase.auth.getSession();if(error)throw error;if(session)await boot(session.user);else{state.guest=true;await boot(null);}}catch(error){state.guest=true;applyUser(null);await boot(null);diagnostics.record('auth.session-read-error',{message:error?.message||'error'},'warning');}
 initCatalogDiscovery({supabase,canImport:()=>!!state.admin&&!state.guest,onImported:loadData});
+const archiveDiscoverSection=document.getElementById('openCatalogSection');
+const adminDiscoverPanel=document.getElementById('adminDiscovery');
+if(archiveDiscoverSection&&adminDiscoverPanel){
+ archiveDiscoverSection.classList.remove('hidden');
+ archiveDiscoverSection.querySelector('h2').textContent='Archive.org · Películas y series clásicas';
+ adminDiscoverPanel.append(archiveDiscoverSection);
+}
 initOpenLicenseCatalog();
 window.addEventListener('mi-anime:open-imported-title',event=>{
  const id=event.detail?.id;
