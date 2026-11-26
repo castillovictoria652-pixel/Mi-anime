@@ -96,6 +96,7 @@
     const adminEntry = document.getElementById('adminOpen');
     const isAdmin = !!adminEntry && !adminEntry.classList.contains('hidden');
     if (event.data?.type === 'MIANIME_ADMIN_STATUS_REQUEST') frame.contentWindow.postMessage({ type:'MIANIME_ADMIN_STATUS', enabled:isAdmin }, location.origin);
+    if (event.data?.type === 'MIANIME_PROFILE_OPEN') { document.getElementById('profileOpen')?.click(); }
     if (event.data?.type === 'MIANIME_ADMIN_OPEN' && isAdmin) {
       if (host) host.classList.add('admin-mode');
       adminEntry.click();
