@@ -44,12 +44,12 @@ function json(data, status = 200) {
       "Access-Control-Allow-Origin": "*",
       "Vary": "Origin"
     }
-
+  });
 }
 
 async function verifyPlayableStream(target, headers, candidate, allowedHosts, signal) {
   const isAllowedHost = host => allowedHosts.some(domain => host === domain || host.endsWith("." + domain));
-  const isHls = !!candidate.isHLS || /\\.m3u8(?:$|[?#])/i.test(target.pathname);
+  const isHls = !!candidate.isHLS || /\.m3u8(?:$|[?#])/i.test(target.pathname);
   let response;
   try {
     response = await fetch(target.href, {
@@ -67,7 +67,7 @@ async function verifyPlayableStream(target, headers, candidate, allowedHosts, si
   if (isHls || /mpegurl/.test(contentType)) {
     let manifest = "";
     try { manifest = await response.text(); } catch (_) { return null; }
-    if (!/^\\s*#EXTM3U(?:\\s|$)/m.test(manifest) || !/#EXTINF:|#EXT-X-STREAM-INF:/.test(manifest)) return null;
+    if (!/^\s*#EXTM3U(?:\s|$)/m.test(manifest) || !/#EXTINF:|#EXT-X-STREAM-INF:/.test(manifest)) return null;
     return { url: finalUrl.href, isHLS: true };
   }
   let bytes = new Uint8Array();
@@ -88,7 +88,7 @@ async function verifyPlayableStream(target, headers, candidate, allowedHosts, si
   } catch (_) { return null; }
   const signature = bytes.length >= 8 && String.fromCharCode(...bytes.subarray(4, 8)) === "ftyp";
   const webm = bytes.length >= 4 && bytes[0] === 0x1a && bytes[1] === 0x45 && bytes[2] === 0xdf && bytes[3] === 0xa3;
-  const videoType = /^video\\//.test(contentType) || /application\\/(?:octet-stream|mp4)/.test(contentType);
+  const videoType = /^video\//.test(contentType) || /application\/(?:octet-stream|mp4)/.test(contentType);
   if (!(videoType || signature || webm)) return null;
   return { url: finalUrl.href, isHLS: false };
 }
