@@ -541,6 +541,23 @@ export default {
       const id = (url.searchParams.get("id") || "").trim().slice(0, 24);
       const page = Math.max(1, Math.min(20, Number(url.searchParams.get("page")) || 1));
       const type = url.searchParams.get("type") === "MANGA" ? "MANGA" : "ANIME";
+      if(source==="tmdb"){
+        if(mode!=="search")return json({error:"Modo TMDB no permitido."},400);
+        if(query.length<2)return json({error:"Escribe al menos dos caracteres."},400);
+        const mediaType=(url.searchParams.get("media_type")||"multi").toLowerCase();
+        if(!["multi","movie","tv"].includes(mediaType))return json({error:"Tipo de contenido no permitido."},400);
+        const token=env.TMDB_API_READ_TOKEN;
+        if(!token)return json({error:"Falta configurar el secreto TMDB_API_READ_TOKEN en Cloudflare Workers."},503);
+        try{
+          const endpoint="https://api.themoviedb.org/3/search/"+mediaType+"?query="+encodeURIComponent(query)+"&include_adult=false&language=es-ES&page="+page;
+          const upstream=await fetch(endpoint,{headers:{Accept:"application/json",Authorization:"Bearer "+token},signal:request.signal});
+          if(!upstream.ok)return json({error:"TMDB respondió con HTTP "+upstream.status},502);
+          const payload=await upstream.json();
+          const response=json(payload);
+          response.headers.set("Cache-Control","public, max-age=120, s-maxage=300");
+          return response;
+        }catch(error){if(error?.name==="AbortError")return json({error:"La búsqueda fue cancelada."},408);return json({error:"No se pudo consultar TMDB: "+(error?.message||"error desconocido")},502);}
+      }
       if (!["anilist", "mal", "mangadex"].includes(source)) return json({ error: "Proveedor no permitido." }, 400);
       if (mode === "search" && query.length < 2) return json({ error: "Escribe al menos dos caracteres." }, 400);
       if (mode === "info" && !(source === "mangadex" ? /^[0-9a-f-]{36}$/i.test(id) : /^\d{1,12}$/.test(id))) return json({ error: "Identificador no válido." }, 400);
