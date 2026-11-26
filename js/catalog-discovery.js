@@ -162,46 +162,6 @@ export function initCatalogDiscovery({supabase,canImport=()=>false,onImported=()
   document.getElementById('providerResults')?.scrollIntoView({behavior:'smooth',block:'start'});
  }
 
- const tmdbInput=document.getElementById('tmdbSearch');
- const tmdbButton=document.getElementById('tmdbSearchButton');
- const tmdbType=document.getElementById('tmdbType');
- const tmdbResults=document.getElementById('tmdbResults');
- const tmdbStatus=document.getElementById('tmdbStatus');
- const tmdbGenres={28:'Acción',12:'Aventura',16:'Animación',35:'Comedia',80:'Crimen',99:'Documental',18:'Drama',10751:'Familia',14:'Fantasía',36:'Historia',27:'Terror',10402:'Música',9648:'Misterio',10749:'Romance',878:'Ciencia ficción',10770:'Película de TV',53:'Suspenso',10752:'Bélica',37:'Western',10759:'Acción y aventura',10762:'Infantil',10763:'Noticias',10764:'Reality',10765:'Ciencia ficción y fantasía',10766:'Telenovela',10767:'Talk show',10768:'Guerra y política'};
- async function runTmdbSearch(){
-  const term=String(tmdbInput?.value||'').trim();
-  if(term.length<2){tmdbStatus.textContent='Escribe al menos dos caracteres.';tmdbStatus.classList.add('error');return;}
-  if(!canImport()){tmdbStatus.textContent='Inicia sesión con la cuenta administradora para añadir títulos.';tmdbStatus.classList.add('error');return;}
-  tmdbButton.disabled=true;tmdbStatus.classList.remove('error');tmdbStatus.textContent='Buscando en TMDB…';tmdbResults.replaceChildren();
-  try{
-   const kind=tmdbType?.value||'multi';
-   const response=await fetch(CATALOG_ENDPOINT+'?source=tmdb&mode=search&q='+encodeURIComponent(term)+'&media_type='+encodeURIComponent(kind),{headers:{accept:'application/json'}});
-   const payload=await response.json();
-   if(!response.ok)throw new Error(payload.error||('HTTP '+response.status));
-   const items=(payload.results||[]).filter(x=>x.media_type!=='person'&&(kind!=='multi'||x.media_type==='movie'||x.media_type==='tv')).slice(0,20);
-   if(!items.length){tmdbStatus.textContent='No se encontraron series o películas.';return;}
-   for(const raw of items){
-    const type=raw.media_type||(kind==='tv'?'tv':'movie');
-    const isMovie=type==='movie';
-    const item={type:isMovie?'movie':'series',name:raw.title||raw.name||'Sin título',description:raw.overview||'',poster:raw.poster_path?'https://image.tmdb.org/t/p/w500'+raw.poster_path:'',genres:(raw.genre_ids||[]).map(id=>tmdbGenres[id]||'').filter(Boolean),rating:Number(raw.vote_average)||0,year:String(raw.release_date||raw.first_air_date||'').slice(0,4),sourceId:raw.id};
-    const card=document.createElement('article');card.className='metadata-card';
-    const image=document.createElement('img');image.loading='lazy';image.alt='';image.src=item.poster||'https://placehold.co/180x260/151515/eeeeee?text=Sin+portada';image.onerror=()=>{image.src='https://placehold.co/180x260/151515/eeeeee?text=Sin+portada';};
-    const body=document.createElement('div');body.className='metadata-card-body';
-    const title=document.createElement('h4');title.textContent=item.name;
-    const meta=document.createElement('p');meta.className='muted';meta.textContent=[isMovie?'Película':'Serie',item.year,'TMDB'].filter(Boolean).join(' · ');
-    const score=document.createElement('p');score.className='metadata-score';score.textContent='Puntuación: '+item.rating.toFixed(1)+'/10';
-    const desc=document.createElement('p');desc.className='metadata-description';desc.textContent=item.description||'Sin sinopsis disponible.';
-    const genres=document.createElement('p');genres.className='muted';genres.textContent=item.genres.join(' · ');
-    const add=document.createElement('button');add.type='button';add.className='primary';add.textContent='＋ Añadir al catálogo';
-    add.addEventListener('click',()=>{window.dispatchEvent(new CustomEvent('mi-anime:prefill-content',{detail:item}));tmdbStatus.textContent='Ficha preparada. Completa el enlace de reproducción y pulsa Guardar.';});
-    body.append(title,meta,score,desc,genres,add);card.append(image,body);tmdbResults.append(card);
-   }
-   tmdbStatus.textContent=items.length+' resultados encontrados. Selecciona uno para preparar su ficha.';
-  }catch(error){tmdbStatus.textContent='No se pudo consultar TMDB: '+error.message;tmdbStatus.classList.add('error');}
-  finally{tmdbButton.disabled=false;}
- }
- tmdbButton?.addEventListener('click',runTmdbSearch);
- tmdbInput?.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();runTmdbSearch();}});
  searchButton.addEventListener('click',()=>runSearch(searchInput.value));
  const mangaButton=document.getElementById('metadataMangaSearchButton');
  mangaButton?.addEventListener('click',()=>runMangaSearch(searchInput.value));
