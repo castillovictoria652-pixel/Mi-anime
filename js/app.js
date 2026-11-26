@@ -1213,7 +1213,7 @@ async function boot(user){
 supabase.auth.onAuthStateChange((event,session)=>{setTimeout(()=>{
  // Supabase puede emitir INITIAL_SESSION sin sesión mientras termina de restaurar
  // el almacenamiento. Si el usuario ya inició sesión, ese evento antiguo no
- // debe sobrescribir la sesión válida ni devolverlo a /login.
+ // debe sobrescribir una sesión válida.
  if(!session&&event!=='SIGNED_OUT'&&state.user){diagnostics.record('auth.ignored-empty-session',{event,userId:state.user.id},'warning');return;}
  if(!session&&event!=='SIGNED_OUT'&&event!=='INITIAL_SESSION'){diagnostics.record('auth.ignored-null-session',{event},'warning');return;}
  void boot(session?.user||null).catch(error=>{diagnostics.record('auth.session-boot-error',{message:error?.message||'error',event},'error');msg('offlineStatus','No se pudo restaurar el acceso administrativo. El catálogo seguirá disponible.');});
