@@ -381,7 +381,7 @@ body.fake-player-open{overflow:hidden!important;overscroll-behavior:none!importa
 .player-page.open{display:flex}
 .player-page .player-shell{width:100%;height:100%;max-height:none;min-height:0;flex:1;display:flex;flex-direction:column;background:#000}
 body.player-route{overflow:hidden!important;background:#000}
-body.player-route #appView,body.player-route #loginView{display:none!important}
+body.player-route #appView{display:none!important}
 body.player-route .player-page{display:flex}
 .player-page .player-stage{flex:1;min-height:0}
 .player-page .player-top{flex:0 0 auto}
