@@ -1194,6 +1194,8 @@ window.addEventListener('mi-anime:prefill-content',event=>{
  if(!adminOnly())return;
  const type=item.type==='movie'?'movie':'series';
  newTitle(type);
+ $('contentCategory').value=type==='movie'?'movie':'series';
+ $('contentCategory').disabled=type==='movie';
  $('contentName').value=String(item.name||'').slice(0,150);
  $('contentDescription').value=String(item.description||'');
  $('contentPoster').value=String(item.poster||'');
