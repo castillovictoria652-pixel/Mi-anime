@@ -22,20 +22,6 @@ button:active{transform:scale(.97)}
 .hidden{display:none!important}
 
 /* Authentication */
-.login-screen{min-height:100vh!important;display:grid!important;grid-template-columns:minmax(0,1.2fr) minmax(340px,.8fr)!important;align-items:center!important;gap:clamp(28px,7vw,110px)!important;padding:clamp(26px,7vw,100px)!important;position:relative!important;overflow:hidden!important;background:radial-gradient(ellipse at 18% 40%,#451014 0,transparent 45%),linear-gradient(120deg,#080808,#151010)!important}
-.login-screen:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#08080880,transparent 70%);pointer-events:none}
-.login-screen>.brand{position:absolute!important;top:32px!important;left:clamp(26px,7vw,100px)!important;font-size:30px!important;z-index:1}
-.login-promo{position:relative!important;z-index:1!important;max-width:650px!important;padding-top:30px!important}
-.login-promo h2{font-size:clamp(42px,6.2vw,82px)!important;line-height:.98!important;letter-spacing:-.065em!important;font-weight:900!important;margin:20px 0!important}
-.login-promo h2 em{font-style:normal!important;color:var(--accent)!important}
-.login-promo p{max-width:520px!important;color:#c4c4c4!important;font-size:clamp(15px,1.5vw,19px)!important;line-height:1.7!important}
-.login-benefits{display:flex!important;flex-wrap:wrap!important;gap:10px!important;margin-top:28px!important}
-.login-benefits span{padding:10px 14px!important;border:1px solid #ffffff24!important;border-radius:999px!important;background:#ffffff0a!important;color:#eee!important;font-size:12px!important}
-.auth-card{position:relative!important;z-index:1!important;width:min(100%,460px)!important;margin:auto!important;padding:clamp(24px,4vw,42px)!important;border:1px solid #ffffff20!important;border-radius:20px!important;background:#111111eF!important;box-shadow:0 28px 100px #000b!important;backdrop-filter:blur(20px)!important}
-.auth-card h1{font-size:30px!important;letter-spacing:-1px!important;margin:10px 0!important}
-.auth-card label,.form-panel label,.admin-section label{display:grid!important;gap:8px!important;color:#ddd!important;font-size:13px!important;font-weight:650!important;margin:15px 0!important}
-.auth-card input,.form-panel input,.form-panel select,.form-panel textarea,.admin-section input,.admin-section select,.admin-section textarea{width:100%!important;min-height:44px!important;padding:12px 14px!important;background:#090909!important;border:1px solid #393939!important;border-radius:9px!important;color:#fff!important;outline:none!important}
-.auth-card input:focus,.form-panel input:focus,.form-panel select:focus,.form-panel textarea:focus,.admin-section input:focus{border-color:#e50914!important;box-shadow:0 0 0 3px #e5091426!important}
 .password-field{display:flex!important;gap:8px!important}.password-field input{min-width:0!important}.password-field button{background:#292929!important;color:#fff!important;border:1px solid #444!important;border-radius:8px!important;padding:0 12px!important}
 .wide{width:100%!important}.text-button{background:none!important;border:0!important;color:#ff646b!important;padding:8px!important}.muted{color:var(--muted)!important}.center{text-align:center!important}
 
@@ -50,9 +36,6 @@ button:active{transform:scale(.97)}
 .searchbox{display:flex!important;align-items:center!important;gap:8px!important;width:clamp(150px,20vw,270px)!important;padding:9px 13px!important;border:1px solid #444!important;border-radius:8px!important;background:#111!important;color:#aaa!important}
 .searchbox input{width:100%!important;min-width:0!important;border:0!important;outline:0!important;background:transparent!important;color:#fff!important;font-size:13px!important}
 .avatar{width:38px!important;height:38px!important;border:1px solid #555!important;border-radius:8px!important;background:#292929!important;color:#fff!important;font-weight:800!important}
-.profile-menu{background:#171717!important;border:1px solid #393939!important;border-radius:10px!important;box-shadow:0 16px 40px #000b!important}
-.profile-menu button{display:block!important;width:100%!important;padding:12px 16px!important;text-align:left!important;background:transparent!important;color:#eee!important;border:0!important}
-.profile-menu button:hover{background:#ffffff12!important}
 .menu-toggle{display:none!important}
 #offlineStatus{position:relative!important;z-index:2!important}
 
@@ -177,9 +160,6 @@ footer{padding:28px!important;border-top:1px solid #252525!important;background:
  .catalog-grid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))!important}
 }
 @media(max-width:760px){
- .login-screen{grid-template-columns:1fr!important;gap:18px!important;padding:88px 20px 28px!important;align-content:center!important}
- .login-screen>.brand{top:22px!important;left:22px!important}.login-promo{padding:0!important}.login-promo h2{font-size:42px!important;margin:12px 0!important}.login-promo p{font-size:13px!important;line-height:1.5!important}.login-benefits{display:none!important}
- .auth-card{width:100%!important;max-width:480px!important}
  .topbar{min-height:64px!important;flex-wrap:wrap!important;padding:0 14px!important}
  .brand{font-size:21px!important}.menu-toggle{display:inline-flex!important;order:2!important;border:1px solid #444!important;border-radius:7px!important;background:#171717!important;color:#fff!important;padding:8px 10px!important}
  .main-nav{display:none!important;position:absolute!important;top:62px!important;left:10px!important;right:10px!important;z-index:600!important;padding:10px!important;border:1px solid #333!important;border-radius:10px!important;background:#111!important;box-shadow:0 18px 40px #000c!important}
@@ -368,11 +348,9 @@ footer{padding:28px!important;border-top:1px solid #252525!important;background:
 
 /* MI ANIME — hard separation of authentication and application shells.
    These ID-level rules are intentionally last to defeat legacy !important layout rules. */
-html body #loginView.hidden,
 html body #appView.hidden {
   display: none !important;
 }
-html body #loginView:not(.hidden) {
   display: grid !important;
   position: relative !important;
   z-index: 1000 !important;
@@ -380,13 +358,11 @@ html body #loginView:not(.hidden) {
   min-height: 100vh !important;
   min-height: 100svh !important;
 }
-html body #loginView:not(.hidden) ~ #appView {
   display: none !important;
 }
 html body #appView:not(.hidden) {
   display: block !important;
 }
-html body:has(#appView:not(.hidden)) #loginView {
   display: none !important;
 }
 /* The catalog remaster owns the full app canvas; no legacy horizontal shell may leak in. */
