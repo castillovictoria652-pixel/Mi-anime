@@ -44,7 +44,53 @@ function json(data, status = 200) {
       "Access-Control-Allow-Origin": "*",
       "Vary": "Origin"
     }
-  });
+
+}
+
+async function verifyPlayableStream(target, headers, candidate, allowedHosts, signal) {
+  const isAllowedHost = host => allowedHosts.some(domain => host === domain || host.endsWith("." + domain));
+  const isHls = !!candidate.isHLS || /\\.m3u8(?:$|[?#])/i.test(target.pathname);
+  let response;
+  try {
+    response = await fetch(target.href, {
+      method: "GET",
+      headers: { ...headers, "Range": "bytes=0-4095", "Accept": isHls ? "application/vnd.apple.mpegurl,application/x-mpegURL,*/*" : "video/*,application/octet-stream,*/*" },
+      redirect: "follow",
+      signal
+    });
+  } catch (_) { return null; }
+  if (!response.ok && response.status !== 206) { try { await response.body?.cancel(); } catch (_) {} return null; }
+  let finalUrl;
+  try { finalUrl = new URL(response.url || target.href); } catch (_) { try { await response.body?.cancel(); } catch (_) {} return null; }
+  if (finalUrl.protocol !== "https:" || !isAllowedHost(finalUrl.hostname.toLowerCase())) { try { await response.body?.cancel(); } catch (_) {} return null; }
+  const contentType = (response.headers.get("Content-Type") || "").toLowerCase();
+  if (isHls || /mpegurl/.test(contentType)) {
+    let manifest = "";
+    try { manifest = await response.text(); } catch (_) { return null; }
+    if (!/^\\s*#EXTM3U(?:\\s|$)/m.test(manifest) || !/#EXTINF:|#EXT-X-STREAM-INF:/.test(manifest)) return null;
+    return { url: finalUrl.href, isHLS: true };
+  }
+  let bytes = new Uint8Array();
+  try {
+    if (response.body?.getReader) {
+      const reader = response.body.getReader(), chunks = [];
+      let size = 0;
+      while (size < 4096) {
+        const part = await reader.read();
+        if (part.done) break;
+        chunks.push(part.value); size += part.value.length;
+      }
+      try { await reader.cancel(); } catch (_) {}
+      bytes = new Uint8Array(Math.min(size, 4096));
+      let offset = 0;
+      for (const chunk of chunks) { const take = Math.min(chunk.length, bytes.length - offset); if (take <= 0) break; bytes.set(chunk.subarray(0, take), offset); offset += take; }
+    } else bytes = new Uint8Array(await response.arrayBuffer());
+  } catch (_) { return null; }
+  const signature = bytes.length >= 8 && String.fromCharCode(...bytes.subarray(4, 8)) === "ftyp";
+  const webm = bytes.length >= 4 && bytes[0] === 0x1a && bytes[1] === 0x45 && bytes[2] === 0xdf && bytes[3] === 0xa3;
+  const videoType = /^video\\//.test(contentType) || /application\\/(?:octet-stream|mp4)/.test(contentType);
+  if (!(videoType || signature || webm)) return null;
+  return { url: finalUrl.href, isHLS: false };
 }
 
 export default {
