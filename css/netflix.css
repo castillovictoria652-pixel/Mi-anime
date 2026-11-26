@@ -143,21 +143,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .form-panel button[type=submit],.form-panel .primary{min-height:42px}
 
 /* Acceso / inicio de sesión */
-.login-screen{position:relative;isolation:isolate;min-height:100svh;padding:35px 15px;
  background:radial-gradient(ellipse at 50% 35%,rgba(80,10,16,.22),transparent 52%),linear-gradient(180deg,rgba(0,0,0,.35),#050505),#080808}
-.login-screen:before{content:"";position:absolute;inset:0;z-index:-1;opacity:.18;
  background-image:linear-gradient(rgba(0,0,0,.2),rgba(0,0,0,.85)),url("https://images.unsplash.com/photo-1578632767115-351e7eb2e6d8?auto=format&fit=crop&w=1800&q=80");background-size:cover;background-position:center}
-.auth-card{width:min(440px,92vw);padding:42px 44px;background:rgba(0,0,0,.82);border-radius:5px;box-shadow:0 12px 55px rgba(0,0,0,.45)}
-.auth-card h1{font-size:30px;font-weight:800;letter-spacing:-.7px;margin:0 0 8px}
-.auth-card>p.muted{line-height:1.5}
-.auth-card label{gap:9px;margin:19px 0;color:#ddd;font-size:12px}
-.auth-card input{height:48px;background:#333;border:1px solid #555;border-radius:4px;padding:0 14px;font-size:14px}
-.auth-card input:focus{background:#3b3b3b;border-color:#eee;outline:none}
-.auth-card .primary{height:46px;margin-top:8px;background:#e50914;color:#fff;font-size:14px;border-radius:4px}
-.auth-card .primary:hover{background:#f6121d}
-.auth-card .secondary{height:43px;background:#333;font-size:13px}
-.auth-card .text-button{font-size:12px;color:#ddd}
-.auth-card .center{margin-top:25px;font-size:12px}
 .brand.large{font-size:39px;letter-spacing:-2px}
 
 /* Pie y detalles de interacción */
@@ -234,8 +221,6 @@ footer{padding:30px 4.2%;border-top:1px solid #1f1f1f;color:#666;font-size:11px;
  .admin-row span b{font-size:11px}
  .admin-row button{font-size:9px;padding:7px}
  .form-panel{padding:20px 17px}
- .auth-card{padding:32px 25px}
- .auth-card h1{font-size:27px}
  .brand.large{font-size:35px}
 }
 @media(min-width:651px) and (max-width:1050px){
