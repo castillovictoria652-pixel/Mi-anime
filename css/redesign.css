@@ -74,8 +74,6 @@ main{overflow:hidden}
 .catalog-count{color:#8492ad;font-size:11px}
 .empty-state{color:#9caac4}
 footer{background:linear-gradient(180deg,rgba(9,13,25,.5),#060811);border-top:1px solid rgba(180,195,230,.1);color:#6f7e9b;padding:30px clamp(18px,4.8vw,76px)}
-/* Login / bienvenida */
-.brand.large{font-size:42px;letter-spacing:-2.4px}
 /* Modal detalle + selector de temporadas y episodios */
 .modal{background:rgba(2,5,13,.84);backdrop-filter:blur(16px);padding:22px}
 .modal-panel{background:linear-gradient(150deg,rgba(18,28,48,.98),rgba(8,13,25,.99));border:1px solid rgba(183,198,235,.16);border-radius:20px;box-shadow:0 35px 110px rgba(0,0,0,.7);overflow:auto}
