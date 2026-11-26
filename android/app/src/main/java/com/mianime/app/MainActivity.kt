@@ -28,7 +28,6 @@ class MainActivity : Activity() {
     companion object {
         private const val HOME = "https://netflix.castillovictoria652.workers.dev"
         private const val APP_HOST = "netflix.castillovictoria652.workers.dev"
-        private const val LEGACY_APP_HOST = "mi-anime.castillovictoria652.workers.dev"
         private const val FILE_CHOOSER_REQUEST = 1001
         private const val BRIDGE_VERSION = "1.5.0"
     }
@@ -169,7 +168,7 @@ class MainActivity : Activity() {
             webViewClient = object : WebViewClient() {
                 override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                     val uri = request.url
-                    if (uri.scheme == "https" && (uri.host.equals(APP_HOST, ignoreCase = true) || uri.host.equals(LEGACY_APP_HOST, ignoreCase = true))) return false
+                    if (uri.scheme == "https" && uri.host.equals(APP_HOST, ignoreCase = true)) return false
                     if (uri.scheme == "https" || uri.scheme == "mailto" || uri.scheme == "tel") {
                         return try {
                             startActivity(Intent(Intent.ACTION_VIEW, uri))
