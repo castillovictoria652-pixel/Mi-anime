@@ -73,7 +73,7 @@ jobs:
           grep -Fxq '/package.json' .assetsignore
           grep -Fxq '/*.sql' .assetsignore
           grep -Fq "source_type in ('direct','cloudinary','google_drive','hls')" database/migration-v2.sql
-          grep -Fq 'id="profileMenu"' index.html
+          grep -Fq 'id="adminOpen"' index.html
           grep -Fq 'id="genreChips"' index.html
           grep -Fq 'id="skipBack"' index.html
           grep -Fq 'id="skipForward"' index.html
