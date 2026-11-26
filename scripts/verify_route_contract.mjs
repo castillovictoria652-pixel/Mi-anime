@@ -21,7 +21,7 @@ for (const provider of ['AllmangaProvider','AnimeParadiseProvider','AnikotoProvi
   assert.ok(worker.includes('new ' + provider + '(sdkHttp)'), `Missing episode source: ${provider}`);
 }
 assert.ok(discovery.includes("providerIds=['allmanga','animeparadise','anikoto','megaplay','gogoanime']"));
-assert.ok(discovery.includes("provider==='auto'"), 'Automatic multi-source discovery must be available');
+assert.ok(discovery.includes("providerSource.value='auto'"), 'Automatic multi-source discovery must be available');
 
 assert.ok(app.includes("state.view==='anime'"));
 assert.ok(app.includes("state.view==='series'"));
