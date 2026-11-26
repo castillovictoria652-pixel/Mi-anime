@@ -1,0 +1,65 @@
+/* Experiencia para pantallas grandes y televisores: expansión al enfocar, sin alterar el diseño móvil. */
+@media (min-width: 1100px) {
+  .poster-row, .netflix-row { align-items: stretch !important; }
+  .poster-row .anime-card, .netflix-row .anime-card {
+    position: relative !important;
+    flex: 0 0 clamp(142px, 15vw, 205px) !important;
+    width: clamp(142px, 15vw, 205px) !important;
+    min-height: 0 !important;
+    align-self: stretch !important;
+    outline: 0 !important;
+    scroll-margin-inline: 28px !important;
+    transition: flex-basis .24s ease, width .24s ease, transform .24s ease, box-shadow .24s ease !important;
+  }
+  .poster-row .anime-card.tv-expanded, .netflix-row .anime-card.tv-expanded,
+  .poster-row .anime-card:focus, .netflix-row .anime-card:focus,
+  .poster-row .anime-card:focus-within, .netflix-row .anime-card:focus-within {
+    flex-basis: clamp(270px, 23vw, 340px) !important;
+    width: clamp(270px, 23vw, 340px) !important;
+    z-index: 25 !important;
+    transform: translateY(-5px) !important;
+    border-color: #e50914 !important;
+    box-shadow: 0 20px 48px #000e !important;
+  }
+  .anime-card .tv-card-info {
+    display: none;
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: flex-start;
+    gap: 9px;
+    padding: clamp(16px, 1.5vw, 24px);
+    color: #fff;
+    text-align: left;
+    background: linear-gradient(180deg, #08080800 8%, #08080855 38%, #080808f5 100%);
+    pointer-events: none;
+  }
+  .anime-card.tv-expanded .tv-card-info,
+  .anime-card:focus .tv-card-info,
+  .anime-card:focus-within .tv-card-info { display: flex; }
+  .anime-card.tv-expanded .card-poster,
+  .anime-card:focus .card-poster,
+  .anime-card:focus-within .card-poster {
+    position: absolute !important;
+    inset: 0 !important;
+    height: 100% !important;
+    aspect-ratio: auto !important;
+  }
+  .anime-card.tv-expanded .card-poster img,
+  .anime-card:focus .card-poster img,
+  .anime-card:focus-within .card-poster img { transform: scale(1.04) !important; }
+  .anime-card.tv-expanded .card-meta,
+  .anime-card:focus .card-meta,
+  .anime-card:focus-within .card-meta { display: none !important; }
+  .tv-card-kicker { color: #ff626a; font-size: 11px; font-weight: 900; letter-spacing: .13em; }
+  .tv-card-info h3 { margin: 0; max-width: 100%; font-size: clamp(19px, 1.7vw, 26px); line-height: 1.12; font-weight: 900; }
+  .tv-card-facts { color: #e5e5e5; font-size: clamp(11px, .9vw, 14px); font-weight: 700; }
+  .tv-card-info p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; margin: 0; color: #eee; font-size: clamp(11px, .95vw, 14px); line-height: 1.45; }
+  .tv-card-hint { color: #fff9; font-size: 10px; font-weight: 700; }
+  .anime-card:focus-visible { outline: 3px solid #fff !important; outline-offset: 3px !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .poster-row .anime-card, .netflix-row .anime-card { transition: none !important; }
+}
