@@ -5,18 +5,30 @@ import {
 } from "anime-sdk";
 
 const APP_ORIGIN = "https://netflix.castillovictoria652.workers.dev";
-const APP_ORIGINS = new Set([APP_ORIGIN, "https://netflix.castillovictoria652.workers.dev"]);
+const APP_ORIGINS = new Set([APP_ORIGIN, "https://mi-anime.castillovictoria652.workers.dev"]);
 
 
 const sdkHttp = new HttpClient({ timeoutMs: 25000, transport: new FetchTransport() });
+const SDK_CACHE_MAX_ENTRIES = 500;
 const sdkCacheStore = new Map();
 const sdkCache = {
   get: async key => {
     const entry = sdkCacheStore.get(key);
-    if (!entry || entry.expiresAt < Date.now()) { sdkCacheStore.delete(key); return undefined; }
+    if (!entry || entry.expiresAt <= Date.now()) { sdkCacheStore.delete(key); return undefined; }
+    // Refresh insertion order to keep frequently used keys in the bounded cache.
+    sdkCacheStore.delete(key);
+    sdkCacheStore.set(key, entry);
     return entry.value;
   },
-  set: async (key, value) => { sdkCacheStore.set(key, { value, expiresAt: Date.now() + 5 * 60 * 1000 }); }
+  set: async (key, value, ttlMs = 5 * 60 * 1000) => {
+    sdkCacheStore.delete(key);
+    while (sdkCacheStore.size >= SDK_CACHE_MAX_ENTRIES) {
+      const oldestKey = sdkCacheStore.keys().next().value;
+      if (oldestKey === undefined) break;
+      sdkCacheStore.delete(oldestKey);
+    }
+    sdkCacheStore.set(key, { value, expiresAt: Date.now() + Math.max(1000, ttlMs) });
+  }
 };
 const sdkProviders = new Map([
   // Fuentes de anime intercambiables. El cliente puede consultar una o varias.
@@ -84,7 +96,7 @@ export default {
         return new Response(null, {
           status: 204,
           headers: {
-            "Access-Control-Allow-Origin": APP_ORIGIN,
+            "Access-Control-Allow-Origin": origin || APP_ORIGIN,
             "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
             "Access-Control-Allow-Headers": "Range, If-Range, Accept, Content-Type",
             "Access-Control-Expose-Headers": "Accept-Ranges, Content-Length, Content-Range, Content-Type, ETag, Last-Modified",
@@ -230,7 +242,7 @@ export default {
         }
 
         const headers = new Headers({
-          "Access-Control-Allow-Origin": APP_ORIGIN,
+          "Access-Control-Allow-Origin": origin || APP_ORIGIN,
           "Access-Control-Expose-Headers": "Accept-Ranges, Content-Length, Content-Range, Content-Type, ETag, Last-Modified",
           "Cache-Control": "no-store",
           "Content-Disposition": "inline",
@@ -445,7 +457,7 @@ export default {
           const hit = await sdkCache.get(key);
           if (hit !== undefined) return json({ data: hit, cached: true });
           const value = await operation();
-          await sdkCache.set(key, value);
+          await sdkCache.set(key, value, ttl * 1000);
           return json({ data: value, cached: false });
         };
         if (url.pathname === "/api/anime/search") {
