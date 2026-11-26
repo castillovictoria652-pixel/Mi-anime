@@ -101,7 +101,7 @@ window.addEventListener("message",event=>{
     render($("search").value||"");
   }
 });
-const adminButton=$("adminHomeButton");
+const adminButton=$("adminHomeButton");const profileButton=$("profileHomeButton");profileButton.onclick=()=>window.parent.postMessage({type:"MIANIME_PROFILE_OPEN"},location.origin);
 window.addEventListener("message",event=>{
   if(event.origin!==location.origin||event.source!==window.parent)return;
   if(event.data?.type==="MIANIME_ADMIN_STATUS"){isAdmin=!!event.data.enabled;adminButton.style.display=isAdmin?"inline-flex":"none";if(detailItem)renderHomeEpisodes();}
