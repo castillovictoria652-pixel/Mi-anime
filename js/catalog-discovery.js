@@ -212,6 +212,16 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
  };
  const addButton=(parent,label,action)=>{const b=document.createElement('button');b.type='button';b.className='secondary';b.textContent=label;b.addEventListener('click',action);parent.append(b);return b;};
  const normalizeTitle=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+ const titleMatches=(left,right)=>{
+  const a=normalizeTitle(left),b=normalizeTitle(right);
+  if(!a||!b)return false;
+  if(a===b)return true;
+  const aa=new Set(a.split(' ').filter(token=>token.length>1));
+  const bb=new Set(b.split(' ').filter(token=>token.length>1));
+  if(!aa.size||!bb.size)return false;
+  const overlap=[...aa].filter(token=>bb.has(token)).length;
+  return overlap/Math.min(aa.size,bb.size)>=0.85&&overlap/Math.max(aa.size,bb.size)>=0.65;
+ };
  searchButton.addEventListener('click',async()=>{
   const query=searchInput.value.trim(),selected=sourceSelect.value||'auto';
   if(query.length<2){set('Escribe al menos dos caracteres.',true);return;}
@@ -251,7 +261,7 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
       const units=await call('anime/content',{provider:itemProvider,mediaId:item.id});
       if(!Array.isArray(units)||!units.length)throw new Error(itemProvider+' no devolvió episodios. No se creó una ficha vacía.');
       // Usa los otros resultados de esta misma búsqueda como respaldo por título y número de episodio.
-      const alternatives=items.filter(candidate=>candidate.providerId&&candidate.providerId!==itemProvider&&normalizeTitle(candidate.title||candidate.name)===normalizeTitle(titleName));
+      const alternatives=items.filter(candidate=>candidate.providerId&&candidate.providerId!==itemProvider&&titleMatches(candidate.title||candidate.name,titleName));
       const fallbackCatalogs=await Promise.all(alternatives.map(async candidate=>{
        try{
         const otherUnits=await call('anime/content',{provider:candidate.providerId,mediaId:candidate.id});
@@ -275,7 +285,7 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
         try{
          const resolved=await call('anime/play',{provider:providerId,unitId:unit.id,language,resolve:'json'});
          let target;try{target=new URL(resolved?.url||'',location.href);}catch{target=null;}
-         if(target&&target.origin===location.origin&&target.pathname==='/api/media-proxy')return {provider:providerId,unit,language,isHLS:!!resolved.isHLS};
+         let source;try{source=new URL(resolved?.sourceUrl||'');}catch{source=null;}if(source&&source.protocol==='https:'&&target&&target.origin===location.origin&&target.pathname==='/api/media-proxy')return {provider:providerId,unit,language,isHLS:!!resolved.isHLS,sourceUrl:source.href};
          reasons.push(language+': respuesta sin ruta de vídeo válida');
         }catch(error){if(error?.name==='AbortError')throw error;reasons.push(language+': '+String(error.message||error).slice(0,140));}
        }
