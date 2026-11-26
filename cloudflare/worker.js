@@ -88,8 +88,11 @@ async function verifyPlayableStream(target, headers, candidate, allowedHosts, si
   } catch (_) { return null; }
   const signature = bytes.length >= 8 && String.fromCharCode(...bytes.subarray(4, 8)) === "ftyp";
   const webm = bytes.length >= 4 && bytes[0] === 0x1a && bytes[1] === 0x45 && bytes[2] === 0xdf && bytes[3] === 0xa3;
-  const videoType = /^video\//.test(contentType) || /application\/(?:octet-stream|mp4)/.test(contentType);
-  if (!(videoType || signature || webm)) return null;
+  if (!bytes.length) return null;
+  const explicitVideoType = /^video\//.test(contentType);
+  const genericBinary = /application\/octet-stream/.test(contentType);
+  const knownVideoPath = /\.(?:mp4|m4v|webm|mov|ogv)(?:$|[?#])/i.test(finalUrl.href);
+  if (!(explicitVideoType || signature || webm || (genericBinary && knownVideoPath))) return null;
   return { url: finalUrl.href, isHLS: false };
 }
 
