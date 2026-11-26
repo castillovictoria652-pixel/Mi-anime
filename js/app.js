@@ -1189,22 +1189,6 @@ function editTitle(t){$('contentId').value=t.id;$('contentType').value=t.type;$(
 $('adminAddSeries').onclick=()=>newTitle('series');$('adminAddMovie').onclick=()=>newTitle('movie');
 $('contentType').addEventListener('change',()=>{const movie=$('contentType').value==='movie';$('contentCategory').disabled=movie;if(movie)$('contentCategory').value='movie';else if($('contentCategory').value==='movie')$('contentCategory').value='anime';});
 function newTitle(type){$('contentForm').reset();$('contentId').value='';$('contentPosterPath').value='';$('contentType').value=type;$('contentCategory').value=type==='movie'?'movie':'anime';$('contentCategory').disabled=type==='movie';$('contentFormTitle').textContent=type==='movie'?'Añadir película':'Crear serie';modal('adminModal',false);modal('contentFormModal');}
-window.addEventListener('mi-anime:prefill-content',event=>{
- const item=event.detail||{};
- if(!adminOnly())return;
- const type=item.type==='movie'?'movie':'series';
- newTitle(type);
- $('contentCategory').value=type==='movie'?'movie':'series';
- $('contentCategory').disabled=type==='movie';
- $('contentName').value=String(item.name||'').slice(0,150);
- $('contentDescription').value=String(item.description||'');
- $('contentPoster').value=String(item.poster||'');
- $('contentGenres').value=Array.isArray(item.genres)?item.genres.join(', '):String(item.genres||'');
- $('contentRating').value=Number(item.rating)||'';
- $('contentVideo').value='';
- $('contentUploadStatus').textContent='Ficha importada desde TMDB. Añade el enlace de reproducción antes de guardar.';
-});
-
 $('contentForm').onsubmit=async e=>{e.preventDefault();if(!adminOnly())return;const btn=$('saveContent');btn.disabled=true;try{const url=$('contentVideo').value.trim();let posterValue=$('contentPoster').value.trim()||$('contentPosterPath').value.trim();const imageFile=$('contentPosterFile').files[0];if(imageFile){if(!imageFile.type.startsWith('image/'))throw new Error('Selecciona un archivo de imagen.');if(imageFile.size>8*1024*1024)throw new Error('La portada no puede superar 8 MB.');msg('contentUploadStatus','Subiendo portada…');const ext=(imageFile.name.split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'')||'jpg';const path='posters/'+crypto.randomUUID()+'.'+ext;const {error:posterError}=await supabase.storage.from('mi-anime').upload(path,imageFile,{cacheControl:'3600',upsert:false,contentType:imageFile.type});if(posterError)throw posterError;posterValue=path;}const row={type:$('contentType').value,media_category:$('contentCategory').value,name:$('contentName').value.trim(),titulo:$('contentName').value.trim(),description:$('contentDescription').value.trim(),poster:posterValue,genres:$('contentGenres').value.trim(),rating:Number($('contentRating').value)||0,url};let res;if($('contentId').value)res=await supabase.from('series').update(row).eq('id',$('contentId').value);else res=await supabase.from('series').insert(row);if(res.error)throw res.error;modal('contentFormModal',false);await loadData();}catch(err){alert('No se pudo guardar: '+err.message);msg('contentUploadStatus',err.message);}finally{btn.disabled=false;}};
 async function deleteTitle(t){if(!confirm('Se eliminará el título y sus temporadas/episodios. ¿Continuar?'))return;for(const table of ['anime_episodes','anime_seasons']){const {error}=await supabase.from(table).delete().eq('series_id',String(t.id));if(error){alert(error.message);return;}}const {error}=await supabase.from('series').delete().eq('id',t.id);if(error)alert(error.message);else await loadData();}
 function restorePlayerRoute(){
