@@ -30,8 +30,6 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .searchbox input{width:112px;color:#fff;font-size:12px}
 .searchbox input::placeholder{color:#77849d}
 .avatar{border-radius:12px;background:linear-gradient(135deg,#a18cff,#426bba);box-shadow:0 5px 20px rgba(100,90,210,.3)}
-.profile-menu{background:#111a2b;border:1px solid var(--ma-line);border-radius:14px;box-shadow:var(--ma-shadow);overflow:hidden}
-.profile-menu button:hover{background:#202d45}
 #offlineStatus{padding:6px 4%;color:#f4d18a}
 #offlineStatus.visible{background:rgba(174,117,25,.12);border-bottom:1px solid rgba(230,179,88,.2)}
 main{overflow:hidden}
@@ -77,18 +75,7 @@ main{overflow:hidden}
 .empty-state{color:#9caac4}
 footer{background:linear-gradient(180deg,rgba(9,13,25,.5),#060811);border-top:1px solid rgba(180,195,230,.1);color:#6f7e9b;padding:30px clamp(18px,4.8vw,76px)}
 /* Login / bienvenida */
-.login-screen{position:relative;isolation:isolate;min-height:100svh;padding:34px 16px;background:radial-gradient(ellipse at 50% 35%,rgba(116,91,224,.2),transparent 48%),linear-gradient(145deg,#090d1a,#05070e)}
-.login-screen:before{opacity:.3;filter:saturate(.65);background-image:linear-gradient(180deg,rgba(5,8,17,.15),rgba(5,8,17,.92)),url("https://images.unsplash.com/photo-1578632767115-351e7eb2e6d8?auto=format&fit=crop&w=1800&q=80")}
-.login-screen:after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 50% 80%,rgba(88,217,232,.08),transparent 45%)}
 .brand.large{font-size:42px;letter-spacing:-2.4px}
-.auth-card{width:min(440px,92vw);padding:38px 40px;background:rgba(13,19,34,.84);border:1px solid rgba(190,205,240,.16);border-radius:22px;box-shadow:0 30px 90px rgba(0,0,0,.52),inset 0 1px rgba(255,255,255,.06);backdrop-filter:blur(20px)}
-.auth-card h1{font-size:29px;font-weight:900;letter-spacing:-.9px}
-.auth-card>p.muted{line-height:1.6;color:#aab7d0}
-.auth-card label{color:#dbe3f5;font-size:12px}
-.auth-card input{height:48px;background:rgba(3,7,16,.55);border:1px solid rgba(181,197,232,.2);border-radius:11px;color:#fff}
-.auth-card input:focus{border-color:var(--ma-violet);background:#0d1528}
-.auth-card .primary{height:47px;margin-top:8px;border-radius:11px}
-.auth-card .secondary{height:44px;border-radius:11px}
 /* Modal detalle + selector de temporadas y episodios */
 .modal{background:rgba(2,5,13,.84);backdrop-filter:blur(16px);padding:22px}
 .modal-panel{background:linear-gradient(150deg,rgba(18,28,48,.98),rgba(8,13,25,.99));border:1px solid rgba(183,198,235,.16);border-radius:20px;box-shadow:0 35px 110px rgba(0,0,0,.7);overflow:auto}
@@ -192,7 +179,6 @@ footer{background:linear-gradient(180deg,rgba(9,13,25,.5),#060811);border-top:1p
  .player-stage>.player-tools label{font-size:9px!important}
  .player-stage>.player-tools select{max-width:70px!important;font-size:9px!important;padding:6px!important}
  #playerNotice{padding:7px 10px}
- .auth-card{padding:30px 23px;border-radius:18px}
 }
 @media(max-width:390px){
  .catalog-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 10px}
