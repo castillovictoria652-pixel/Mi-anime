@@ -103,3 +103,16 @@ html body #appView:not(.hidden){
     border-radius: 0 !important;
   }
 }
+
+/* Perfil de usuario y gestión de sesión */
+.profile-button{display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:8px!important;min-height:40px!important;padding:0 13px!important;border:1px solid #ffffff2b!important;border-radius:8px!important;background:#1b1b1b!important;color:#fff!important;font-size:12px!important;font-weight:750!important;white-space:nowrap!important}
+.profile-button:hover{border-color:#e50914!important;background:#292929!important}
+.profile-avatar{display:grid!important;place-items:center!important;width:24px!important;height:24px!important;border-radius:50%!important;background:#e50914!important;color:#fff!important;font-size:11px!important}
+.profile-panel{width:min(520px,100%)!important;padding:24px!important}
+.profile-current-email{padding:12px 14px!important;border:1px solid #333!important;border-radius:8px!important;background:#191919!important;color:#fff!important;overflow-wrap:anywhere!important;font-weight:700!important}
+.profile-panel form label{display:grid!important;gap:8px!important;margin:16px 0!important;color:#ddd!important;font-size:13px!important;font-weight:650!important}
+.profile-panel input{width:100%!important;min-height:46px!important;padding:12px 14px!important;border:1px solid #393939!important;border-radius:9px!important;background:#090909!important;color:#fff!important}
+.profile-help{font-size:12px!important;line-height:1.55!important}
+.profile-actions{display:flex!important;gap:10px!important;flex-wrap:wrap!important;margin-top:18px!important}
+.profile-actions button{min-height:44px!important;padding:0 16px!important;border-radius:8px!important}
+@media(max-width:560px){.top-right{gap:7px!important}.profile-button{min-height:38px!important;padding:0 9px!important}.profile-button>span:last-child{display:none!important}.profile-panel{padding:18px!important}}
