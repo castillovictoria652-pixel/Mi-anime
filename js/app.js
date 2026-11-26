@@ -1207,7 +1207,7 @@ document.addEventListener('keydown',event=>{if(event.key==='Escape')closeProfile
 $('profileMenuProfile').onclick=()=>{closeProfileMenu();if(!state.user){$('loginView').classList.remove('hidden');$('appView').classList.add('hidden');authMode('login');return;}if(state.profile){$('profileName').value=state.profile.display_name||'';$('profileAvatar').value=state.profile.avatar_url||'';}history.pushState({miAnimeRoute:'profile',returnView:state.view},'',appRouteUrl('profile'));setPageRouteClass('profile');setPageRouteClass('profile');modal('profileModal');};
 $('profileMenuAdmin').onclick=()=>{closeProfileMenu();if(!adminOnly())return;renderAdmin();history.pushState({miAnimeRoute:'admin',returnView:state.view},'',appRouteUrl('admin'));setPageRouteClass('admin');modal('adminModal');};
 $('profileMenuLogout').onclick=async()=>{closeProfileMenu();await supabase.auth.signOut();};
-$('profileMenuExit').onclick=()=>{closeProfileMenu();state.guest=false;state.user=null;state.admin=false;state.history=[];state.watched=new Set();history.replaceState({miAnimeRoute:'login'},'', '/login');$('appView').classList.add('hidden');$('loginView').classList.remove('hidden');authMode('login');};
+$('profileMenuExit').onclick=()=>{closeProfileMenu();state.guest=true;state.user=null;state.admin=false;state.history=[];state.watched=new Set();history.replaceState({miAnimeRoute:'home'},'','/');navigateAppView('home',{replace:true});};
 $('profileForm').onsubmit=async e=>{e.preventDefault();const {error}=await supabase.from('anime_profiles').upsert({id:state.user.id,display_name:$('profileName').value.trim(),avatar_url:$('profileAvatar').value.trim()},{onConflict:'id'});if(error)alert(error.message);else{modal('profileModal',false);await loadData();}};
 $('resetPassword').onclick=async()=>{const {error}=await supabase.auth.resetPasswordForEmail(state.user.email,{redirectTo:location.origin});alert(error?error.message:'Te enviamos el enlace de recuperación.');};
 function restorePlayerRoute(){
@@ -1236,15 +1236,7 @@ async function boot(user){
   const sameActiveGuest=!user&&state.guest&&appVisible;
   applyUser(user);
   if(sameActiveUser||sameActiveGuest)return;
-  if(!user&&!state.guest){
-   if(location.pathname==='/login'){
-    $('appView').classList.add('hidden');
-    $('loginView').classList.remove('hidden');
-    authMode('login');
-    return;
-   }
-   state.guest=true;
-  }
+  if(!user&&!state.guest)state.guest=true;
   $('loginView').classList.add('hidden');
   $('appView').classList.remove('hidden');
   try{
@@ -1276,7 +1268,7 @@ supabase.auth.onAuthStateChange((event,session)=>{setTimeout(()=>{
  if(!session&&event!=='SIGNED_OUT'&&event!=='INITIAL_SESSION'){diagnostics.record('auth.ignored-null-session',{event},'warning');return;}
  void boot(session?.user||null).catch(error=>{diagnostics.record('auth.session-boot-error',{message:error?.message||'error',event},'error');msg('loginError','No se pudo restaurar la sesión. Inicia sesión de nuevo.');});
  },0);});
-try{const {data:{session},error}=await supabase.auth.getSession();if(error)throw error;if(session)await boot(session.user);else{state.guest=false;applyUser(null);authMode('login');}}catch(error){state.guest=false;applyUser(null);authMode('login');msg('loginError','No se pudo comprobar tu sesión. Comprueba tu conexión e inténtalo de nuevo.');diagnostics.record('auth.session-read-error',{message:error?.message||'error'},'warning');}
+try{const {data:{session},error}=await supabase.auth.getSession();if(error)throw error;if(session)await boot(session.user);else{state.guest=true;await boot(null);}}catch(error){state.guest=true;applyUser(null);await boot(null);diagnostics.record('auth.session-read-error',{message:error?.message||'error'},'warning');}
 initCatalogDiscovery({supabase,canImport:()=>!!state.admin&&!state.guest,onImported:loadData});
 window.addEventListener('mi-anime:open-imported-title',event=>{
  const id=event.detail?.id;
