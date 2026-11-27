@@ -73,6 +73,12 @@
     preview.append(previewImportButton);
    }
    const actions=make('div','discovery-actions');
+   if(type==='anime'){
+    const cardImportButton=make('button','primary streamx-import-button','Importar anime');
+    cardImportButton.type='button';
+    cardImportButton.addEventListener('click',()=>requestImport(item));
+    actions.append(cardImportButton);
+   }
    const previewButton=make('button','secondary','Previsualizar');
    previewButton.type='button';
    previewButton.setAttribute('aria-expanded','false');
