@@ -137,3 +137,13 @@ html body #appView:not(.hidden){
 .open-catalog-card-body button{min-height:38px;border-radius:6px}
 .open-catalog-note{display:block;margin-top:16px;line-height:1.6;color:#888}
 @media(max-width:600px){.open-catalog-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.open-catalog-card>img{height:120px}.open-catalog-card-body{padding:10px}.open-catalog-card-body h3{font-size:13px}.open-catalog-controls button{flex:1}}
+
+
+/* Controles de selección de fuente VidSrc en los formularios de administración. */
+.vidsrc-source-controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:10px 0 16px;padding:14px;border:1px solid var(--border-color,rgba(255,255,255,.14));border-radius:12px;background:rgba(255,255,255,.035)}
+.vidsrc-source-field{display:flex;flex-direction:column;gap:7px;font-size:.9rem;font-weight:600}
+.vidsrc-source-field input,.vidsrc-source-field select{width:100%;min-width:0}
+.vidsrc-source-controls .notice{grid-column:1/-1;margin:0}
+.provider-discovery{margin-top:20px;padding-top:16px;border-top:1px solid var(--border-color,rgba(255,255,255,.12))}
+.provider-discovery .discovery-controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.provider-discovery select{min-width:220px;max-width:100%}
