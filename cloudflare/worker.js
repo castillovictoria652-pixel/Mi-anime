@@ -575,7 +575,7 @@ export default {
           if (!subtitleProvider || typeof subtitleProvider.fetchUnitTracks !== "function") {
             return json({ data: { subtitles: [], reason: "El proveedor de subtítulos no está disponible." } });
           }
-          const normalize = value => String(value || "").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+          const normalize = value => String(value || "").normalize("NFD").replace(/[\u0300-\\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
           const wanted = normalize(title);
           const matches = await subtitleProvider.search(title, { signal: request.signal });
           const match = (matches || []).find(item => {
@@ -608,7 +608,7 @@ export default {
             try {
               const headers = { "Accept": "text/vtt,text/plain,*/*", "User-Agent": "Mozilla/5.0 MiAnime/1.0", "Referer": "https://animeparadise.moe/" };
               for (const [key, value] of Object.entries(trackInfo?.headers || {})) {
-                if (["referer", "origin", "user-agent", "accept"].includes(key.toLowerCase()) && typeof value === "string" && value.length <= 1000 && !/[\\r\\n]/.test(value)) headers[key] = value;
+                if (["referer", "origin", "user-agent", "accept"].includes(key.toLowerCase()) && typeof value === "string" && value.length <= 1000 && !/[\r\n]/.test(value)) headers[key] = value;
               }
               const response = await fetch(target.href, { headers, redirect: "follow", signal: request.signal });
               if (!response.ok) continue;
