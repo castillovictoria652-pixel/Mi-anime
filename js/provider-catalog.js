@@ -116,8 +116,8 @@ async function openProviderTitle(item){
 async function resolveAndPlay(unit,title,row){
  const button=row.querySelector("button");
  const languages=(Array.isArray(unit.availableLanguages)?unit.availableLanguages:[]).map(value=>String(value||"").toLowerCase().replace(/_/g,"-"));
- if(!languages.some(value=>["es-la","es-419","lat","latam","dub-latam","spanish-latin","espanol-latino"].includes(value))){setStatus("Esta fuente no confirma doblaje en español latino; no se reproducirá.");return;}
- button.disabled=true;button.textContent="Resolviendo…";
+ if(languages.some(value=>["es-es","castellano","spanish-spain","dub-es"].includes(value))){setStatus("Esta fuente identifica doblaje de España; se omitió.");return;}
+ button.disabled=true;button.textContent="Resolviendo audio doblado…";
  try{
   const result=await api("anime/stream",{provider:activeTitle.providerId,unitId:unit.id,language:"dub"});
   const streams=result?.type==="video"?(result.streams||[]):[];
