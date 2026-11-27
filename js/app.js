@@ -1280,7 +1280,7 @@ if(archiveDiscoverSection&&adminDiscoverPanel){
  adminDiscoverPanel.append(archiveDiscoverSection);
 }
 initOpenLicenseCatalog({supabase,canPublish:()=>!!state.admin&&!state.guest,onPublished:async()=>{await loadData();render();renderAdmin();}});
-initNetflixCatalogDiscovery({canSearch:()=>!!state.admin&&!state.guest});
+initNetflixCatalogDiscovery({canSearch:()=>!!state.admin&&!state.guest,getAccessToken:async()=>{const result=await supabase.auth.getSession();return result.data?.session?.access_token||'';}});
 window.addEventListener('mi-anime:open-imported-title',event=>{
  const id=event.detail?.id;
  if(id&&state.titles.some(title=>String(title.id)===String(id)))openDetails(id);
