@@ -258,6 +258,7 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
   const overlap=[...aa].filter(token=>bb.has(token)).length;
   return overlap/Math.min(aa.size,bb.size)>=0.85&&overlap/Math.max(aa.size,bb.size)>=0.65;
  };
+ searchInput.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();searchButton.click();}});
  searchButton.addEventListener('click',async()=>{
   const importContext=pendingImport;pendingImport=null;
   const query=searchInput.value.trim(),selected=sourceSelect.value||'auto';
