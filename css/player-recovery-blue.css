@@ -1,6 +1,6 @@
 /* Mi Anime · recuperación del reproductor azul.
    El vídeo conserva siempre su proporción; los controles quedan fuera del fotograma. */
-#playerModal.player-modal{
+#playerModal.player-modal:not(.open){display:none!important}\n#playerModal.player-modal.open{display:flex!important}\n#playerModal.player-modal{
   position:fixed!important;inset:0!important;z-index:2147482000!important;
   width:100vw!important;height:100vh!important;height:100dvh!important;
   margin:0!important;padding:0!important;overflow:auto!important;
@@ -44,7 +44,7 @@
   aspect-ratio:16/9!important;object-fit:contain!important;
   margin:0 auto!important;border:0!important;border-radius:0!important;background:#000!important;
 }
-#playerModal .player-stage.video-is-portrait{aspect-ratio:auto!important;min-height:0!important}
+#playerModal .player-stage.video-is-portrait{aspect-ratio:auto!important;min-height:0!important;height:min(58dvh,calc(100dvh - 190px))!important}
 #playerModal .player-stage.video-is-portrait>video,
 #playerModal .player-stage.video-is-portrait>.mi-native-video{
   width:auto!important;height:auto!important;
@@ -116,7 +116,7 @@
   #playerModal .player-stage>video,#playerModal .player-stage>.mi-native-video{
     max-height:calc(100dvh - 190px)!important;aspect-ratio:16/9!important
   }
-  #playerModal .player-stage.video-is-portrait{aspect-ratio:auto!important}
+  #playerModal .player-stage.video-is-portrait{aspect-ratio:auto!important;height:min(58dvh,calc(100dvh - 190px))!important}
   #playerModal .player-stage.video-is-portrait>video,
   #playerModal .player-stage.video-is-portrait>.mi-native-video{
     max-width:min(100%,calc((100dvh - 190px)*9/16))!important;
