@@ -263,7 +263,7 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
       const streamDiagnostics=[];
       const playableProvider=async(unit,providerId)=>{
        const episodeForLatam=Number(unit.number);
-       if(importContext?.anilistId&&Number.isFinite(episodeForLatam)&&episodeForLatam>0){
+       if(providerId===itemProvider&&importContext?.anilistId&&Number.isFinite(episodeForLatam)&&episodeForLatam>0){
         try{const latam=await call('anime/latam/play',{anilistId:importContext.anilistId,episode:String(episodeForLatam),resolve:'json'});let target;try{target=new URL(latam?.url||'',location.href);}catch{target=null;}let source;try{source=new URL(latam?.sourceUrl||'');}catch{source=null;}if(source&&source.protocol==='https:'&&target&&target.origin===location.origin&&target.pathname==='/api/media-proxy')return {provider:'animelatam',unit,language:'lat',isHLS:!!latam.isHLS,sourceUrl:source.href};}catch(error){if(error?.name==='AbortError')throw error;console.info('AnimeLatam no disponible para episodio '+episodeForLatam,error.message);}
        }
        const declared=Array.isArray(unit.availableLanguages)?unit.availableLanguages:[];
