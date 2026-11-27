@@ -371,7 +371,7 @@ export default {
         "Vary": "Origin"
       }});
       if (request.method !== "GET" && request.method !== "HEAD") return json({ error: "Método no permitido." }, 405);
-      const allowedHosts = ["allanime.day","allmanga.to","wixstatic.com","wixmp.com","mp4upload.com","fast4speed.rsvp","googlevideo.com","sharepoint.com","1drv.ms","1drv.com","anineko.to","megaplay.buzz","anikototv.to","anikotoapi.site","animeparadise.moe","stream.animeparadise.moe","mangadex.org","uploads.mangadex.org","weebcentral.com","mangapill.com"];
+      const allowedHosts = ["allanime.day","allmanga.to","wixstatic.com","wixmp.com","mp4upload.com","fast4speed.rsvp","googlevideo.com","sharepoint.com","1drv.ms","1drv.com","anineko.to","megaplay.buzz","anikototv.to","anikotoapi.site","animeparadise.moe","stream.animeparadise.moe","mangadex.org","uploads.mangadex.org","weebcentral.com","mangapill.com","animeav1.com","cdn.animeav1.com","henaojara.net","latanime.org","yourupload.com","uqload.com","streamtape.com","mixdrop.co","mixdrop.to","filemoon.sx","vidhide.com","vidguard.to","streamwish.to","voe.sx","hqq.tv","pdrain.com","doodstream.com","dood.pm","vidmoly.to","ok.ru"];
       const allowed = host => allowedHosts.some(domain => host === domain || host.endsWith("." + domain));
       const validTarget = value => {
         try { const target = new URL(value); return target.protocol === "https:" && !target.username && !target.password && (!target.port || target.port === "443") && allowed(target.hostname.toLowerCase()) ? target : null; }
@@ -459,6 +459,106 @@ export default {
           await sdkCache.set(key, value, ttl * 1000);
           return json({ data: value, cached: false });
         };
+        if (providerId === "animelatam" && url.pathname === "/api/anime/search") {
+          if (query.length < 2) return json({ error: "Escribe al menos dos caracteres." }, 400);
+          return await cached("animelatam:search:" + query.toLowerCase(), 300, async () => {
+            const catalogs = ["animeav1", "henaojara", "latanime"];
+            const outcomes = await Promise.allSettled(catalogs.map(async catalog => {
+              const endpoint = "https://anine-latam.vercel.app/catalog/anime/" + catalog + "/search=" + encodeURIComponent(query) + ".json";
+              const response = await fetch(endpoint, {
+                headers: { "Accept": "application/json", "User-Agent": "Mozilla/5.0 MiAnime/1.0" },
+                signal: request.signal
+              });
+              if (!response.ok) throw new Error(catalog + " HTTP " + response.status);
+              const payload = await response.json();
+              const message = String(payload?.message || "");
+              if (/failed getting info|failed on search|requires valid|error/i.test(message)) throw new Error(message);
+              const entries = Array.isArray(payload?.metas) ? payload.metas : [];
+              return entries.map(item => ({
+                id: String(item.id || ""),
+                title: String(item.name || item.title || "Sin título"),
+                name: String(item.name || item.title || "Sin título"),
+                description: String(item.description || item.overview || ""),
+                poster: String(item.poster || item.background || ""),
+                genres: Array.isArray(item.genres) ? item.genres : [],
+                providerCatalog: catalog,
+                availableLanguages: ["dub"]
+              })).filter(item => item.id && item.title !== "Sin título");
+            }));
+            const successful = outcomes.filter(result => result.status === "fulfilled").map(result => result.value);
+            if (!successful.length) {
+              const reasons = outcomes.filter(result => result.status === "rejected").map(result => String(result.reason?.message || result.reason)).join("; ");
+              throw new Error("AnimeLatam no pudo consultar sus catálogos: " + reasons.slice(0, 240));
+            }
+            const unique = new Map();
+            for (const item of successful.flat()) {
+              const key = item.title.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+              if (!unique.has(key)) unique.set(key, item);
+            }
+            return Array.from(unique.values());
+          });
+        }
+        if (providerId === "animelatam" && url.pathname === "/api/anime/content") {
+          if (!/^(animeav1|henaojara|latanime):[a-zA-Z0-9._-]+$/.test(mediaId)) return json({ error: "Identificador AnimeLatam no válido." }, 400);
+          return await cached("animelatam:content:" + mediaId, 180, async () => {
+            const endpoint = "https://anine-latam.vercel.app/meta/series/" + encodeURIComponent(mediaId) + ".json";
+            const response = await fetch(endpoint, {
+              headers: { "Accept": "application/json", "User-Agent": "Mozilla/5.0 MiAnime/1.0" },
+              signal: request.signal
+            });
+            if (!response.ok) throw new Error("AnimeLatam metadata HTTP " + response.status);
+            const payload = await response.json();
+            const message = String(payload?.message || "");
+            if (/failed|error|wrong id|no search results/i.test(message)) throw new Error(message);
+            const videos = Array.isArray(payload?.meta?.videos) ? payload.meta.videos : [];
+            const units = videos.filter(video => video.available !== false).map((video, index) => ({
+              id: String(video.id || ""),
+              title: String(video.title || ("Episodio " + (video.episode || video.number || index + 1))),
+              number: Number(video.episode || video.number) || index + 1,
+              availableLanguages: ["dub"],
+              durationSeconds: Math.max(0, Number(payload?.meta?.runtime) || 0)
+            })).filter(video => video.id);
+            if (!units.length) throw new Error("AnimeLatam no devolvió episodios disponibles.");
+            return units;
+          });
+        }
+        if (providerId === "animelatam" && url.pathname === "/api/anime/play") {
+          if (!/^(animeav1|henaojara|latanime):[a-zA-Z0-9._-]+:\\d+$/.test(unitId)) return json({ error: "Identificador de episodio AnimeLatam no válido." }, 400);
+          const endpoint = "https://anine-latam.vercel.app/stream/series/" + encodeURIComponent(unitId) + ".json";
+          const response = await fetch(endpoint, {
+            headers: { "Accept": "application/json", "User-Agent": "Mozilla/5.0 MiAnime/1.0" },
+            signal: request.signal
+          });
+          if (!response.ok) return json({ error: "AnimeLatam streams HTTP " + response.status }, 502);
+          const payload = await response.json();
+          const message = String(payload?.message || "");
+          if (/failed|error|wrong id/i.test(message)) return json({ error: message }, 502);
+          const streams = Array.isArray(payload?.streams) ? payload.streams : [];
+          const allowedHosts = ["allanime.day","allmanga.to","wixstatic.com","wixmp.com","mp4upload.com","fast4speed.rsvp","googlevideo.com","sharepoint.com","1drv.ms","1drv.com","animeav1.com","cdn.animeav1.com","henaojara.net","latanime.org","yourupload.com","uqload.com","streamtape.com","mixdrop.co","mixdrop.to","filemoon.sx","vidhide.com","vidguard.to","streamwish.to","voe.sx","hqq.tv","pdrain.com","doodstream.com","dood.pm","vidmoly.to","ok.ru"];
+          for (const candidate of streams) {
+            if (!candidate?.url || candidate.externalUrl) continue;
+            let target;
+            try { target = new URL(candidate.url); } catch (_) { continue; }
+            const host = target.hostname.toLowerCase();
+            if (target.protocol !== "https:" || !allowedHosts.some(domain => host === domain || host.endsWith("." + domain))) continue;
+            const headers = {};
+            for (const [key, value] of Object.entries(candidate.behaviorHints?.proxyHeaders?.request || {})) {
+              if (["referer","origin","user-agent","accept"].includes(key.toLowerCase()) && typeof value === "string" && value.length <= 1000 && !/[\r\n]/.test(value)) headers[key] = value;
+            }
+            const proxy = new URL("/api/media-proxy", url.origin);
+            proxy.searchParams.set("url", target.href);
+            if (Object.keys(headers).length) {
+              const encoded = btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(headers))));
+              proxy.searchParams.set("h", encoded);
+            }
+            const isHLS = /\.m3u8(?:$|[?#])/i.test(target.href);
+            if (isHLS) proxy.searchParams.set("format", "hls");
+            const result = { sourceUrl: target.href, playbackUrl: proxy.href, url: proxy.href, provider: "animelatam", quality: candidate.name || null, isHLS };
+            if (url.searchParams.get("resolve") === "json") return json({ data: result });
+            return new Response(null, { status: 302, headers: { "Location": proxy.href, "Cache-Control": "no-store", "Access-Control-Allow-Origin": request.headers.get("Origin") || url.origin } });
+          }
+          return json({ error: "AnimeLatam no entregó un enlace interno reproducible en español latino para este episodio." }, 502);
+        }
         if (url.pathname === "/api/anime/search") {
           if (!provider || query.length < 2) return json({ error: "Proveedor o búsqueda no válidos." }, 400);
           return await cached("sdk:search:" + providerId + ":" + query.toLowerCase(), 300, () => provider.search(query, { signal: request.signal }));
@@ -561,11 +661,15 @@ export default {
         if (source === "animelatam") {
           const catalogs = ["animeav1", "henaojara", "latanime"];
           const results = await Promise.all(catalogs.map(async catalog => {
-            const endpoint = "https://anine-latam.vercel.app/catalog/series/" + catalog + "/search=" + encodeURIComponent(query) + ".json";
+            const endpoint = "https://anine-latam.vercel.app/catalog/anime/" + catalog + "/search=" + encodeURIComponent(query) + ".json";
             try {
               const response = await fetch(endpoint, { headers: { "Accept": "application/json", "User-Agent": "Mozilla/5.0 MiAnime/1.0" }, signal: request.signal });
               if (!response.ok) return { catalog, ok: false, status: response.status, items: [] };
               const payload = await response.json();
+              const providerMessage = String(payload?.message || "");
+              if (/failed getting info|failed on search|requires valid|error/i.test(providerMessage)) {
+                return { catalog, ok: false, status: response.status, error: providerMessage.slice(0, 180), items: [] };
+              }
               const entries = Array.isArray(payload) ? payload : Array.isArray(payload?.metas) ? payload.metas : Array.isArray(payload?.data) ? payload.data : Array.isArray(payload?.results) ? payload.results : Array.isArray(payload?.items) ? payload.items : [];
               const items = entries.map(item => ({
                 id: String(item.id || item.sourceId || ""),
@@ -593,7 +697,7 @@ export default {
           }
           const unique = new Map();
           for (const item of successful.flatMap(result => result.items)) {
-            const key = item.name.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase();
+            const key = item.name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
             if (!unique.has(key)) unique.set(key, item);
           }
           const response = json({ data: Array.from(unique.values()), providers: results.map(({ catalog, ok, status, error, items }) => ({ catalog, ok, status: status || null, error: error || null, count: items.length })) });
