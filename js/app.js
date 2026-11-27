@@ -458,7 +458,7 @@ function animeLatamTitlesMatch(left,right){
 }
 function startAnimeLatamImport(item){
  if(!state.admin){alert('Inicia sesión con la cuenta administradora para importar este anime.');return;}
- window.dispatchEvent(new CustomEvent('mi-anime:import-title',{detail:{title:item.name||item.title||'Anime',animeLatamId:item.sourceId||item.id||'',source:'AnimeLatam'}}));
+ window.dispatchEvent(new CustomEvent('mi-anime:import-title',{detail:{title:item.name||item.title||'Anime',animeLatamId:item.sourceId||item.id||'',source:'AnimeLatam',provider:'animelatam'}}));
 }
 function clearAnimeLatamSearchUI(){
  const host=$('catalog');if(!host)return;
