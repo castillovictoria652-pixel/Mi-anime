@@ -730,7 +730,7 @@ export default {
           upstream = await fetch(base + path, { headers: init.headers, signal: request.signal });
         } else {
           const base = "https://api.mangadex.org";
-          const path = mode === "info" ? `/manga/${id}?includes[]=cover_art&includes[]=author&includes[]=artist` : `/manga?title=${encodeURIComponent(query)}&limit=20&offset=${(page-1)*20}&includes[]=cover_art&includes[]=author&includes[]=artist&contentRating[]=safe&contentRating[]=suggestive`;
+          const path = mode === "info" ? `/manga/${id}?includes[]=cover_art&includes[]=author&includes[]=artist` : `/manga?title=${encodeURIComponent(query)}&limit=20&offset=${(page-1)*20}&includes[]=cover_art&includes[]=author&includes[]=artist&availableTranslatedLanguage[]=es-la&contentRating[]=safe&contentRating[]=suggestive`;
           upstream = await fetch(base + path, { headers: init.headers, signal: request.signal });
         }
         if (!upstream.ok) return json({ error: "El proveedor respondió con HTTP " + upstream.status, provider: source }, 502);
