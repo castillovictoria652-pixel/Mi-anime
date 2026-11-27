@@ -564,22 +564,40 @@ export default {
             const endpoint = "https://anine-latam.vercel.app/catalog/series/" + catalog + "/search=" + encodeURIComponent(query) + ".json";
             try {
               const response = await fetch(endpoint, { headers: { "Accept": "application/json", "User-Agent": "Mozilla/5.0 MiAnime/1.0" }, signal: request.signal });
-              if (!response.ok) return [];
+              if (!response.ok) return { catalog, ok: false, status: response.status, items: [] };
               const payload = await response.json();
-              const entries = Array.isArray(payload?.metas) ? payload.metas : Array.isArray(payload?.data) ? payload.data : [];
-              return entries.map(item => ({id:String(item.id||""),type:item.type||"series",name:String(item.name||item.title||"Sin título"),poster:item.poster||item.background||"",description:item.description||"",genres:Array.isArray(item.genres)?item.genres:[],releaseInfo:item.releaseInfo||item.year||"",source:"AnimeLatam"})).filter(item=>item.id&&item.name!=="Sin título");
+              const entries = Array.isArray(payload) ? payload : Array.isArray(payload?.metas) ? payload.metas : Array.isArray(payload?.data) ? payload.data : Array.isArray(payload?.results) ? payload.results : Array.isArray(payload?.items) ? payload.items : [];
+              const items = entries.map(item => ({
+                id: String(item.id || item.sourceId || ""),
+                type: item.type || "series",
+                name: String(item.name || item.title || item.title_es || item.name_es || "Sin título"),
+                poster: item.poster || item.background || item.logo || "",
+                description: item.description || item.overview || "",
+                genres: Array.isArray(item.genres) ? item.genres : [],
+                releaseInfo: item.releaseInfo || item.year || "",
+                source: "AnimeLatam",
+                catalog
+              })).filter(item => item.id && item.name !== "Sin título");
+              return { catalog, ok: true, items };
             } catch (error) {
               if (error?.name === "AbortError") throw error;
-              return [];
+              return { catalog, ok: false, error: String(error?.message || error).slice(0, 180), items: [] };
             }
           }));
+          const successful = results.filter(result => result.ok);
+          if (!successful.length) {
+            return json({
+              error: "AnimeLatam no está respondiendo desde sus catálogos. No se devolvieron resultados vacíos como si la búsqueda hubiera sido correcta.",
+              providers: results.map(({ catalog, status, error }) => ({ catalog, status: status || null, error: error || null }))
+            }, 502);
+          }
           const unique = new Map();
-          for (const item of results.flat()) {
-            const key = item.name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+          for (const item of successful.flatMap(result => result.items)) {
+            const key = item.name.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase();
             if (!unique.has(key)) unique.set(key, item);
           }
-          const response = json({ data: Array.from(unique.values()) });
-          response.headers.set("Cache-Control", "public, max-age=120, s-maxage=300");
+          const response = json({ data: Array.from(unique.values()), providers: results.map(({ catalog, ok, status, error, items }) => ({ catalog, ok, status: status || null, error: error || null, count: items.length })) });
+          response.headers.set("Cache-Control", "public, max-age=60, s-maxage=120");
           return response;
         }
         if (source === "anilist") {
