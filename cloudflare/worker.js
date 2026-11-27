@@ -371,7 +371,7 @@ export default {
         "Vary": "Origin"
       }});
       if (request.method !== "GET" && request.method !== "HEAD") return json({ error: "Método no permitido." }, 405);
-      const allowedHosts = ["allanime.day","allmanga.to","wixstatic.com","wixmp.com","mp4upload.com","fast4speed.rsvp","googlevideo.com","sharepoint.com","1drv.ms","1drv.com","anineko.to","megaplay.buzz","anikototv.to","anikotoapi.site","animeparadise.moe","stream.animeparadise.moe","mangadex.org","uploads.mangadex.org","weebcentral.com","mangapill.com","yourupload.com","uqload.com","streamtape.com","mixdrop.co","mixdrop.to","filemoon.sx","vidhide.com","vidguard.to","streamwish.to","voe.sx","hqq.tv","pdrain.com","doodstream.com","dood.pm","vidmoly.to","ok.ru"];
+      const allowedHosts = ["allanime.day","allmanga.to","wixstatic.com","wixmp.com","mp4upload.com","fast4speed.rsvp","googlevideo.com","sharepoint.com","1drv.ms","1drv.com","anineko.to","megaplay.buzz","anikototv.to","anikotoapi.site","animeparadise.moe","stream.animeparadise.moe","mangadex.org","uploads.mangadex.org","weebcentral.com","mangapill.com"];
       const allowed = host => allowedHosts.some(domain => host === domain || host.endsWith("." + domain));
       const validTarget = value => {
         try { const target = new URL(value); return target.protocol === "https:" && !target.username && !target.password && (!target.port || target.port === "443") && allowed(target.hostname.toLowerCase()) ? target : null; }
@@ -459,38 +459,6 @@ export default {
           await sdkCache.set(key, value, ttl * 1000);
           return json({ data: value, cached: false });
         };
-        if (url.pathname === "/api/anime/latam/play") {
-          const anilistId = (url.searchParams.get("anilistId") || "").trim();
-          const episode = (url.searchParams.get("episode") || "").trim();
-          if (!/^\d{1,12}$/.test(anilistId) || !/^\d{1,4}(?:\.\d+)?$/.test(episode)) return json({ error: "Se requiere un ID de AniList y un número de episodio válidos." }, 400);
-          const addonUrl = "https://anine-latam.vercel.app/stream/anime/anilist:" + anilistId + ":" + episode + ".json";
-          try {
-            const upstream = await fetch(addonUrl, { headers: { "Accept": "application/json", "User-Agent": "Mozilla/5.0 MiAnime/1.0" }, signal: request.signal });
-            if (!upstream.ok) return json({ error: "AnimeLatam respondió HTTP " + upstream.status + "." }, 502);
-            const payload = await upstream.json();
-            const streams = Array.isArray(payload?.streams) ? payload.streams : [];
-            const allowedHosts = ["mp4upload.com","yourupload.com","uqload.com","streamtape.com","mixdrop.co","mixdrop.to","filemoon.sx","vidhide.com","vidguard.to","streamwish.to","voe.sx","hqq.tv","pdrain.com","doodstream.com","dood.pm","vidmoly.to","ok.ru","googlevideo.com","wixstatic.com","wixmp.com"];
-            const isAllowed = host => allowedHosts.some(domain => host === domain || host.endsWith("." + domain));
-            for (const stream of streams) {
-              const marker = [stream?.name, stream?.description].filter(Boolean).join(" ");
-              if (!/DUB/i.test(marker) || !/(🇲🇽|lat(?:ino)?)/i.test(marker)) continue;
-              let target; try { target = new URL(stream.url || ""); } catch (_) { continue; }
-              if (target.protocol !== "https:" || !isAllowed(target.hostname.toLowerCase())) continue;
-              const sourceHeaders = stream?.behaviorHints?.proxyHeaders?.request || {}, headers = {};
-              for (const [key, value] of Object.entries(sourceHeaders)) if (["referer","origin","user-agent","accept"].includes(key.toLowerCase()) && typeof value === "string" && value.length <= 1000 && !/[\r\n]/.test(value)) headers[key] = value;
-              const encoded = btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(headers))));
-              const proxy = new URL("/api/media-proxy", url.origin); proxy.searchParams.set("url", target.href);
-              if (Object.keys(headers).length) proxy.searchParams.set("h", encoded);
-              const isHLS = /\.m3u8(?:$|[?#])/i.test(target.href); if (isHLS) proxy.searchParams.set("format", "hls");
-              if (url.searchParams.get("resolve") === "json") return json({ data: { sourceUrl: target.href, playbackUrl: proxy.href, url: proxy.href, provider: "animelatam", language: "lat", isHLS } });
-              return new Response(null, { status: 302, headers: { "Location": proxy.href, "Cache-Control": "no-store", "Access-Control-Allow-Origin": request.headers.get("Origin") || url.origin } });
-            }
-            return json({ error: "AnimeLatam no encontró un enlace directo de doblaje latino compatible para este episodio." }, 404);
-          } catch (error) {
-            if (error?.name === "AbortError") return json({ error: "La búsqueda de AnimeLatam fue cancelada." }, 408);
-            return json({ error: "No se pudo consultar AnimeLatam: " + (error?.message || "error desconocido") }, 502);
-          }
-        }
         if (url.pathname === "/api/anime/search") {
           if (!provider || query.length < 2) return json({ error: "Proveedor o búsqueda no válidos." }, 400);
           return await cached("sdk:search:" + providerId + ":" + query.toLowerCase(), 300, () => provider.search(query, { signal: request.signal }));
@@ -584,12 +552,36 @@ export default {
       const id = (url.searchParams.get("id") || "").trim().slice(0, 24);
       const page = Math.max(1, Math.min(20, Number(url.searchParams.get("page")) || 1));
       const type = url.searchParams.get("type") === "MANGA" ? "MANGA" : "ANIME";
-      if (!["anilist", "mal", "mangadex"].includes(source)) return json({ error: "Proveedor no permitido." }, 400);
+      if (!["anilist", "mal", "mangadex", "animelatam"].includes(source)) return json({ error: "Proveedor no permitido." }, 400);
       if (mode === "search" && query.length < 2) return json({ error: "Escribe al menos dos caracteres." }, 400);
       if (mode === "info" && !(source === "mangadex" ? /^[0-9a-f-]{36}$/i.test(id) : /^\d{1,12}$/.test(id))) return json({ error: "Identificador no válido." }, 400);
-      if (!["search", "trending", "popular", "seasonal", "top", "info"].includes(mode)) return json({ error: "Consulta no permitida." }, 400);
+      if (source === "animelatam" ? mode !== "search" : !["search", "trending", "popular", "seasonal", "top", "info"].includes(mode)) return json({ error: "Consulta no permitida." }, 400);
       try {
         let upstream, init = { headers: { "Accept": "application/json" } };
+        if (source === "animelatam") {
+          const catalogs = ["animeav1", "henaojara", "latanime"];
+          const results = await Promise.all(catalogs.map(async catalog => {
+            const endpoint = "https://anine-latam.vercel.app/catalog/series/" + catalog + "/search=" + encodeURIComponent(query) + ".json";
+            try {
+              const response = await fetch(endpoint, { headers: { "Accept": "application/json", "User-Agent": "Mozilla/5.0 MiAnime/1.0" }, signal: request.signal });
+              if (!response.ok) return [];
+              const payload = await response.json();
+              const entries = Array.isArray(payload?.metas) ? payload.metas : Array.isArray(payload?.data) ? payload.data : [];
+              return entries.map(item => ({id:String(item.id||""),type:item.type||"series",name:String(item.name||item.title||"Sin título"),poster:item.poster||item.background||"",description:item.description||"",genres:Array.isArray(item.genres)?item.genres:[],releaseInfo:item.releaseInfo||item.year||"",source:"AnimeLatam"})).filter(item=>item.id&&item.name!=="Sin título");
+            } catch (error) {
+              if (error?.name === "AbortError") throw error;
+              return [];
+            }
+          }));
+          const unique = new Map();
+          for (const item of results.flat()) {
+            const key = item.name.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase();
+            if (!unique.has(key)) unique.set(key, item);
+          }
+          const response = json({ data: Array.from(unique.values()) });
+          response.headers.set("Cache-Control", "public, max-age=120, s-maxage=300");
+          return response;
+        }
         if (source === "anilist") {
           const fields = `id idMal type format status season seasonYear episodes duration averageScore genres tags { name rank } description(asHtml:false) coverImage { extraLarge large } bannerImage title { romaji english native userPreferred } startDate { year month day } endDate { year month day } studios(isMain:true) { nodes { name } } relations { edges { relationType(version:2) node { id type format title { romaji english } coverImage { large } } } } characters(perPage:10, sort:ROLE) { edges { role node { name { full } image { large } } voiceActors(language:JAPANESE, sort:RELEVANCE) { name { full } } } } recommendations(perPage:6) { nodes { mediaRecommendation { id title { romaji english } coverImage { large } } } } streamingEpisodes { title thumbnail url site } `;
           let gql, variables;
