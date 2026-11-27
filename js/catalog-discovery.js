@@ -248,12 +248,12 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
   return payload.data;
  };
  const normalizeSubtitleText=track=>{
-  let text=String(track?.text||'').replace(/^\\uFEFF/,'').replace(/\\r\\n?/g,'\\n');
+  let text=String(track?.text||'').replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n');
   const format=String(track?.format||'vtt').toLowerCase();
   if(format==='ass'||format==='ssa')return {text,extension:format,contentType:'text/plain;charset=utf-8'};
-  if(/^WEBVTT(?:\\s|$)/i.test(text.trimStart()))return {text,extension:'vtt',contentType:'text/vtt;charset=utf-8'};
+  if(/^WEBVTT(?:\s|$)/i.test(text.trimStart()))return {text,extension:'vtt',contentType:'text/vtt;charset=utf-8'};
   if(!/-->/.test(text))throw new Error('La pista de subtítulos no tiene marcas de tiempo válidas.');
-  text='WEBVTT\\n\\n'+text.replace(/(\\d{1,2}:\\d{2}:\\d{2}),(\\d{1,3})/g,(_,time,ms)=>time+'.'+String(ms).padEnd(3,'0').slice(0,3));
+  text='WEBVTT\n\n'+text.replace(/(\d{1,2}:\d{2}:\d{2}),(\d{1,3})/g,(_,time,ms)=>time+'.'+String(ms).padEnd(3,'0').slice(0,3));
   return {text,extension:'vtt',contentType:'text/vtt;charset=utf-8'};
  };
  const addButton=(parent,label,action)=>{const b=document.createElement('button');b.type='button';b.className='secondary';b.textContent=label;b.addEventListener('click',action);parent.append(b);return b;};
