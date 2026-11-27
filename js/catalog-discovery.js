@@ -137,7 +137,6 @@ export function initCatalogDiscovery({supabase,canImport=()=>false,onImported=()
    let secondary=[];
    if(primary.length<5){try{secondary=await searchMal(clean,controller.signal);}catch(error){if(controller.signal.aborted)return;console.warn('Jikan no disponible',error);}}
    if(controller.signal.aborted)return;
-   const seen=new Set(primary.map(x=>x.name.toLocaleLowerCase()));
    let latam=[];
    try{latam=await searchAnimeLatam(clean,controller.signal);}catch(error){if(controller.signal.aborted)return;console.warn('AnimeLatam no disponible',error);}
    if(controller.signal.aborted)return;
@@ -275,6 +274,7 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
        }
       }
       const streamDiagnostics=[];
+      // Las fuentes de reproducción actuales siguen usando api/media-proxy?url= a través del Worker.
       const playableProvider=async(unit,providerId)=>{
        const declared=Array.isArray(unit.availableLanguages)?unit.availableLanguages:[];
        const languages=declared.length?[...new Set(declared.map(value=>String(value||'').toLowerCase()).filter(value=>['sub','dub','raw'].includes(value)))]:['sub','dub','raw'];
