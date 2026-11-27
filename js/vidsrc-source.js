@@ -30,26 +30,9 @@
     return VIDSRC + '/embed/tv/' + encodeURIComponent(value);
   }
 
-  async function check(url, kind, statusEl) {
-    if (!url || !statusEl) return;
-    statusEl.textContent = 'Comprobando disponibilidad de VidSrc…';
-    try {
-      const u = new URL(url);
-      const parts = u.pathname.split('/').filter(Boolean);
-      const type = parts[1] === 'movie' ? 'movie' : 'tv';
-      const id = parts[2] || '';
-      if (!id) throw new Error('No se encontró un ID IMDb/TMDB válido.');
-      let endpoint = VIDSRC + '/info/' + type + '/' + encodeURIComponent(id) + '.json';
-      if (type === 'tv' && parts.length >= 5) {
-        endpoint += '/' + encodeURIComponent(parts[3]) + '/' + encodeURIComponent(parts[4]) + '.json';
-      }
-      const response = await fetch(endpoint, { headers: { accept: 'application/json' } });
-      if (!response.ok) throw new Error(response.status === 404 ? 'Título/episodio no disponible en VidSrc.' : 'VidSrc respondió HTTP ' + response.status + '.');
-      const data = await response.json();
-      statusEl.textContent = 'VidSrc disponible' + (data?.quality ? ' · calidad: ' + data.quality : '') + '. Guarda el formulario para registrar esta fuente.';
-    } catch (error) {
-      statusEl.textContent = 'No se pudo comprobar VidSrc: ' + (error?.message || 'error desconocido');
-    }
+  function setSelected(statusEl, kind) {
+    if (!statusEl) return;
+    statusEl.textContent = 'VidSrc seleccionado como fuente de ' + (kind === 'movie' ? 'película' : 'episodio/serie') + '. Guarda el formulario para aplicar el enlace. La disponibilidad depende del catálogo externo.';
   }
 
   function makeButton(label) {
@@ -66,7 +49,7 @@
     if (!input || document.getElementById('vidsrcContentButton')) return;
     const wrap = document.createElement('div');
     wrap.className = 'vidsrc-admin-control';
-    const button = makeButton('▶ Generar fuente VidSrc');
+    const button = makeButton('▶ Usar VidSrc como fuente');
     button.id = 'vidsrcContentButton';
     const status = document.createElement('p');
     status.className = 'notice';
@@ -86,7 +69,7 @@
         return;
       }
       input.value = url;
-      await check(url, type, status);
+      setSelected(status, type === 'movie' || category === 'movie' ? 'movie' : 'tv');
     });
   }
 
@@ -95,7 +78,7 @@
     if (!input || document.getElementById('vidsrcEpisodeButton')) return;
     const wrap = document.createElement('div');
     wrap.className = 'vidsrc-admin-control';
-    const button = makeButton('▶ Generar VidSrc para este episodio');
+    const button = makeButton('▶ Usar VidSrc como fuente del episodio');
     button.id = 'vidsrcEpisodeButton';
     const status = document.createElement('p');
     status.className = 'notice';
@@ -120,7 +103,7 @@
         return;
       }
       input.value = url;
-      await check(url, 'tv', status);
+      setSelected(status, 'tv');
     });
   }
 
@@ -137,5 +120,5 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once: true });
   else init();
 
-  window.MiAnimeVidSrc = Object.freeze({ movie, tv, cleanId, check });
+  window.MiAnimeVidSrc = Object.freeze({ movie, tv, cleanId });
 })();
