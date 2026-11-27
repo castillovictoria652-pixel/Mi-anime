@@ -55,10 +55,14 @@ jobs:
           node --input-type=module --check < js/rust-engine.js
           node --input-type=module --check < js/diagnostics.js
           node --input-type=module --check < js/catalog-discovery.js
+          node --input-type=module --check < js/netflix-catalog.js
           node scripts/verify_route_contract.mjs
           grep -Fq "'/api/'+path+'?'" js/catalog-discovery.js
           grep -Fq 'api/media-proxy?url=' js/catalog-discovery.js
           grep -Fq 'mi-anime:play-provider-source' js/app.js
+          grep -Fq 'url.pathname === "/api/netflix-catalog"' cloudflare/worker.js
+          grep -Fq 'WATCHMODE_API_KEY' cloudflare/worker.js
+          grep -Fq 'id="netflixSearch"' index.html
           node --check js/visual-effects.js
           node scripts/verify_memory_contract.mjs
           node --input-type=module --check < sw.js
