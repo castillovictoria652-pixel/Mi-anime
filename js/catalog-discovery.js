@@ -97,7 +97,7 @@ export function initCatalogDiscovery({supabase,canImport=()=>false,onImported=()
    const score=document.createElement('p');score.className='metadata-score';score.textContent='Puntuación: '+(Number(item.rating)||0).toFixed(1)+'/10';
    const desc=document.createElement('p');desc.className='metadata-description';desc.textContent=item.description||'Sin sinopsis disponible.';
    const genres=document.createElement('p');genres.className='muted';genres.textContent=(item.genres||[]).join(' · ');
-   const add=document.createElement('button');add.type='button';add.className='primary';add.textContent=item.catalogType==='MANGA'?'MangaDex · Ficha de manga':'Importar episodios';
+   const add=document.createElement('button');add.type='button';add.className='primary';add.textContent=item.catalogType==='MANGA'?'MangaDex · Ficha de manga':'Importar';
    if(item.catalogType==='MANGA'){add.disabled=true;add.title='Los mangas se consultan desde MangaDex; no se importan a la tabla de series.';}else add.addEventListener('click',()=>importItem(index,add));
    body.append(heading,meta,score,desc,genres,add);card.append(image,body);fragment.append(card);
   });
@@ -114,13 +114,22 @@ export function initCatalogDiscovery({supabase,canImport=()=>false,onImported=()
   const response=await fetch(CATALOG_ENDPOINT+'?source=mal&mode=search&q='+encodeURIComponent(term),{signal,headers:{accept:'application/json'}});if(!response.ok)throw new Error('HTTP '+response.status);const data=await response.json();
   return (data?.data||[]).map(normalizeMal);
  }
+ function normalizeAnimeLatam(item){
+  return {source:'AnimeLatam · Español latino',sourceId:item.id||item.sourceId||'',name:item.name||item.title||'Sin título',description:item.description||item.overview||'',poster:item.poster||item.background||'',genres:Array.isArray(item.genres)?item.genres:[],rating:0,episodes:item.episodes||null,year:item.releaseInfo||item.year||null,format:'ANIME',catalogType:'ANIME'};
+ }
+ async function searchAnimeLatam(term,signal){
+  const response=await fetch(CATALOG_ENDPOINT+'?source=animelatam&mode=search&q='+encodeURIComponent(term),{signal,headers:{accept:'application/json'}});
+  if(!response.ok)throw new Error('HTTP '+response.status);
+  const payload=await response.json();
+  return (payload?.data||[]).map(normalizeAnimeLatam);
+ }
  async function runSearch(term){
   const clean=String(term||'').trim();
   if(!clean){setStatus('Escribe el nombre de un anime.',true);return;}
   activeRequestController?.abort();
   const controller=new AbortController();
   activeRequestController=controller;
-  searchButton.disabled=true;setStatus('Buscando en AniList y MyAnimeList…');results.replaceChildren();
+  searchButton.disabled=true;setStatus('Buscando en AnimeLatam (español latino), AniList y MyAnimeList…');results.replaceChildren();
   try{
    let primary=[];
    try{primary=await searchAniList(clean,controller.signal);}catch(error){if(controller.signal.aborted)return;console.warn('AniList no disponible',error);}
@@ -129,7 +138,12 @@ export function initCatalogDiscovery({supabase,canImport=()=>false,onImported=()
    if(primary.length<5){try{secondary=await searchMal(clean,controller.signal);}catch(error){if(controller.signal.aborted)return;console.warn('Jikan no disponible',error);}}
    if(controller.signal.aborted)return;
    const seen=new Set(primary.map(x=>x.name.toLocaleLowerCase()));
-   const merged=[...primary,...secondary.filter(x=>!seen.has(x.name.toLocaleLowerCase()))];
+   let latam=[];
+   try{latam=await searchAnimeLatam(clean,controller.signal);}catch(error){if(controller.signal.aborted)return;console.warn('AnimeLatam no disponible',error);}
+   if(controller.signal.aborted)return;
+   const all=[...latam,...primary,...secondary];
+   const merged=[],mergedNames=new Set();
+   for(const item of all){const key=String(item.name||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase();if(!key||mergedNames.has(key))continue;mergedNames.add(key);merged.push(item);}
    render(merged);
   }catch(error){if(!controller.signal.aborted)setStatus('No se pudo completar la búsqueda: '+error.message,true);}
   finally{if(activeRequestController===controller){activeRequestController=null;searchButton.disabled=false;}}
@@ -232,7 +246,7 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
     const title=document.createElement('h4');title.textContent=titleName;
     const meta=document.createElement('p');meta.className='muted';meta.textContent=[itemProvider,item.catalogType,item.year?'Año '+item.year:''].filter(Boolean).join(' · ');
     body.append(title,meta);
-    const importButton=addButton(body,'Importar episodios reproducibles',async()=>{
+    const importButton=addButton(body,'Importar',async()=>{
      if(!canImport()){set('Solo un administrador puede importar títulos.',true);return;}
      importButton.disabled=true;
      try{
@@ -262,10 +276,6 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
       }
       const streamDiagnostics=[];
       const playableProvider=async(unit,providerId)=>{
-       const episodeForLatam=Number(unit.number);
-       if(providerId===itemProvider&&importContext?.anilistId&&Number.isFinite(episodeForLatam)&&episodeForLatam>0){
-        try{const latam=await call('anime/latam/play',{anilistId:importContext.anilistId,episode:String(episodeForLatam),resolve:'json'});let target;try{target=new URL(latam?.url||'',location.href);}catch{target=null;}let source;try{source=new URL(latam?.sourceUrl||'');}catch{source=null;}if(source&&source.protocol==='https:'&&target&&target.origin===location.origin&&target.pathname==='/api/media-proxy')return {provider:'animelatam',unit,language:'lat',isHLS:!!latam.isHLS,sourceUrl:source.href};}catch(error){if(error?.name==='AbortError')throw error;console.info('AnimeLatam no disponible para episodio '+episodeForLatam,error.message);}
-       }
        const declared=Array.isArray(unit.availableLanguages)?unit.availableLanguages:[];
        const languages=declared.length?[...new Set(declared.map(value=>String(value||'').toLowerCase()).filter(value=>['sub','dub','raw'].includes(value)))]:['sub','dub','raw'];
        const reasons=[];
@@ -325,7 +335,7 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
        await ensureDestination();
        for(const {unit,episodeNumber,playable} of playableBatch){
         const params=new URLSearchParams({provider:playable.provider,unitId:playable.unit.id,language:playable.language});
-        const sourceUrl=playable.provider==='animelatam'?('/api/anime/latam/play?'+new URLSearchParams({anilistId:importContext.anilistId,episode:String(episodeNumber)}).toString()):('/api/anime/play?'+params.toString());
+        const sourceUrl='/api/anime/play?'+params.toString();
         const episodeRow={series_id:seriesId,season_id:seasonId,episode_number:episodeNumber,title:String(unit.title||('Episodio '+episodeNumber)).slice(0,150),description:'',source_url:sourceUrl,source_type:'direct',duration_seconds:Math.max(0,Number(unit.durationSeconds??unit.duration)||0)};
         const existingEpisode=storedByNumber.get(episodeNumber);
         let savedEpisodeId=existingEpisode?.id||null;
