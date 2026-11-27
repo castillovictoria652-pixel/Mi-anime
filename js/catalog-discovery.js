@@ -217,7 +217,7 @@ export function initCatalogDiscovery({supabase,canImport=()=>false,onImported=()
 
 
 function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}={}){
- const sourceSelect=document.getElementById('providerSource'),searchInput=document.getElementById('metadataSearch'),searchButton=document.getElementById('providerSearchButton'),results=document.getElementById('providerResults'),status=document.getElementById('providerStatus');
+ const sourceSelect=document.getElementById('providerSource'),searchInput=document.getElementById('providerSearchInput')||document.getElementById('metadataSearch'),searchButton=document.getElementById('providerSearchButton'),results=document.getElementById('providerResults'),status=document.getElementById('providerStatus');
  if(!sourceSelect||!searchInput||!searchButton||!results||!status)return;
  let controller=null,pendingImport=null;
  const providerIds=['animelatam','allmanga','animeparadise','anikoto','megaplay','gogoanime'];
