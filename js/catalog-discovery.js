@@ -325,9 +325,11 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
       const streamDiagnostics=[];
       // Las fuentes de reproducción actuales siguen usando api/media-proxy?url= a través del Worker.
       const playableProvider=async(unit,providerId)=>{
-       const declared=Array.isArray(unit.availableLanguages)?unit.availableLanguages.map(value=>String(value||'').toLowerCase()):[];
-       // Mi Anime prioriza exclusivamente audio doblado; nunca importa subtítulos/raw como si fueran latino.
-       const languages=declared.length?(declared.includes('dub')?['dub']:[]):['dub'];
+       const declared=Array.isArray(unit.availableLanguages)?unit.availableLanguages.map(value=>String(value||'').toLowerCase().replace(/_/g,'-')):[];
+       // Solo aceptar doblaje con etiqueta regional explícita de español latino.
+       const latinoTags=['es-la','es-419','lat','latam','dub-latam','spanish-latin','espanol-latino'];
+       const hasLatino=declared.some(value=>latinoTags.includes(value));
+       const languages=hasLatino?['dub']:[];
        const reasons=[];
        for(const language of languages){
         try{
@@ -337,7 +339,7 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
          reasons.push(language+': respuesta sin ruta de vídeo válida');
         }catch(error){if(error?.name==='AbortError')throw error;reasons.push(language+': '+String(error.message||error).slice(0,140));}
        }
-       return {failure:reasons.slice(0,2).join('; ')||'sin stream de vídeo'};
+       return {failure:!hasLatino?'la fuente no confirma español latino':(reasons.slice(0,2).join('; ')||'sin stream de vídeo')};
       };
       const seriesId=existingSeriesId||('provider-'+itemProvider+'-'+rawId);
       const seriesRow={id:seriesId,type:'series',name:titleName,titulo:titleName,description:String(item.description||item.synopsis||'').slice(0,4000),poster:item.thumbnailUrl||item.poster||item.cover||'',genres:Array.isArray(item.genres)?item.genres.join(', '):'',rating:Number(item.rating)||0,url:''};
@@ -435,8 +437,9 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
        addButton(row,'Resolver vídeo',async()=>{
         const resolve=row.querySelector('button');resolve.disabled=true;set('Resolviendo '+label.textContent+' en '+itemProvider+'…');
         try{
-         const language=Array.isArray(unit.availableLanguages)&&unit.availableLanguages.length?(unit.availableLanguages.includes('dub')?'dub':''): 'dub';
-         if(!language)throw new Error('Esta fuente no declara doblaje disponible; se omite para respetar el idioma solicitado.');
+         const languages=(Array.isArray(unit.availableLanguages)?unit.availableLanguages:[]).map(value=>String(value||'').toLowerCase().replace(/_/g,'-'));
+         const language=languages.some(value=>['es-la','es-419','lat','latam','dub-latam','spanish-latin','espanol-latino'].includes(value))?'dub':'';
+         if(!language)throw new Error('Esta fuente no confirma doblaje en español latino; se omite para respetar el idioma solicitado.');
          const resolved=await call('anime/play',{provider:itemProvider,unitId:unit.id,language,resolve:'json'});
          const target=new URL(resolved?.url||'',location.href);
          if(target.origin!==location.origin||target.pathname!=='/api/media-proxy')throw new Error('El proveedor no devolvió una ruta reproducible.');
