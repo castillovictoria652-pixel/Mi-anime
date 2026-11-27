@@ -2,10 +2,8 @@ import { createClient } from './supabase-loader.js';
 import { initRustEngine } from './rust-engine.js';
 import { createDiagnostics } from './diagnostics.js';
 import { initCatalogDiscovery } from './catalog-discovery.js';
-import { initOpenLicenseCatalog } from './open-license-catalog.js';
 import { readNativePlatform, buildIntegrationStatus } from './platform-contracts.js';
 import { createNativePlayer } from './native-player.js';
-import { createMiPlayer } from '../archive-org-source/Reproductor/mi-player.js';
 
 // Rust se reserva para análisis costosos de manifiestos; las operaciones ligeras permanecen en JavaScript.
 const rustEngineReady = initRustEngine();
@@ -1271,14 +1269,6 @@ supabase.auth.onAuthStateChange((event,session)=>{setTimeout(()=>{
  },0);});
 try{const {data:{session},error}=await supabase.auth.getSession();if(error)throw error;if(session)await boot(session.user);else{state.guest=true;await boot(null);}}catch(error){state.guest=true;applyUser(null);await boot(null);diagnostics.record('auth.session-read-error',{message:error?.message||'error'},'warning');}
 initCatalogDiscovery({supabase,canImport:()=>!!state.admin&&!state.guest,onImported:loadData});
-const archiveDiscoverSection=document.getElementById('openCatalogSection');
-const adminDiscoverPanel=document.getElementById('adminDiscovery');
-if(archiveDiscoverSection&&adminDiscoverPanel){
- archiveDiscoverSection.classList.remove('hidden');
- archiveDiscoverSection.querySelector('h2').textContent='Archive.org · Anime, películas y series clásicas';
- adminDiscoverPanel.append(archiveDiscoverSection);
-}
-initOpenLicenseCatalog({supabase,canPublish:()=>!!state.admin&&!state.guest,onPublished:async()=>{await loadData();render();renderAdmin();}});
 window.addEventListener('mi-anime:open-imported-title',event=>{
  const id=event.detail?.id;
  if(id&&state.titles.some(title=>String(title.id)===String(id)))openDetails(id);
@@ -1302,16 +1292,6 @@ window.addEventListener('mi-anime:imported-episode',async event=>{
 });
 window.addEventListener('mi-anime:play-provider-source',event=>{
  const detail=event.detail||{};if(!detail.url)return;
- if(detail.player==='mi-player'){
-  document.getElementById('miPlayerOverlay')?.remove();
-  const overlay=document.createElement('div');overlay.id='miPlayerOverlay';overlay.className='mi-player-overlay';
-  const host=document.createElement('div');host.className='mi-player-host';overlay.append(host);document.body.append(overlay);
-  let player=null;
-  const close=()=>{player?.destroy();overlay.remove();};
-  player=createMiPlayer(host,{title:detail.title||'Fuente Archive.org',src:detail.url,subtitles:detail.subtitles||'',onClose:close});
-  overlay.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();close();}});
-  return;
- }
  startPlayer({id:'provider-'+Date.now(),title:detail.title||'Fuente externa',source_url:detail.url,duration_seconds:0},[]);
  if(Object.keys(detail.headers||{}).length)msg('playerNotice','Esta fuente requiere cabeceras externas; si no reproduce, necesitará el proxy seguro del proveedor.');
 });
