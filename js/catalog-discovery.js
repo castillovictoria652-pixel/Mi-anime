@@ -212,7 +212,6 @@ export function initCatalogDiscovery({supabase,canImport=()=>false,onImported=()
  async function runMangaSearch(term){const clean=String(term||'').trim();if(clean.length<2){setStatus('Escribe al menos dos caracteres para buscar manga.',true);return;}activeRequestController?.abort();const controller=new AbortController();activeRequestController=controller;searchButton.disabled=true;if(mangaButton)mangaButton.disabled=true;setStatus('Buscando manga en MangaDex…');results.replaceChildren();try{const response=await fetch(CATALOG_ENDPOINT+'?source=mangadex&mode=search&q='+encodeURIComponent(clean),{signal:controller.signal,headers:{accept:'application/json'}});if(!response.ok)throw new Error('HTTP '+response.status);const payload=await response.json();const items=(payload.data||[]).map(entry=>{const attrs=entry.attributes||{},cover=(entry.relationships||[]).find(rel=>rel.type==='cover_art')?.attributes?.fileName;const title=attrs.title?.en||Object.values(attrs.title||{})[0]||'Sin título';return {source:'MangaDex',sourceId:entry.id,name:title,description:attrs.description?.en||'',poster:cover?'https://uploads.mangadex.org/covers/'+entry.id+'/'+cover+'.256.jpg':'',genres:(attrs.tags||[]).map(tag=>tag.attributes?.name?.en).filter(Boolean),rating:0,episodes:null,year:attrs.year||null,format:'MANGA',catalogType:'MANGA'};});render(items);setStatus(items.length+' mangas encontrados en MangaDex.');}catch(error){if(!controller.signal.aborted)setStatus('No se pudo consultar MangaDex: '+error.message,true);}finally{if(activeRequestController===controller){activeRequestController=null;searchButton.disabled=false;if(mangaButton)mangaButton.disabled=false;}}}
  document.querySelectorAll('[data-metadata-browse]').forEach(button=>button.addEventListener('click',()=>browse(button.dataset.metadataBrowse)));
 
- initAnimeLatamPanel({canImport});
  initProviderDiscovery({supabase,canImport,onImported});
 }
 
@@ -443,61 +442,3 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
  });
 }
 
-function initAnimeLatamPanel({canImport=()=>false}={}){
- const input=document.getElementById('animelatamSearch');
- const button=document.getElementById('animelatamSearchButton');
- const results=document.getElementById('animelatamResults');
- const status=document.getElementById('animelatamStatus');
- if(!input||!button||!results||!status)return;
- let controller=null,items=[];
- const set=(message,error=false)=>{status.textContent=message;status.classList.toggle('error',!!error);};
- const normalize=item=>({
-  id:String(item.id||item.sourceId||''),
-  name:String(item.name||item.title||item.title_es||item.name_es||'Sin título'),
-  description:String(item.description||item.overview||''),
-  poster:String(item.poster||item.background||''),
-  year:item.releaseInfo||item.year||'',
-  genres:Array.isArray(item.genres)?item.genres:[]
- });
- const render=()=>{
-  results.replaceChildren();
-  if(!items.length){set('AnimeLatam no encontró títulos para esa búsqueda.');return;}
-  const fragment=document.createDocumentFragment();
-  items.forEach(item=>{
-   const card=document.createElement('article');card.className='metadata-card';
-   const image=document.createElement('img');image.loading='lazy';image.alt='';image.src=item.poster||'https://placehold.co/180x260/151515/eeeeee?text=Anime';
-   const body=document.createElement('div');body.className='metadata-card-body';
-   const title=document.createElement('h4');title.textContent=item.name;
-   const meta=document.createElement('p');meta.className='muted';meta.textContent=['AnimeLatam · Español latino',item.year].filter(Boolean).join(' · ');
-   const description=document.createElement('p');description.className='metadata-description';description.textContent=item.description||'Título localizado en el catálogo de AnimeLatam.';
-   const genres=document.createElement('p');genres.className='muted';genres.textContent=item.genres.join(' · ');
-   const importButton=document.createElement('button');importButton.type='button';importButton.className='primary';importButton.textContent='Importar';
-   importButton.addEventListener('click',()=>{
-    if(!canImport()){set('Inicia sesión como administrador para importar títulos.',true);return;}
-    importButton.disabled=true;importButton.textContent='Enviando…';
-    const idMatch=item.id.match(/(?:anilist:)?(\d+)/i);
-    window.dispatchEvent(new CustomEvent('mi-anime:import-title',{detail:{title:item.name,anilistId:idMatch?idMatch[1]:''}}));
-    set('Se envió '+item.name+' al importador. Revisa el resultado en Fuentes de episodios, en la pestaña Descubrir.');
-    importButton.textContent='Enviado ✓';
-   });
-   body.append(title,meta,description,genres,importButton);card.append(image,body);fragment.append(card);
-  });
-  results.append(fragment);
-  set(items.length+' títulos encontrados en AnimeLatam.');
- };
- async function search(){
-  const query=input.value.trim();
-  if(query.length<2){set('Escribe al menos dos caracteres para buscar.',true);return;}
-  controller?.abort();controller=new AbortController();button.disabled=true;results.replaceChildren();set('Buscando en AnimeLatam…');
-  try{
-   const response=await fetch('/api/catalog?source=animelatam&mode=search&q='+encodeURIComponent(query),{signal:controller.signal,headers:{accept:'application/json'}});
-   const payload=await response.json().catch(()=>({}));
-   if(!response.ok)throw new Error(payload.error||'HTTP '+response.status);
-   items=(payload.data||[]).map(normalize).filter(item=>item.id&&item.name!=='Sin título');
-   render();
-  }catch(error){if(error.name!=='AbortError')set('No se pudo consultar AnimeLatam: '+error.message,true);}
-  finally{if(controller&&!controller.signal.aborted)button.disabled=false;}
- }
- button.addEventListener('click',search);
- input.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();search();}});
-}
