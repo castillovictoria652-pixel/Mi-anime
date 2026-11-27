@@ -20,7 +20,8 @@
   }
 
   function movie(id) {
-    return VIDSRC + '/embed/movie/' + encodeURIComponent(cleanId(id));
+    const value = cleanId(id);
+    return value ? VIDSRC + '/embed/movie/' + encodeURIComponent(value) : '';
   }
 
   function tv(id, season, episode) {
