@@ -326,11 +326,11 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
       // Las fuentes de reproducción actuales siguen usando api/media-proxy?url= a través del Worker.
       const playableProvider=async(unit,providerId)=>{
        const declared=Array.isArray(unit.availableLanguages)?unit.availableLanguages.map(value=>String(value||'').toLowerCase().replace(/_/g,'-')):[];
-       // Muchos proveedores no etiquetan la región del doblaje. Solicitar la pista doblada y validar que exista vídeo.
-       // Si el proveedor identifica explícitamente español de España, no usarlo.
-       const castilianTags=['es-es','castellano','spanish-spain','dub-es'];
-       const explicitlyCastilian=declared.some(value=>castilianTags.includes(value));
-       const languages=explicitlyCastilian?[]:['dub'];
+       // No asumir que "dub" significa español latino: puede ser japonés u otra variante.
+       // Solo importar cuando el proveedor declara una etiqueta regional de LATAM.
+       const latinoTags=['es-la','es-419','lat','latam','dub-latam','spanish-latin','espanol-latino','es-mx','es-ar','es-co','es-cl','es-do','es-ve','es-pe','es-uy','es-ec','es-bo','es-py','es-gt','es-hn','es-sv','es-ni','es-cr','es-pa','es-cu','es-pr'];
+       const hasLatino=declared.some(value=>latinoTags.includes(value));
+       const languages=hasLatino?['dub']:[];
        const reasons=[];
        for(const language of languages){
         try{
@@ -340,7 +340,7 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
          reasons.push(language+': respuesta sin ruta de vídeo válida');
         }catch(error){if(error?.name==='AbortError')throw error;reasons.push(language+': '+String(error.message||error).slice(0,140));}
        }
-       return {failure:explicitlyCastilian?'la fuente identifica doblaje de España':(reasons.slice(0,2).join('; ')||'sin stream doblado reproducible')};
+       return {failure:!hasLatino?'la fuente no confirma español latino':(reasons.slice(0,2).join('; ')||'sin stream doblado reproducible')};
       };
       const seriesId=existingSeriesId||('provider-'+itemProvider+'-'+rawId);
       const seriesRow={id:seriesId,type:'series',name:titleName,titulo:titleName,description:String(item.description||item.synopsis||'').slice(0,4000),poster:item.thumbnailUrl||item.poster||item.cover||'',genres:Array.isArray(item.genres)?item.genres.join(', '):'',rating:Number(item.rating)||0,url:''};
