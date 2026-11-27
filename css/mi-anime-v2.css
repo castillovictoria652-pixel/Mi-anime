@@ -150,3 +150,8 @@ html body #appView:not(.hidden){
 
 /* AnimeLatam inline availability badge in catalog search */
 .animelatam-inline-badge{display:inline-flex;align-items:center;vertical-align:middle;margin-left:6px;padding:3px 7px;border:1px solid rgba(229,9,20,.55);border-radius:999px;background:rgba(229,9,20,.12);color:#ff858b;font-size:10px;font-weight:700;line-height:1.25;white-space:nowrap}
+
+.animelatam-search-heading{grid-column:1/-1;margin:18px 0 2px;color:#fff;font-size:15px;font-weight:800}
+.animelatam-import-button{justify-self:start;width:max-content;max-width:100%;padding:7px 12px!important;font-size:11px!important;line-height:1.2}
+.animelatam-search-card{cursor:default!important}
+.animelatam-search-card:hover{transform:translateY(-3px)!important}
