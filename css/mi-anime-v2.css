@@ -147,3 +147,6 @@ html body #appView:not(.hidden){
 .provider-discovery{margin-top:20px;padding-top:16px;border-top:1px solid var(--border-color,rgba(255,255,255,.12))}
 .provider-discovery .discovery-controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .provider-discovery select{min-width:220px;max-width:100%}
+
+/* AnimeLatam inline availability badge in catalog search */
+.animelatam-inline-badge{display:inline-flex;align-items:center;vertical-align:middle;margin-left:6px;padding:3px 7px;border:1px solid rgba(229,9,20,.55);border-radius:999px;background:rgba(229,9,20,.12);color:#ff858b;font-size:10px;font-weight:700;line-height:1.25;white-space:nowrap}
