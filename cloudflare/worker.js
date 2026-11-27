@@ -575,7 +575,7 @@ export default {
           }));
           const unique = new Map();
           for (const item of results.flat()) {
-            const key = item.name.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase();
+            const key = item.name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
             if (!unique.has(key)) unique.set(key, item);
           }
           const response = json({ data: Array.from(unique.values()) });
