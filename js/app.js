@@ -3,6 +3,7 @@ import { initRustEngine } from './rust-engine.js';
 import { createDiagnostics } from './diagnostics.js';
 import { initCatalogDiscovery } from './catalog-discovery.js';
 import { initOpenLicenseCatalog } from './open-license-catalog.js';
+import { initNetflixCatalogDiscovery } from './netflix-catalog.js';
 import { readNativePlatform, buildIntegrationStatus } from './platform-contracts.js';
 import { createNativePlayer } from './native-player.js';
 import { createMiPlayer } from '../archive-org-source/Reproductor/mi-player.js';
@@ -1279,6 +1280,7 @@ if(archiveDiscoverSection&&adminDiscoverPanel){
  adminDiscoverPanel.append(archiveDiscoverSection);
 }
 initOpenLicenseCatalog({supabase,canPublish:()=>!!state.admin&&!state.guest,onPublished:async()=>{await loadData();render();renderAdmin();}});
+initNetflixCatalogDiscovery({canSearch:()=>!!state.admin&&!state.guest});
 window.addEventListener('mi-anime:open-imported-title',event=>{
  const id=event.detail?.id;
  if(id&&state.titles.some(title=>String(title.id)===String(id)))openDetails(id);
