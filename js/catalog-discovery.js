@@ -363,6 +363,7 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
       await onImported();
      }catch(error){importButton.disabled=false;set('No se pudo importar '+titleName+': '+(error.message||'Error desconocido'),true);}
     });
+    importButtons.push({title:titleName,button:importButton});
     const episodesButton=addButton(body,'Ver episodios / capítulos',async()=>{
      episodesButton.disabled=true;set('Consultando episodios de '+titleName+' en '+itemProvider+'…');
      try{
