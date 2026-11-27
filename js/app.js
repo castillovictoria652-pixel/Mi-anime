@@ -1062,7 +1062,7 @@ $('profileSignOut')?.addEventListener('click',async()=>{
  try{const {error}=await supabase.auth.signOut();if(error)throw error;state.user=null;state.admin=false;state.guest=true;modal('profileModal',false);window.location.replace('/');}
  catch(error){msg('profileStatus','No se pudo cerrar sesión: '+(error?.message||'Error desconocido'));button.disabled=false;button.textContent='Cerrar sesión';}
 });
-document.querySelectorAll('[data-admin-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-admin-tab]').forEach(x=>x.classList.toggle('active',x===b));['dashboard','content','discovery','streamx','cloud','diagnostics','siteUrl'].forEach(x=>$('admin'+x[0].toUpperCase()+x.slice(1)).classList.toggle('hidden',x!==b.dataset.adminTab));if(b.dataset.adminTab==='diagnostics')renderDiagnosticsPanel();if(b.dataset.adminTab==='siteUrl')renderPublicSiteUrlPanel();});
+document.querySelectorAll('[data-admin-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-admin-tab]').forEach(x=>x.classList.toggle('active',x===b));['dashboard','content','discovery','animelatam','streamx','cloud','diagnostics','siteUrl'].forEach(x=>$('admin'+x[0].toUpperCase()+x.slice(1)).classList.toggle('hidden',x!==b.dataset.adminTab));if(b.dataset.adminTab==='diagnostics')renderDiagnosticsPanel();if(b.dataset.adminTab==='siteUrl')renderPublicSiteUrlPanel();});
 async function renderPublicSiteUrlPanel(){
  const input=$('publicSiteUrlInput'),current=$('publicSiteUrlCurrent'),status=$('publicSiteUrlStatus');
  if(!input||!current||!status)return;
