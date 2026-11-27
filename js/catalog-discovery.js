@@ -169,7 +169,11 @@ export function initCatalogDiscovery({supabase,canImport=()=>false,onImported=()
     setStatus(errors.length?'No se pudo completar la búsqueda. '+errors.join(' · '):'No se encontraron títulos en AniList ni AnimeLatam.',!!errors.length);
    }else{
     const matched=combined.filter(item=>item.animelatam||item.isAnimeLatamOnly).length;
-    setStatus(combined.length+' resultados. '+matched+' disponibles en AnimeLatam · español latino.');
+    if(latamResult.status==='rejected'){
+     setStatus(combined.length+' resultados de AniList. AnimeLatam no respondió: '+(latamResult.reason?.message||'error de conexión')+'.',true);
+    }else{
+     setStatus(combined.length+' resultados. '+matched+' disponibles en AnimeLatam · español latino.');
+    }
    }
   }catch(error){
    if(!controller.signal.aborted)setStatus('No se pudo completar la búsqueda: '+error.message,true);
