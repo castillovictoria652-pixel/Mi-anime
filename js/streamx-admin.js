@@ -1,129 +1,154 @@
-(()=>{
+(()=> {
+ 'use strict';
  const BASE='https://api.streamx.qzz.io';
  const $=id=>document.getElementById(id);
  const status=$('streamxStatus'),results=$('streamxResults');
- if(!status||!results)return;
+ const searchInput=$('streamxSearch'),typeSelect=$('streamxType');
+ if(!status||!results||!searchInput||!typeSelect)return;
  const cache=new Map();
+ let activeController=null,requestNumber=0,selectedItem=null;
  const make=(tag,cls,text)=>{
-  const node=document.createElement(tag);
-  if(cls)node.className=cls;
-  if(text!==undefined)node.textContent=text;
-  return node;
+  const el=document.createElement(tag);
+  if(cls)el.className=cls;
+  if(text!==undefined)el.textContent=text;
+  return el;
  };
- function normalise(data){
+ const titleOf=item=>String(item.name||item.title||item.originalName||item.original_title||'Título sin nombre').trim();
+ const descriptionOf=item=>String(item.description||item.overview||item.plot||item.synopsis||'').trim();
+ const posterOf=item=>item.poster||item.images?.poster?.medium||item.posterUrl||item.images?.poster||'';
+ const idOf=item=>String(item.id||item.imdb_id||item.imdbId||'');
+ const normalise=data=>{
   if(Array.isArray(data))return data;
-  if(Array.isArray(data?.metas))return data.metas;
-  if(Array.isArray(data?.results))return data.results;
-  if(Array.isArray(data?.media))return data.media;
-  if(Array.isArray(data?.data))return data.data;
+  for(const key of ['metas','results','media','data'])if(Array.isArray(data?.[key]))return data[key];
   return [];
- }
- function spanishField(item,keys){
-  for(const key of keys){const value=item?.[key];if(typeof value==='string'&&value.trim())return value.trim();}
-  if(typeof item?.titles?.es==='string'&&item.titles.es.trim())return item.titles.es.trim();
-  return '';
- }
- async function toSpanish(value){
-  const source=String(value??'').trim();
-  if(!source)return '';
+ };
+ const setStatus=(message,error=false)=>{
+  status.textContent=message;
+  status.classList.toggle('error',error);
+  status.classList.toggle('success',!error&&!!message);
+ };
+ const translate=async value=>{
+  const source=String(value||'').trim();if(!source)return '';
   if(cache.has(source))return cache.get(source);
   try{
    const url='https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=es&dt=t&q='+encodeURIComponent(source);
    const response=await fetch(url,{headers:{Accept:'application/json'}});
    if(!response.ok)throw new Error('translation unavailable');
    const data=await response.json();
-   const translated=Array.isArray(data?.[0])?data[0].map(part=>part?.[0]||'').join('').trim():'';
-   const result=translated||source;cache.set(source,result);return result;
+   const result=Array.isArray(data?.[0])?data[0].map(part=>part?.[0]||'').join('').trim():source;
+   cache.set(source,result||source);return result||source;
   }catch(_){cache.set(source,source);return source;}
+ };
+ function selectImport(item,button){
+  const title=titleOf(item);
+  if(!title||title==='Título sin nombre'){setStatus('StreamX no devolvió un título válido.',true);return;}
+  selectedItem=item;
+  document.querySelectorAll('.streamx-import-button').forEach(b=>b.classList.remove('is-selected'));
+  button?.classList.add('is-selected');
+  window.dispatchEvent(new CustomEvent('mi-anime:import-title',{detail:{
+   title,source:'StreamX',streamxId:idOf(item),description:descriptionOf(item),poster:posterOf(item)
+  }}));
+  setStatus('Importación preparada para «'+title+'». Se abrió Importar episodios para buscar fuentes y revisar los capítulos antes de guardarlos.');
  }
- function itemTitle(item){return String(item.name||item.title||item.originalName||item.original_title||'Título sin nombre').trim();}
- function itemDescription(item){return String(item.description||item.overview||item.plot||item.synopsis||'').trim();}
- function requestImport(item){
-  const title=itemTitle(item);
-  if(!title||title==='Título sin nombre'){status.textContent='StreamX no devolvió un título válido para importar.';return;}
-  window.dispatchEvent(new CustomEvent('mi-anime:import-title',{detail:{title,source:'StreamX',streamxId:String(item.id||item.imdb_id||item.imdbId||''),description:itemDescription(item),poster:item.poster||item.images?.poster?.medium||item.posterUrl||''}}));
-  status.textContent='Buscando episodios de '+title+' en las fuentes disponibles. Selecciona un resultado y revisa sus capítulos antes de pulsar Importar.';
- }
- async function render(items,type){
+ function render(items,type){
   results.replaceChildren();
-  if(!items.length){results.append(make('p','muted','No se encontraron títulos.'));return;}
-  const cards=items.map(item=>{
-   const card=make('article','metadata-card');
-   const poster=item.poster||item.images?.poster?.medium||item.posterUrl||item.images?.poster||'';
-   if(poster&&typeof poster==='string'){
-    const img=make('img','metadata-poster');img.src=poster;img.alt='Portada de '+itemTitle(item);img.loading='lazy';img.onerror=()=>img.remove();card.append(img);
-   }
-   const body=make('div','metadata-copy');
-   const title=make('h4','','Traduciendo título…');body.append(title);
-   const year=item.year||item.releaseInfo||item.release_date||'';
-   const rating=item.imdbRating||item.rating||item.vote_average||'';
-   const meta=[year,type==='movie'?'Película':type==='series'?'Serie':'Anime',rating?'★ '+rating:''].filter(Boolean).join(' · ');
-   if(meta)body.append(make('small','muted',String(meta)));
-   const sourceDescription=itemDescription(item);
-   const preview=make('div','streamx-preview-details');
-   preview.hidden=true;
-   const previewTitle=make('h5','','Vista previa');
-   const previewDescription=make('p','muted',sourceDescription||'StreamX no proporcionó una sinopsis para este título.');
-   const details=make('p','muted','ID de StreamX: '+String(item.id||item.imdb_id||item.imdbId||'No disponible'));
-   preview.append(previewTitle,previewDescription,details);
-   if(type==='anime'){
-    const previewImportButton=make('button','primary','Importar anime');
-    previewImportButton.type='button';
-    previewImportButton.addEventListener('click',()=>requestImport(item));
-    preview.append(previewImportButton);
-   }
-   const actions=make('div','discovery-actions');
-   if(type==='anime'){
-    const cardImportButton=make('button','primary streamx-import-button','Importar anime');
-    cardImportButton.type='button';
-    cardImportButton.addEventListener('click',()=>requestImport(item));
-    actions.append(cardImportButton);
-   }
-   const previewButton=make('button','secondary','Previsualizar');
-   previewButton.type='button';
-   previewButton.setAttribute('aria-expanded','false');
-   previewButton.addEventListener('click',async()=>{
-    const opening=preview.hidden;
-    preview.hidden=!opening;
-    previewButton.textContent=opening?'Cerrar vista previa':'Previsualizar';
-    previewButton.setAttribute('aria-expanded',String(opening));
-    if(opening&&sourceDescription)previewDescription.textContent=await toSpanish(sourceDescription);
-   });
-   actions.append(previewButton);
-   body.append(actions,preview);
-   card._title=title;
-   card._sourceTitle=spanishField(item,['title_es','name_es','localizedTitle','spanishTitle'])||itemTitle(item);
-   card.append(body);results.append(card);return card;
-  });
-  let completed=0;
-  async function worker(){
-   while(completed<cards.length){
-    const card=cards[completed++];
-    card._title.textContent=await toSpanish(card._sourceTitle)||card._sourceTitle;
-   }
+  const count=$('streamxResultCount');if(count)count.textContent=items.length+' resultados';
+  if(!items.length){
+   const empty=make('div','streamx-empty');
+   empty.append(make('span','streamx-empty-icon','⌕'),make('h4','','No encontramos resultados'),make('p','muted','Prueba con otro nombre o cambia el tipo de contenido.'));
+   results.append(empty);return;
   }
-  await Promise.all(Array.from({length:Math.min(5,cards.length)},worker));
+  const fragment=document.createDocumentFragment();
+  items.forEach((item,index)=>{
+   const card=make('article','streamx-card');
+   const art=make('div','streamx-art');
+   const poster=posterOf(item);
+   if(typeof poster==='string'&&poster){
+    const img=make('img','streamx-poster');img.src=poster;img.alt='Portada de '+titleOf(item);img.loading='lazy';
+    img.onerror=()=>{img.remove();art.classList.add('no-poster');art.append(make('span','streamx-poster-fallback','MI ANIME'));};
+    art.append(img);
+   }else{art.classList.add('no-poster');art.append(make('span','streamx-poster-fallback','MI ANIME'));}
+   const typeLabel=type==='movie'?'PELÍCULA':type==='series'?'SERIE':'ANIME';
+   art.append(make('span','streamx-type-badge',typeLabel));
+   const body=make('div','streamx-card-body');
+   const heading=make('h4','streamx-card-title','Traduciendo título…');
+   const year=item.year||item.releaseInfo||item.release_date||item.first_air_date||'';
+   const rating=item.imdbRating||item.rating||item.vote_average||'';
+   const meta=make('p','streamx-card-meta',[year,typeLabel,rating?'★ '+rating:''].filter(Boolean).join(' · '));
+   const desc=make('p','streamx-card-description',descriptionOf(item)||'Sin sinopsis disponible.');
+   const actions=make('div','streamx-card-actions');
+   if(type==='anime'){
+    const importBtn=make('button','primary streamx-import-button','＋ Importar anime');
+    importBtn.type='button';importBtn.addEventListener('click',()=>selectImport(item,importBtn));
+    actions.append(importBtn);
+   }else{
+    const note=make('span','streamx-import-note','Metadatos disponibles · sin enlaces de reproducción');
+    actions.append(note);
+   }
+   const previewBtn=make('button','secondary streamx-preview-button','Vista previa');
+   previewBtn.type='button';previewBtn.setAttribute('aria-expanded','false');
+   const preview=make('div','streamx-expanded-preview');preview.hidden=true;
+   const previewText=make('p','muted',descriptionOf(item)||'StreamX no proporcionó una sinopsis para este título.');
+   const idText=make('small','streamx-id','ID de StreamX: '+(idOf(item)||'No disponible'));
+   preview.append(make('b','','Información del título'),previewText,idText);
+   previewBtn.addEventListener('click',async()=>{
+    const opening=preview.hidden;preview.hidden=!opening;
+    previewBtn.textContent=opening?'Cerrar vista previa':'Vista previa';
+    previewBtn.setAttribute('aria-expanded',String(opening));
+    if(opening&&descriptionOf(item))previewText.textContent=await translate(descriptionOf(item));
+   });
+   actions.append(previewBtn);
+   body.append(heading,meta,desc,actions,preview);
+   card.append(art,body);fragment.append(card);
+   translate(item.title_es||item.name_es||item.localizedTitle||titleOf(item)).then(value=>{heading.textContent=value||titleOf(item);});
+  });
+  results.append(fragment);
  }
  async function request(path,type){
-  status.textContent='Consultando StreamX…';results.replaceChildren();
+  const current=++requestNumber;
+  activeController?.abort();activeController=new AbortController();
+  results.replaceChildren();
+  const count=$('streamxResultCount');if(count)count.textContent='Consultando…';
+  setStatus('Conectando con StreamX y consultando el catálogo…');
+  const loading=make('div','streamx-loading');loading.append(make('span','streamx-spinner'),make('span','','Buscando títulos…'));results.append(loading);
   try{
-   const response=await fetch(BASE+path,{headers:{Accept:'application/json'}});
+   const response=await fetch(BASE+path,{signal:activeController.signal,headers:{Accept:'application/json'}});
    if(!response.ok)throw new Error('HTTP '+response.status);
    const data=await response.json();
    if(data?.ok===false)throw new Error(data.error||'La API devolvió un error.');
-   const items=normalise(data);
-   await render(items,type);
-   status.textContent='StreamX respondió correctamente · '+items.length+' resultado(s). Abre Previsualizar para revisar cada título. En anime, Importar anime busca sus episodios en los proveedores disponibles.';
-  }catch(error){status.textContent='No se pudo consultar StreamX: '+(error?.message||'Error de conexión')+'. Comprueba tu conexión e inténtalo de nuevo.';}
+   if(current!==requestNumber)return;
+   const items=normalise(data);render(items,type);
+   setStatus(items.length+' resultado(s) recibidos desde StreamX. '+(type==='anime'?'Pulsa «Importar anime» para buscar episodios y revisar las fuentes.':'StreamX aporta metadatos, no enlaces directos de reproducción.'));
+  }catch(error){
+   if(error.name==='AbortError')return;
+   if(current!==requestNumber)return;
+   results.replaceChildren();
+   const err=make('div','streamx-empty streamx-error-state');
+   err.append(make('span','streamx-empty-icon','!'),make('h4','','No se pudo consultar StreamX'),make('p','muted',(error?.message||'Error de conexión')+'. Inténtalo de nuevo.'));
+   results.append(err);setStatus('Error al consultar StreamX: '+(error?.message||'conexión no disponible'),true);
+   if(count)count.textContent='Sin resultados';
+  }
  }
  function search(){
-  const input=$('streamxSearch'),q=input?.value.trim();
-  if(!q){status.textContent='Escribe el nombre de una película, serie o anime.';return;}
-  const type=$('streamxType').value;
-  request(type==='anime'?'/anime/search?q='+encodeURIComponent(q):'/search?q='+encodeURIComponent(q)+'&type='+type,type);
+  const q=searchInput.value.trim(),type=typeSelect.value;
+  if(!q){setStatus('Escribe el nombre del título que quieres buscar.',true);searchInput.focus();return;}
+  request(type==='anime'?'/anime/search?q='+encodeURIComponent(q):'/search?q='+encodeURIComponent(q)+'&type='+encodeURIComponent(type),type);
  }
  $('streamxSearchButton')?.addEventListener('click',search);
- $('streamxSearch')?.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();search();}});
- document.querySelectorAll('[data-streamx-trending]').forEach(button=>button.addEventListener('click',()=>request('/trending/'+button.dataset.streamxTrending+'?limit=30',button.dataset.streamxTrending)));
- document.querySelectorAll('[data-streamx-catalog]').forEach(button=>button.addEventListener('click',()=>request('/catalog/'+button.dataset.streamxCatalog+'/top?skip=0',button.dataset.streamxCatalog)));
+ searchInput.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();search();}});
+ typeSelect.addEventListener('change',()=>{
+  const placeholder=typeSelect.value==='anime'?'Ej. Naruto, Frieren, Jujutsu Kaisen':typeSelect.value==='series'?'Ej. Breaking Bad, The Last of Us':'Ej. Batman, Interstellar';
+  searchInput.placeholder=placeholder;
+ });
+ document.querySelectorAll('[data-streamx-trending]').forEach(button=>button.addEventListener('click',()=>{
+  typeSelect.value=button.dataset.streamxTrending;request('/trending/'+button.dataset.streamxTrending+'?limit=30',button.dataset.streamxTrending);
+ }));
+ document.querySelectorAll('[data-streamx-catalog]').forEach(button=>button.addEventListener('click',()=>{
+  typeSelect.value=button.dataset.streamxCatalog;request('/catalog/'+button.dataset.streamxCatalog+'/top?skip=0',button.dataset.streamxCatalog);
+ }));
+ document.querySelectorAll('[data-streamx-type]').forEach(button=>button.addEventListener('click',()=>{
+  typeSelect.value=button.dataset.streamxType;typeSelect.dispatchEvent(new Event('change'));
+  document.querySelectorAll('[data-streamx-type]').forEach(b=>b.classList.toggle('active',b===button));
+  searchInput.focus();
+ }));
 })();
