@@ -267,9 +267,9 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
   // AnimeLatam es un catálogo externo independiente. Si su addon devuelve 402/cae,
   // consultar proveedores alternativos por separado; nunca etiquetarlos como AnimeLatam.
   const useFallbackSources=selected==='animelatam';
-  const sources=(selected==='auto'||useFallbackSources)?providerIds:[selected];
+  const sources=useFallbackSources?providerIds.filter(source=>source!=='animelatam'):(selected==='auto'?providerIds:[selected]);
   const providerLabels={animelatam:'AnimeLatam',allmanga:'AllManga',animeparadise:'AnimeParadise',anikoto:'Anikoto',megaplay:'MegaPlay',gogoanime:'Gogoanime'};
-  set(selected==='auto'?'Buscando en todas las fuentes de anime…':useFallbackSources?'Consultando AnimeLatam; si no responde, buscaré en fuentes alternativas identificadas por separado…':'Consultando '+(providerLabels[selected]||selected)+'…');
+  set(selected==='auto'?'Buscando en todas las fuentes de anime…':useFallbackSources?'AnimeLatam está devolviendo HTTP 402; omito ese servicio y busco directamente en las fuentes alternativas…':'Consultando '+(providerLabels[selected]||selected)+'…');
   try{
    const settled=await Promise.all(sources.map(async source=>{
     try{
@@ -280,7 +280,7 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
    const items=settled.flatMap(result=>result.items);
    const failures=settled.filter(result=>result.error);
    if(!Array.isArray(items)||!items.length){
-    if(failures.length===sources.length)set('No hubo resultados: AnimeLatam y las fuentes alternativas no respondieron. '+failures.map(x=>(providerLabels[x.source]||x.source)+': '+x.error).join(' · '),true);
+    if(failures.length===sources.length)set('No hubo resultados: las fuentes alternativas no respondieron. '+failures.map(x=>(providerLabels[x.source]||x.source)+': '+x.error).join(' · '),true);
     else if(failures.length)set('No se encontraron títulos en las fuentes que respondieron. Fuentes con error: '+failures.map(x=>(providerLabels[x.source]||x.source)+': '+x.error).join(' · '),true);
     else set('Las fuentes respondieron correctamente, pero no encontraron ese título. Prueba otro nombre.',true);
     return;
