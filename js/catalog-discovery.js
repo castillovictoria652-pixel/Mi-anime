@@ -235,7 +235,8 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
    document.querySelector('[data-admin-tab="discovery"]')?.click();
   }
   searchInput.value=title;
-  if([...sourceSelect.options].some(option=>option.value==='auto'))sourceSelect.value='auto';
+  const preferredSource=detail.source==='AnimeLatam'?'animelatam':'auto';
+  sourceSelect.value=[...sourceSelect.options].some(option=>option.value===preferredSource)?preferredSource:'auto';
   sourceSelect.dispatchEvent(new Event('change'));
   searchButton.click();
  });
