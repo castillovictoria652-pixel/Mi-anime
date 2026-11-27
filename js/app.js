@@ -871,7 +871,7 @@ function clearExternalSubtitle(){
  if(hadNativeTrack){button._subtitleTrackElement.remove();button._subtitleTrackElement=null;}
  if(button._subtitleTextTrack&&state.playerEngine&&!hadNativeTrack){try{state.playerEngine.removeRemoteTextTrack(button._subtitleTextTrack);}catch(error){console.info('No se pudo retirar la pista externa:',error);}}
  if(button._subtitleBlobUrl)URL.revokeObjectURL(button._subtitleBlobUrl);
- button._subtitleTextTrack=null;button._subtitleBlobUrl='';button._subtitleOriginalText='';button._subtitleLanguage='es';button._subtitleUrl='';button.dataset.subtitleUrl='';button.dataset.subtitleEnabled='false';button.setAttribute('aria-pressed','false');button.textContent='CC';button.title='Activar subtítulos';
+ button._subtitleTextTrack=null;button._subtitleBlobUrl='';button._subtitleOriginalText='';button._subtitleLanguage='es';button._subtitleUrl='';button.dataset.subtitleUrl='';button.dataset.subtitleEnabled='false';button.setAttribute('aria-pressed','false');button.textContent='CC';button.title='Activar subtítulos';const menu=$('subtitleMenuButton');if(menu){menu.textContent='CC · Subtítulos';menu.setAttribute('aria-pressed','false');}
 }
 function convertAssSubtitleToVtt(source){
  const lines=source.replace(/^\uFEFF/,'').split(/\r?\n/);
@@ -944,7 +944,7 @@ function installExternalSubtitle(text,language='es',originalUrl='',provider='ext
  button._subtitleTextTrack=track;button._subtitleBlobUrl=blobUrl;button._subtitleOriginalText=text;button._subtitleLanguage=language||'es';button._subtitleUrl=originalUrl;
  button.dataset.subtitleUrl=originalUrl;button.dataset.subtitleEnabled='true';button.setAttribute('aria-pressed','true');
  if(track)track.mode='showing';
- button.textContent='CC ✓';button.title='Desactivar subtítulos';
+ button.textContent='CC ✓';button.title='Desactivar subtítulos';const menu=$('subtitleMenuButton');if(menu){menu.textContent='CC ✓ Subtítulos';menu.setAttribute('aria-pressed','true');}
  const totalOffset=500+subtitleTimingAdjustmentMs;
  $('subtitleSyncValue').textContent=(totalOffset>0?'−':'+')+Math.abs(totalOffset/1000).toFixed(1)+' s';
  diagnostics.record('player.subtitle-link-added',{provider,offsetMs:totalOffset,format:'vtt'});
@@ -1015,11 +1015,11 @@ $('localSubtitleInput')?.addEventListener('change',async event=>{
  }
 });
 function toggleSubtitleTrack(){
- const button=$('subtitleLinkButton');if(assSubtitleRenderer){const enabled=button.dataset.subtitleEnabled!=='true';button.dataset.subtitleEnabled=String(enabled);button.setAttribute('aria-pressed',String(enabled));button.textContent=enabled?'CC ✓':'CC';button.title=enabled?'Desactivar subtítulos ASS':'Activar subtítulos ASS';const canvas=assSubtitleRenderer.canvas;if(canvas)canvas.style.display=enabled?'':'none';return;}
+ const button=$('subtitleLinkButton');if(assSubtitleRenderer){const enabled=button.dataset.subtitleEnabled!=='true';button.dataset.subtitleEnabled=String(enabled);button.setAttribute('aria-pressed',String(enabled));button.textContent=enabled?'CC ✓':'CC';button.title=enabled?'Desactivar subtítulos ASS':'Activar subtítulos ASS';const menu=$('subtitleMenuButton');if(menu){menu.textContent=enabled?'CC ✓ Subtítulos':'CC · Subtítulos';menu.setAttribute('aria-pressed',String(enabled));}const canvas=assSubtitleRenderer.canvas;if(canvas)canvas.style.display=enabled?'':'none';return;}
  const video=mediaEl(),external=button?._subtitleTextTrack||button?._subtitleTrackElement?.track;
  const tracks=video?.textTracks;
  const track=external||Array.from({length:tracks?.length||0},(_,i)=>tracks[i]).find(item=>item.kind==='subtitles'||item.kind==='captions');
- if(track){const enabled=track.mode!=='showing';for(let i=0;i<(tracks?.length||0);i++)tracks[i].mode=tracks[i]===track&&enabled?'showing':'disabled';if(button){button.dataset.subtitleEnabled=String(enabled);button.setAttribute('aria-pressed',String(enabled));button.textContent=enabled?'CC ✓':'CC';button.title=enabled?'Desactivar subtítulos':'Activar subtítulos';}return;}
+ if(track){const enabled=track.mode!=='showing';for(let i=0;i<(tracks?.length||0);i++)tracks[i].mode=tracks[i]===track&&enabled?'showing':'disabled';if(button){button.dataset.subtitleEnabled=String(enabled);button.setAttribute('aria-pressed',String(enabled));button.textContent=enabled?'CC ✓':'CC';button.title=enabled?'Desactivar subtítulos':'Activar subtítulos';const menu=$('subtitleMenuButton');if(menu){menu.textContent=enabled?'CC ✓ Subtítulos':'CC · Subtítulos';menu.setAttribute('aria-pressed',String(enabled));}}return;}
  const episode=state.activeEpisode;
  if(episode?.subtitle_url){void loadEpisodeSubtitle(episode).catch(error=>msg('playerNotice','No se pudo cargar el subtítulo: '+(error?.message||'error de lectura')));return;}
  msg('playerNotice','Este episodio no tiene una pista de subtítulos asociada. Al importar desde AllManga, Mi Anime buscará una pista en español y la guardará si existe.');
