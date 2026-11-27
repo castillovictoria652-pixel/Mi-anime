@@ -232,7 +232,7 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
   if(canImport()){
    const adminModal=document.getElementById('adminModal');
    if(adminModal&&!adminModal.classList.contains('open'))document.getElementById('adminOpen')?.click();
-   document.querySelector('[data-admin-tab="discovery"]')?.click();
+   document.querySelector('[data-admin-tab="animeLatam"]')?.click();
   }
   searchInput.value=title;
   const preferredSource=detail.source==='AnimeLatam'?'animelatam':'auto';
@@ -269,11 +269,17 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
    const settled=await Promise.all(sources.map(async source=>{
     try{
      const found=await call('anime/search',{provider:source,q:query});
-     return Array.isArray(found)?found.map(item=>({...item,providerId:source})): [];
-    }catch(error){console.warn('Fuente no disponible:',source,error.message);return [];}
+     return {source,items:Array.isArray(found)?found.map(item=>({...item,providerId:source})):[],error:null};
+    }catch(error){console.warn('Fuente no disponible:',source,error.message);return {source,items:[],error:String(error.message||error)};}
    }));
-   const items=settled.flat();
-   if(!Array.isArray(items)||!items.length){set('Ningún proveedor encontró ese título. Prueba otra fuente o revisa el nombre.',true);return;}
+   const items=settled.flatMap(result=>result.items);
+   const failures=settled.filter(result=>result.error);
+   if(!Array.isArray(items)||!items.length){
+    if(failures.length===sources.length)set('No se pudo consultar AnimeLatam. Las fuentes devolvieron errores: '+failures.map(x=>x.source+': '+x.error).join(' · '),true);
+    else if(failures.length)set('No se encontraron títulos en las fuentes disponibles. Algunas fuentes fallaron: '+failures.map(x=>x.source+': '+x.error).join(' · '),true);
+    else set('Las fuentes respondieron correctamente, pero no encontraron ese título. Prueba otro nombre.',true);
+    return;
+   }
    const dedupe=new Set(),importButtons=[];
    items.slice(0,60).forEach(item=>{
     const itemProvider=item.providerId||selected;
@@ -442,7 +448,7 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
     card.append(body);results.append(card);
    });
    if(importContext){const match=importButtons.find(entry=>titleMatches(entry.title,importContext.title))||importButtons[0];if(match){set('Importando '+match.title+' y comprobando doblaje latino…');match.button.click();}else set('No se encontró un proveedor compatible para '+importContext.title+'.',true);}
-   else set(items.length+' resultados encontrados en '+sources.length+' fuente(s). Importa el resultado que tenga episodios.');
+   else set(items.length+' resultados encontrados. '+(failures.length?'Fuentes con error: '+failures.map(x=>x.source).join(', ')+'. ':'')+'Revisa los episodios y enlaces antes de importar.');
   }catch(error){if(error.name!=='AbortError')set('Error al buscar: '+error.message,true);}
   finally{searchButton.disabled=false;}
  });
