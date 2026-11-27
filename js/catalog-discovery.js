@@ -93,11 +93,14 @@ export function initCatalogDiscovery({supabase,canImport=()=>false,onImported=()
    const image=document.createElement('img');image.loading='lazy';image.alt='';image.src=item.poster||'https://placehold.co/180x260/151515/eeeeee?text=Anime';
    const body=document.createElement('div');body.className='metadata-card-body';
    const heading=document.createElement('h4');heading.textContent=item.name;
+   if(item.animelatam||item.isAnimeLatamOnly){
+    const badge=document.createElement('span');badge.className='animelatam-inline-badge';badge.textContent='AnimeLatam · Español latino';heading.append(' ',badge);
+   }
    const meta=document.createElement('p');meta.className='muted';meta.textContent=[item.year,item.format,item.episodes?item.episodes+' episodios':'',item.source].filter(Boolean).join(' · ');
    const score=document.createElement('p');score.className='metadata-score';score.textContent='Puntuación: '+(Number(item.rating)||0).toFixed(1)+'/10';
    const desc=document.createElement('p');desc.className='metadata-description';desc.textContent=item.description||'Sin sinopsis disponible.';
    const genres=document.createElement('p');genres.className='muted';genres.textContent=(item.genres||[]).join(' · ');
-   const add=document.createElement('button');add.type='button';add.className='primary';add.textContent=item.catalogType==='MANGA'?'MangaDex · Ficha de manga':'Importar';
+   const add=document.createElement('button');add.type='button';add.className='primary';add.textContent=item.catalogType==='MANGA'?'MangaDex · Ficha de manga':(item.animelatam||item.isAnimeLatamOnly?'Importar desde AnimeLatam':'Importar');
    if(item.catalogType==='MANGA'){add.disabled=true;add.title='Los mangas se consultan desde MangaDex; no se importan a la tabla de series.';}else add.addEventListener('click',()=>importItem(index,add));
    body.append(heading,meta,score,desc,genres,add);card.append(image,body);fragment.append(card);
   });
@@ -129,15 +132,47 @@ export function initCatalogDiscovery({supabase,canImport=()=>false,onImported=()
   activeRequestController?.abort();
   const controller=new AbortController();
   activeRequestController=controller;
-  searchButton.disabled=true;setStatus('Buscando títulos disponibles en español latino con AnimeLatam…');results.replaceChildren();
+  searchButton.disabled=true;setStatus('Buscando en AniList y comprobando disponibilidad en AnimeLatam…');results.replaceChildren();
   try{
-   const latam=await searchAnimeLatam(clean,controller.signal);
+   const [aniResult,latamResult]=await Promise.allSettled([
+    searchAniList(clean,controller.signal),
+    searchAnimeLatam(clean,controller.signal)
+   ]);
    if(controller.signal.aborted)return;
-   render(latam);
-   if(latam.length)setStatus(latam.length+' títulos encontrados en AnimeLatam · español latino.');
-   else setStatus('AnimeLatam no encontró títulos disponibles en español latino para esa búsqueda.');
+   const ani=aniResult.status==='fulfilled'?aniResult.value:[];
+   const latam=latamResult.status==='fulfilled'?latamResult.value:[];
+   const normalizeTitle=value=>String(value||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+   const matchTitle=(left,right)=>{
+    const a=normalizeTitle(left),b=normalizeTitle(right);
+    if(!a||!b)return false;
+    if(a===b||a.startsWith(b+' ')||b.startsWith(a+' '))return true;
+    const aa=new Set(a.split(' ').filter(token=>token.length>2));
+    const bb=new Set(b.split(' ').filter(token=>token.length>2));
+    const overlap=[...aa].filter(token=>bb.has(token)).length;
+    return overlap>=2&&overlap/Math.min(aa.size,bb.size)>=0.8&&overlap/Math.max(aa.size,bb.size)>=0.65;
+   };
+   const matchedLatam=new Set();
+   const combined=ani.map(item=>{
+    const names=[item.name,item.title?.english,item.title?.romaji,item.title?.native].filter(Boolean);
+    const match=latam.find(candidate=>names.some(name=>matchTitle(name,candidate.name)));
+    if(match)matchedLatam.add(match.id);
+    return match?{...item,animelatam:match}:item;
+   });
+   // Si AnimeLatam tiene una variante o título que AniList no devolvió,
+   // también se muestra como resultado independiente para no ocultarlo.
+   latam.filter(item=>!matchedLatam.has(item.sourceId)).forEach(item=>{
+    combined.push({...item,source:'AnimeLatam · Español latino',isAnimeLatamOnly:true});
+   });
+   render(combined);
+   if(!combined.length){
+    const errors=[aniResult.status==='rejected'?'AniList: '+aniResult.reason?.message:'',latamResult.status==='rejected'?'AnimeLatam: '+latamResult.reason?.message:''].filter(Boolean);
+    setStatus(errors.length?'No se pudo completar la búsqueda. '+errors.join(' · '):'No se encontraron títulos en AniList ni AnimeLatam.',!!errors.length);
+   }else{
+    const matched=combined.filter(item=>item.animelatam||item.isAnimeLatamOnly).length;
+    setStatus(combined.length+' resultados. '+matched+' disponibles en AnimeLatam · español latino.');
+   }
   }catch(error){
-   if(!controller.signal.aborted)setStatus('No se pudo consultar AnimeLatam: '+error.message,true);
+   if(!controller.signal.aborted)setStatus('No se pudo completar la búsqueda: '+error.message,true);
   }finally{if(activeRequestController===controller){activeRequestController=null;searchButton.disabled=false;}}
  }
  async function browse(kind){
@@ -159,7 +194,8 @@ export function initCatalogDiscovery({supabase,canImport=()=>false,onImported=()
   if(item.catalogType==='MANGA'){setStatus('Los mangas no se importan como episodios de anime.',true);return;}
   button.disabled=true;
   setStatus('Preparando importación de '+item.name+'…');
-  window.dispatchEvent(new CustomEvent('mi-anime:import-title',{detail:{title:item.name,anilistId:item.source==='AniList'?String(item.sourceId):''}}));
+  const importTitle=item.animelatam?.name||item.name;
+  window.dispatchEvent(new CustomEvent('mi-anime:import-title',{detail:{title:importTitle,anilistId:item.source==='AniList'?String(item.sourceId):''}}));
   document.getElementById('providerResults')?.scrollIntoView({behavior:'smooth',block:'start'});
   button.disabled=false;
  }
