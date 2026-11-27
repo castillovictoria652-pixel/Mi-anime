@@ -96,7 +96,11 @@
    const preview=make('div','streamx-expanded-preview');preview.hidden=true;
    const previewText=make('p','muted',descriptionOf(item)||'StreamX no proporcionó una sinopsis para este título.');
    const idText=make('small','streamx-id','ID de StreamX: '+(idOf(item)||'No disponible'));
-   preview.append(make('b','','Información del título'),previewText,idText);
+   const previewImport=make('button','primary streamx-preview-import-button','＋ IMPORTAR');
+   previewImport.type='button';
+   previewImport.setAttribute('aria-label','Importar '+titleOf(item));
+   previewImport.addEventListener('click',()=>selectImport(item,previewImport));
+   preview.append(make('b','','Información del título'),previewText,idText,previewImport);
    previewBtn.addEventListener('click',async()=>{
     const opening=preview.hidden;preview.hidden=!opening;
     previewBtn.textContent=opening?'Cerrar vista previa':'Vista previa';
