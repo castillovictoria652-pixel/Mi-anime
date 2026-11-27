@@ -116,7 +116,7 @@ async function openProviderTitle(item){
 async function resolveAndPlay(unit,title,row){
  const button=row.querySelector("button");button.disabled=true;button.textContent="Resolviendo…";
  try{
-  const result=await api("anime/stream",{provider:activeTitle.providerId,unitId:unit.id,language:"sub"});
+  const result=await api("anime/stream",{provider:activeTitle.providerId,unitId:unit.id,language:"dub"});
   const streams=result?.type==="video"?(result.streams||[]):[];
   if(!streams.length)throw new Error(result?.type==="manga"?"Esta fuente devolvió páginas de manga, no vídeo.":"El proveedor no devolvió un enlace de vídeo.");
   const candidate=streams.find(s=>s.isHLS)||streams[0];
