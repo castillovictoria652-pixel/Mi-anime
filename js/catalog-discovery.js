@@ -220,7 +220,7 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
  const sourceSelect=document.getElementById('providerSource'),searchInput=document.getElementById('providerSearchInput')||document.getElementById('metadataSearch'),searchButton=document.getElementById('providerSearchButton'),results=document.getElementById('providerResults'),status=document.getElementById('providerStatus');
  if(!sourceSelect||!searchInput||!searchButton||!results||!status)return;
  let controller=null,pendingImport=null;
- const providerIds=['animelatam','allmanga','animeparadise','anikoto','megaplay','gogoanime'];
+ const providerIds=['allmanga','animeparadise','anikoto','megaplay','gogoanime'];
  const preferenceKey='mi-anime-provider-preference-v2';
  try{const saved=localStorage.getItem(preferenceKey);if(saved&&[...sourceSelect.options].some(option=>option.value===saved))sourceSelect.value=saved;}catch(_){}
  sourceSelect.addEventListener('change',()=>{try{localStorage.setItem(preferenceKey,sourceSelect.value);}catch(_){}});
@@ -228,15 +228,16 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
  window.addEventListener('mi-anime:import-title',event=>{
   const detail=event.detail||{},title=String(detail.title||'').trim();
   if(!title)return;
-  pendingImport={title,anilistId:String(detail.anilistId||'').replace(/^anilist:/i,'').replace(/[^0-9]/g,'')};
+  // StreamX starts provider discovery only; the administrator reviews episode results
+  // and explicitly presses Importar on the chosen provider card.
+  pendingImport=detail.source==='StreamX'?null:{title,anilistId:String(detail.anilistId||'').replace(/^anilist:/i,'').replace(/[^0-9]/g,'')};
   if(canImport()){
    const adminModal=document.getElementById('adminModal');
    if(adminModal&&!adminModal.classList.contains('open'))document.getElementById('adminOpen')?.click();
    document.querySelector('[data-admin-tab="animeLatam"]')?.click();
   }
   searchInput.value=title;
-  const preferredSource=detail.source==='AnimeLatam'?'animelatam':'auto';
-  sourceSelect.value=[...sourceSelect.options].some(option=>option.value===preferredSource)?preferredSource:'auto';
+  sourceSelect.value='auto';
   sourceSelect.dispatchEvent(new Event('change'));
   searchButton.click();
  });
@@ -264,12 +265,9 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
   const query=searchInput.value.trim(),selected=sourceSelect.value||'auto';
   if(query.length<2){set('Escribe al menos dos caracteres.',true);return;}
   controller?.abort();controller=new AbortController();searchButton.disabled=true;results.replaceChildren();
-  // AnimeLatam es un catálogo externo independiente. Si su addon devuelve 402/cae,
-  // consultar proveedores alternativos por separado; nunca etiquetarlos como AnimeLatam.
-  const useFallbackSources=selected==='animelatam';
-  const sources=useFallbackSources?providerIds.filter(source=>source!=='animelatam'):(selected==='auto'?providerIds:[selected]);
-  const providerLabels={animelatam:'AnimeLatam',allmanga:'AllManga',animeparadise:'AnimeParadise',anikoto:'Anikoto',megaplay:'MegaPlay',gogoanime:'Gogoanime'};
-  set(selected==='auto'?'Buscando en todas las fuentes de anime…':useFallbackSources?'AnimeLatam está devolviendo HTTP 402; omito ese servicio y busco directamente en las fuentes alternativas…':'Consultando '+(providerLabels[selected]||selected)+'…');
+  const sources=selected==='auto'?providerIds:[selected];
+  const providerLabels={allmanga:'AllManga',animeparadise:'AnimeParadise',anikoto:'Anikoto',megaplay:'MegaPlay',gogoanime:'Gogoanime'};
+  set(selected==='auto'?'Buscando en todas las fuentes de episodios…':'Consultando '+(providerLabels[selected]||selected)+'…');
   try{
    const settled=await Promise.all(sources.map(async source=>{
     try{
