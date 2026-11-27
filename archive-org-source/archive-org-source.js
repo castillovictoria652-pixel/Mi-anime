@@ -31,7 +31,7 @@ function archiveQueryFor(term,kind){
  const cleanTerm=String(term||'').replace(/["():\\[\\]{}*]/g,' ').trim();
  let query='mediatype:movies AND '+ARCHIVE_LICENSE_QUERY;
  if(kind==='anime'){
-  query+=' AND (subject:anime OR subject:"Japanese animation" OR subject:animation OR collection:anime OR title:anime)';
+  query+=' AND (subject:anime OR subject:"Japanese animation" OR subject:"Japanese cartoons" OR collection:anime OR title:anime)';
  }else if(kind==='tv'){
   query+=' AND (subject:television OR subject:tv OR subject:series OR collection:classic_tv)';
  }
