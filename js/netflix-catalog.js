@@ -1,6 +1,6 @@
 const $ = id => document.getElementById(id);
 
-export function initNetflixCatalogDiscovery({ canSearch = () => false } = {}) {
+export function initNetflixCatalogDiscovery({ canSearch = () => false, getAccessToken = async () => '' } = {}) {
   const search = $("netflixSearch");
   const region = $("netflixRegion");
   const type = $("netflixType");
@@ -82,9 +82,11 @@ export function initNetflixCatalogDiscovery({ canSearch = () => false } = {}) {
     try {
       const params = new URLSearchParams({ mode, region: region.value, type: type.value, page: "1" });
       if (mode === "search") params.set("q", query);
+      const accessToken = await getAccessToken();
+      if (!accessToken) throw new Error("Tu sesión de administrador ha expirado. Inicia sesión nuevamente.");
       const response = await fetch("/api/netflix-catalog?" + params.toString(), {
         signal: active.signal,
-        headers: { Accept: "application/json" }
+        headers: { Accept: "application/json", Authorization: "Bearer " + accessToken }
       });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(payload.error || "HTTP " + response.status);
