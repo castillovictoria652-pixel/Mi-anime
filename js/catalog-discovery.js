@@ -264,8 +264,12 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
   const query=searchInput.value.trim(),selected=sourceSelect.value||'auto';
   if(query.length<2){set('Escribe al menos dos caracteres.',true);return;}
   controller?.abort();controller=new AbortController();searchButton.disabled=true;results.replaceChildren();
-  const sources=selected==='auto'?providerIds:[selected];
-  set(selected==='auto'?'Buscando en todas las fuentes de anime…':'Consultando '+selected+'…');
+  // AnimeLatam es un catálogo externo independiente. Si su addon devuelve 402/cae,
+  // consultar proveedores alternativos por separado; nunca etiquetarlos como AnimeLatam.
+  const useFallbackSources=selected==='animelatam';
+  const sources=(selected==='auto'||useFallbackSources)?providerIds:[selected];
+  const providerLabels={animelatam:'AnimeLatam',allmanga:'AllManga',animeparadise:'AnimeParadise',anikoto:'Anikoto',megaplay:'MegaPlay',gogoanime:'Gogoanime'};
+  set(selected==='auto'?'Buscando en todas las fuentes de anime…':useFallbackSources?'Consultando AnimeLatam; si no responde, buscaré en fuentes alternativas identificadas por separado…':'Consultando '+(providerLabels[selected]||selected)+'…');
   try{
    const settled=await Promise.all(sources.map(async source=>{
     try{
@@ -276,8 +280,8 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
    const items=settled.flatMap(result=>result.items);
    const failures=settled.filter(result=>result.error);
    if(!Array.isArray(items)||!items.length){
-    if(failures.length===sources.length)set('No se pudo consultar AnimeLatam. Las fuentes devolvieron errores: '+failures.map(x=>x.source+': '+x.error).join(' · '),true);
-    else if(failures.length)set('No se encontraron títulos en las fuentes disponibles. Algunas fuentes fallaron: '+failures.map(x=>x.source+': '+x.error).join(' · '),true);
+    if(failures.length===sources.length)set('No hubo resultados: AnimeLatam y las fuentes alternativas no respondieron. '+failures.map(x=>(providerLabels[x.source]||x.source)+': '+x.error).join(' · '),true);
+    else if(failures.length)set('No se encontraron títulos en las fuentes que respondieron. Fuentes con error: '+failures.map(x=>(providerLabels[x.source]||x.source)+': '+x.error).join(' · '),true);
     else set('Las fuentes respondieron correctamente, pero no encontraron ese título. Prueba otro nombre.',true);
     return;
    }
@@ -290,7 +294,7 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
     const card=document.createElement('article');card.className='metadata-card';
     const body=document.createElement('div');body.className='metadata-card-body';
     const title=document.createElement('h4');title.textContent=titleName;
-    const meta=document.createElement('p');meta.className='muted';meta.textContent=[itemProvider,item.catalogType,item.year?'Año '+item.year:''].filter(Boolean).join(' · ');
+    const meta=document.createElement('p');meta.className='muted';meta.textContent=[providerLabels[itemProvider]||itemProvider,item.catalogType,item.year?'Año '+item.year:''].filter(Boolean).join(' · ');
     body.append(title,meta);
     const importButton=addButton(body,'Importar',async()=>{
      if(!canImport()){set('Solo un administrador puede importar títulos.',true);return;}
@@ -449,7 +453,7 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
     card.append(body);results.append(card);
    });
    if(importContext){const match=importButtons.find(entry=>titleMatches(entry.title,importContext.title))||importButtons[0];if(match){set('Importando '+match.title+' y comprobando doblaje latino…');match.button.click();}else set('No se encontró un proveedor compatible para '+importContext.title+'.',true);}
-   else set(items.length+' resultados encontrados. '+(failures.length?'Fuentes con error: '+failures.map(x=>x.source).join(', ')+'. ':'')+'Revisa los episodios y enlaces antes de importar.');
+   else set(items.length+' resultados encontrados. '+(failures.length?'Fuentes no disponibles: '+failures.map(x=>providerLabels[x.source]||x.source).join(', ')+'. Los resultados muestran su proveedor real; no se atribuyen a AnimeLatam. ':'')+'Revisa los episodios y enlaces antes de importar.');
   }catch(error){if(error.name!=='AbortError')set('Error al buscar: '+error.message,true);}
   finally{searchButton.disabled=false;}
  });
