@@ -4,15 +4,15 @@
  * dominio público verificable en los metadatos del elemento.
  */
 export const ARCHIVE_LICENSE_QUERY='(licenseurl:http*creativecommons.org* OR rights:"Public Domain")';
-const archiveSafeText=value=>String(value||'').replace(/\\s+/g,' ').trim();
+const archiveSafeText=value=>String(value||'').replace(/\s+/g,' ').trim();
 
 export function archiveLicense(metadata){
  const url=archiveSafeText(metadata?.licenseurl),rights=archiveSafeText(metadata?.rights),normalized=url.toLowerCase();
- const allowed=normalized.includes('creativecommons.org/publicdomain/')||/creativecommons\\.org\\/licenses\\/by(?:-sa|-nc|-nd|-nc-sa|-nc-nd)?\\//.test(normalized)||/public domain/i.test(rights);
+ const allowed=normalized.includes('creativecommons.org/publicdomain/')||/creativecommons\.org\/licenses\/by(?:-sa|-nc|-nd|-nc-sa|-nc-nd)?\//.test(normalized)||/public domain/i.test(rights);
  if(!allowed)return null;
  let label='Licencia abierta';
  if(normalized.includes('/publicdomain/'))label='Dominio público';
- else if(normalized.includes('/licenses/')){const match=normalized.match(/\\/licenses\\/(by(?:-[a-z-]+)?)(?:\\/|$)/);if(match)label='Creative Commons '+match[1].toUpperCase();}
+ else if(normalized.includes('/licenses/')){const match=normalized.match(/\/licenses\/(by(?:-[a-z-]+)?)(?:\/|$)/);if(match)label='Creative Commons '+match[1].toUpperCase();}
  else label='Dominio público (declarado)';
  return {url:url||'https://creativecommons.org/publicdomain/mark/1.0/',label};
 }
@@ -20,15 +20,15 @@ export function archiveLicense(metadata){
 export function archivePlayableFile(files){
  const candidates=(Array.isArray(files)?files:[]).filter(file=>{
   const name=archiveSafeText(file?.name);
-  return /\\.(mp4|m4v|webm)$/i.test(name)&&!/(thumb|sample|torrent|_meta|_files)/i.test(name)&&!String(file?.source||'').toLowerCase().includes('metadata');
+  return /\.(mp4|m4v|webm)$/i.test(name)&&!/(thumb|sample|torrent|_meta|_files)/i.test(name)&&!String(file?.source||'').toLowerCase().includes('metadata');
  });
- const rank=name=>/\\.mp4$/i.test(name)?0:/\\.webm$/i.test(name)?1:2;
+ const rank=name=>/\.mp4$/i.test(name)?0:/\.webm$/i.test(name)?1:2;
  candidates.sort((a,b)=>rank(a.name)-rank(b.name));
  return candidates[0]||null;
 }
 
 function archiveQueryFor(term,kind){
- const cleanTerm=String(term||'').replace(/["():\\[\\]{}*]/g,' ').trim();
+ const cleanTerm=String(term||'').replace(/["():\[\]{}*]/g,' ').trim();
  let query='mediatype:movies AND '+ARCHIVE_LICENSE_QUERY;
  if(kind==='anime'){
   query+=' AND (subject:anime OR subject:"Japanese animation" OR subject:"Japanese cartoons" OR collection:anime OR title:anime)';
