@@ -963,7 +963,7 @@ async function addSubtitleFromLink(linkValue,language='es'){
   if(/^\s*(?:\[Script Info\]|\[Events\])/im.test(text)||/\.(?:ass|ssa)(?:$|[?#])/i.test(url.href)){await renderAssSubtitle(text,language,url.href);return;}
   else if(!/^WEBVTT(?:\s|$)/i.test(text.trimStart())){if(!/-->/.test(text))throw new Error('El archivo no parece ser VTT, SRT o ASS.');text='WEBVTT\n\n'+text.replace(/(\d{2}:\d{2}:\d{2}),(\d{3})/g,'$1.$2');}
   installExternalSubtitle(text,language,url.href,share.code?'pcloud':'external');
- }catch(error){button.textContent='CC';alert('No se pudo cargar el subtítulo. Verifica que el archivo de pCloud sea público y que corresponda a .srt, .vtt o .ass. Detalle: '+error.message);}
+ }catch(error){button.textContent='CC';alert('No se pudo cargar el subtítulo. Verifica que el enlace sea público y que corresponda a .srt, .vtt o .ass. Detalle: '+error.message);}
  finally{button.disabled=false;updateSubtitleLinkButton();}
 }
 function adjustSubtitleTiming(deltaMs){
@@ -1020,7 +1020,9 @@ function toggleSubtitleTrack(){
  const tracks=video?.textTracks;
  const track=external||Array.from({length:tracks?.length||0},(_,i)=>tracks[i]).find(item=>item.kind==='subtitles'||item.kind==='captions');
  if(track){const enabled=track.mode!=='showing';for(let i=0;i<(tracks?.length||0);i++)tracks[i].mode=tracks[i]===track&&enabled?'showing':'disabled';if(button){button.dataset.subtitleEnabled=String(enabled);button.setAttribute('aria-pressed',String(enabled));button.textContent=enabled?'CC ✓':'CC';button.title=enabled?'Desactivar subtítulos':'Activar subtítulos';}return;}
- void addSubtitleFromLink();
+ const episode=state.activeEpisode;
+ if(episode?.subtitle_url){void loadEpisodeSubtitle(episode).catch(error=>msg('playerNotice','No se pudo cargar el subtítulo: '+(error?.message||'error de lectura')));return;}
+ msg('playerNotice','Este episodio no tiene una pista de subtítulos asociada. Al importar desde AllManga, Mi Anime buscará una pista en español y la guardará si existe.');
 }
 function updateSubtitleLinkButton(){
  const button=$('subtitleLinkButton');if(!button)return;
