@@ -139,3 +139,6 @@
   #playerModal .player-tools{min-height:48px!important;padding:4px!important}
   #playerModal .player-tools button,#playerModal .player-tools label{min-height:32px!important}
 }
+
+#playerModal .player-tools .subtitle-cc-action{background:linear-gradient(135deg,#1478cf,#0c5598)!important;border-color:#49aaff!important;color:#fff!important;font-weight:800!important;box-shadow:0 0 0 1px #1c72b8 inset!important;}
+#playerModal .player-tools .subtitle-cc-action[aria-pressed="true"]{background:#0d6a4c!important;border-color:#36c994!important;}
