@@ -1275,10 +1275,10 @@ const archiveDiscoverSection=document.getElementById('openCatalogSection');
 const adminDiscoverPanel=document.getElementById('adminDiscovery');
 if(archiveDiscoverSection&&adminDiscoverPanel){
  archiveDiscoverSection.classList.remove('hidden');
- archiveDiscoverSection.querySelector('h2').textContent='Archive.org · Películas y series clásicas';
+ archiveDiscoverSection.querySelector('h2').textContent='Archive.org · Anime, películas y series clásicas';
  adminDiscoverPanel.append(archiveDiscoverSection);
 }
-initOpenLicenseCatalog();
+initOpenLicenseCatalog({supabase,canPublish:()=>!!state.admin&&!state.guest,onPublished:async()=>{await loadData();render();renderAdmin();}});
 window.addEventListener('mi-anime:open-imported-title',event=>{
  const id=event.detail?.id;
  if(id&&state.titles.some(title=>String(title.id)===String(id)))openDetails(id);
