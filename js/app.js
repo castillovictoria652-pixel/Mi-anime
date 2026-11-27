@@ -437,6 +437,112 @@ function seasonById(id){return state.seasons.find(s=>String(s.id)===String(id));
 function episodesForSeason(id){return state.episodes.filter(e=>String(e.season_id)===String(id)).sort((a,b)=>a.episode_number-b.episode_number);}
 function poster(t){return t.poster||'https://placehold.co/600x900/151515/eeeeee?text=MI+ANIME';}
 function card(t){const el=document.createElement('article');el.className='anime-card';el.tabIndex=0;el.setAttribute('role','button');el.setAttribute('aria-label','Ver detalles de '+t.name);const description=String(t.description||'Sinopsis no disponible.');el.innerHTML='<div class="card-poster"><img loading="lazy" src="'+esc(poster(t))+'" alt=""><span class="card-type">'+(t.type==='movie'?'PELÍCULA':'SERIE')+'</span><button class="card-play" aria-label="Abrir">▶</button></div><div class="card-meta"><b>'+esc(t.name)+'</b><small>★ '+(t.rating||'—')+'　'+esc(String(t.genres||'Anime'))+'</small></div><div class="tv-card-info"><span class="tv-card-kicker">'+(t.type==='movie'?'PELÍCULA':'SERIE')+'</span><h3>'+esc(t.name)+'</h3><div class="tv-card-facts">'+(t.year?esc(String(t.year))+' · ':'')+'★ '+(t.rating||'—')+' · '+esc(String(t.genres||'Anime'))+'</div><p>'+esc(description)+'</p><span class="tv-card-hint">OK / Enter · Ver detalles</span></div>';el.querySelector('.card-play').onclick=e=>{e.stopPropagation();openDetails(t.id);};{const posterImg=el.querySelector('img');posterImg.onerror=()=>{posterImg.onerror=null;posterImg.src='https://placehold.co/600x900/151515/eeeeee?text=MI+ANIME';};}el.onclick=()=>openDetails(t.id);el.onkeydown=e=>{if((e.key==='Enter'||e.key===' ')&&e.target===el){e.preventDefault();openDetails(t.id);}};return el;}
+let animeLatamSearchTimer=null;
+let animeLatamSearchController=null;
+let animeLatamSearchQuery='';
+let animeLatamSearchStatus='idle';
+let animeLatamSearchItems=[];
+let animeLatamSearchSequence=0;
+function normalizeAnimeLatamSearchTitle(value){
+ return String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+}
+function animeLatamTitlesMatch(left,right){
+ const a=normalizeAnimeLatamSearchTitle(left),b=normalizeAnimeLatamSearchTitle(right);
+ if(!a||!b)return false;
+ if(a===b||a.startsWith(b+' ')||b.startsWith(a+' '))return true;
+ const aa=new Set(a.split(' ').filter(token=>token.length>2));
+ const bb=new Set(b.split(' ').filter(token=>token.length>2));
+ if(!aa.size||!bb.size)return false;
+ const overlap=[...aa].filter(token=>bb.has(token)).length;
+ return overlap/Math.min(aa.size,bb.size)>=0.8&&overlap/Math.max(aa.size,bb.size)>=0.65;
+}
+function startAnimeLatamImport(item){
+ if(!state.admin){alert('Inicia sesión con la cuenta administradora para importar este anime.');return;}
+ window.dispatchEvent(new CustomEvent('mi-anime:import-title',{detail:{title:item.name||item.title||'Anime',animeLatamId:item.sourceId||item.id||'',source:'AnimeLatam'}}));
+}
+function clearAnimeLatamSearchUI(){
+ const host=$('catalog');if(!host)return;
+ host.querySelectorAll('.animelatam-search-card,.animelatam-search-heading').forEach(node=>node.remove());
+ host.querySelectorAll('.animelatam-inline-badge,.animelatam-import-button').forEach(node=>node.remove());
+}
+function renderAnimeLatamSearchUI(localItems){
+ const host=$('catalog');if(!host)return;
+ clearAnimeLatamSearchUI();
+ const localCards=[...host.querySelectorAll('.anime-card:not(.animelatam-search-card)')];
+ const matchedIds=new Set();
+ localItems.forEach((title,index)=>{
+  const match=animeLatamSearchItems.find(item=>animeLatamTitlesMatch(title.name,item.name||item.title));
+  if(!match)return;
+  const key=String(match.id||match.sourceId||'');if(key)matchedIds.add(key);
+  const target=localCards[index],heading=target?.querySelector('.card-meta b');
+  if(heading){
+   const badge=document.createElement('span');badge.className='animelatam-inline-badge';badge.textContent='AnimeLatam · Español latino';heading.append(' ',badge);
+  }
+  const meta=target?.querySelector('.card-meta');
+  if(meta){
+   const button=document.createElement('button');button.type='button';button.className='primary animelatam-import-button';button.textContent='Importar';
+   button.disabled=!state.admin;button.title=state.admin?'Importar episodios desde AnimeLatam':'Solo la cuenta administradora puede importar';
+   button.addEventListener('click',event=>{event.stopPropagation();startAnimeLatamImport(match);});
+   meta.append(button);
+  }
+ });
+ const unmatched=animeLatamSearchItems.filter(item=>!matchedIds.has(String(item.id||item.sourceId||''))).slice(0,8);
+ if(unmatched.length){
+  const heading=document.createElement('h3');heading.className='animelatam-search-heading';heading.textContent='También disponible en AnimeLatam · Español latino';host.append(heading);
+ }
+ unmatched.forEach(item=>{
+  const article=document.createElement('article');article.className='anime-card animelatam-search-card';
+  const art=document.createElement('div');art.className='card-poster';
+  const img=document.createElement('img');img.loading='lazy';img.alt='';img.src=item.poster||'https://placehold.co/600x900/151515/eeeeee?text=Anime';
+  img.onerror=()=>{img.onerror=null;img.src='https://placehold.co/600x900/151515/eeeeee?text=Anime';};
+  const type=document.createElement('span');type.className='card-type';type.textContent='ANIMELATAM';art.append(img,type);
+  const meta=document.createElement('div');meta.className='card-meta';
+  const title=document.createElement('b');title.textContent=item.name||item.title||'Sin título';
+  const badge=document.createElement('span');badge.className='animelatam-inline-badge';badge.textContent='AnimeLatam · Español latino';title.append(' ',badge);
+  const detail=document.createElement('small');detail.textContent='Disponible en español latino';
+  const button=document.createElement('button');button.type='button';button.className='primary animelatam-import-button';button.textContent='Importar';
+  button.disabled=!state.admin;button.title=state.admin?'Importar episodios desde AnimeLatam':'Solo la cuenta administradora puede importar';
+  button.addEventListener('click',event=>{event.stopPropagation();startAnimeLatamImport(item);});
+  meta.append(title,detail,button);article.append(art,meta);host.append(article);
+ });
+ const total=localItems.length+unmatched.length;
+ $('emptyState')?.classList.toggle('hidden',total>0);
+ const count=$('catalogCount');
+ if(count)count.textContent=total+' '+(total===1?'resultado':'resultados')+' para «'+$('search').value.trim()+'»';
+}
+function queueAnimeLatamSearch(query,localItems){
+ const clean=String(query||'').trim();
+ if(!['home','anime'].includes(state.view)||clean.length<2){
+  clearTimeout(animeLatamSearchTimer);animeLatamSearchController?.abort();animeLatamSearchController=null;
+  animeLatamSearchQuery='';animeLatamSearchStatus='idle';animeLatamSearchItems=[];clearAnimeLatamSearchUI();return;
+ }
+ if(clean===animeLatamSearchQuery){
+  if(animeLatamSearchStatus==='ready')renderAnimeLatamSearchUI(localItems);
+  return;
+ }
+ animeLatamSearchQuery=clean;animeLatamSearchStatus='loading';animeLatamSearchItems=[];
+ clearTimeout(animeLatamSearchTimer);animeLatamSearchController?.abort();
+ const sequence=++animeLatamSearchSequence;
+ const count=$('catalogCount');if(count)count.textContent=(count.textContent||'')+' · Buscando AnimeLatam…';
+ $('emptyState')?.classList.add('hidden');
+ animeLatamSearchTimer=setTimeout(async()=>{
+  const controller=new AbortController();animeLatamSearchController=controller;
+  try{
+   const response=await fetch('/api/catalog?source=animelatam&mode=search&q='+encodeURIComponent(clean),{signal:controller.signal,headers:{accept:'application/json'}});
+   const payload=await response.json().catch(()=>({}));
+   if(!response.ok)throw new Error(payload.error||('HTTP '+response.status));
+   if(sequence!==animeLatamSearchSequence||controller.signal.aborted)return;
+   animeLatamSearchItems=Array.isArray(payload.data)?payload.data:[];
+   animeLatamSearchStatus='ready';render();
+  }catch(error){
+   if(controller.signal.aborted||sequence!==animeLatamSearchSequence)return;
+   animeLatamSearchStatus='error';
+   const count=$('catalogCount');if(count)count.textContent=(count.textContent||'').replace(' · Buscando AnimeLatam…','')+' · AnimeLatam no respondió';
+   $('emptyState')?.classList.toggle('hidden',localItems.length>0);
+   console.warn('Búsqueda global AnimeLatam:',error?.message||error);
+  }finally{if(animeLatamSearchController===controller)animeLatamSearchController=null;}
+ },350);
+}
 function renderHomeShelves(all){
  const host=$('homeShelves');if(!host)return;
  const rows=[];
@@ -497,7 +603,7 @@ function render(){
  $('catalogResults').classList.toggle('hidden',isHome);
  $('catalogHeading').textContent=({home:'Resultados',anime:'Anime',series:'Series',movies:'Películas',watchlist:'Mi lista',history:'Seguir viendo'})[state.view];
  $('catalog').replaceChildren(...items.map(card));$('emptyState').classList.toggle('hidden',items.length>0);
- const count=$('catalogCount');if(count)count.textContent=items.length+' '+(items.length===1?'resultado':'resultados')+(q?' para «'+rawQuery.trim()+'»':'');renderGenreChips();
+ const count=$('catalogCount');if(count)count.textContent=items.length+' '+(items.length===1?'resultado':'resultados')+(q?' para «'+rawQuery.trim()+'»':'');renderGenreChips();queueAnimeLatamSearch(rawQuery,items);
  const featured=(isHome?[...all].sort((a,b)=>(b.rating||0)-(a.rating||0))[0]:items[0])||state.titles[0];
  if(featured){$('featuredTitle').textContent=featured.name;$('featuredDescription').textContent=featured.description||'Una historia que merece ser vista.';$('hero').style.backgroundImage='linear-gradient(90deg,#080808 0%,rgba(8,8,8,.78) 32%,rgba(8,8,8,.12) 76%),linear-gradient(0deg,#080808 0%,transparent 65%),url("'+poster(featured).replace(/["\\]/g,'')+'")';$('featuredPlay').onclick=()=>featured.type==='movie'?playTitle(featured):openDetails(featured.id);$('featuredInfo').onclick=()=>openDetails(featured.id);}else{$('featuredTitle').textContent='Tu próximo anime favorito';$('featuredDescription').textContent='Añade contenido a tu biblioteca para comenzar.';$('hero').style.backgroundImage='';}
  renderContinue();if(isHome)renderHomeShelves(all);if(state.admin)renderAdmin();
