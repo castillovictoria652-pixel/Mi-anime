@@ -129,23 +129,16 @@ export function initCatalogDiscovery({supabase,canImport=()=>false,onImported=()
   activeRequestController?.abort();
   const controller=new AbortController();
   activeRequestController=controller;
-  searchButton.disabled=true;setStatus('Buscando en AnimeLatam (español latino), AniList y MyAnimeList…');results.replaceChildren();
+  searchButton.disabled=true;setStatus('Buscando títulos disponibles en español latino con AnimeLatam…');results.replaceChildren();
   try{
-   let primary=[];
-   try{primary=await searchAniList(clean,controller.signal);}catch(error){if(controller.signal.aborted)return;console.warn('AniList no disponible',error);}
+   const latam=await searchAnimeLatam(clean,controller.signal);
    if(controller.signal.aborted)return;
-   let secondary=[];
-   if(primary.length<5){try{secondary=await searchMal(clean,controller.signal);}catch(error){if(controller.signal.aborted)return;console.warn('Jikan no disponible',error);}}
-   if(controller.signal.aborted)return;
-   let latam=[];
-   try{latam=await searchAnimeLatam(clean,controller.signal);}catch(error){if(controller.signal.aborted)return;console.warn('AnimeLatam no disponible',error);}
-   if(controller.signal.aborted)return;
-   const all=[...latam,...primary,...secondary];
-   const merged=[],mergedNames=new Set();
-   for(const item of all){const key=String(item.name||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase();if(!key||mergedNames.has(key))continue;mergedNames.add(key);merged.push(item);}
-   render(merged);
-  }catch(error){if(!controller.signal.aborted)setStatus('No se pudo completar la búsqueda: '+error.message,true);}
-  finally{if(activeRequestController===controller){activeRequestController=null;searchButton.disabled=false;}}
+   render(latam);
+   if(latam.length)setStatus(latam.length+' títulos encontrados en AnimeLatam · español latino.');
+   else setStatus('AnimeLatam no encontró títulos disponibles en español latino para esa búsqueda.');
+  }catch(error){
+   if(!controller.signal.aborted)setStatus('No se pudo consultar AnimeLatam: '+error.message,true);
+  }finally{if(activeRequestController===controller){activeRequestController=null;searchButton.disabled=false;}}
  }
  async function browse(kind){
   activeRequestController?.abort();
