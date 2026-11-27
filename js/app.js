@@ -1,7 +1,7 @@
 import { createClient } from './supabase-loader.js';
 import { initRustEngine } from './rust-engine.js';
 import { createDiagnostics } from './diagnostics.js';
-import { initCatalogDiscovery } from './catalog-discovery.js?v=dub-fallback-20261127';
+import { initCatalogDiscovery } from './catalog-discovery.js?v=latam-verified-blue-player-20261127';
 import { readNativePlatform, buildIntegrationStatus } from './platform-contracts.js';
 import { createNativePlayer } from './native-player.js';
 
