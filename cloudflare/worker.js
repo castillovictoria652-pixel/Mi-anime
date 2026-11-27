@@ -472,7 +472,7 @@ export default {
           const fallbackUnitId = (url.searchParams.get("fallbackUnitId") || "").trim().slice(0, 300);
           const attempts = [{ provider, unitId, providerId }];
           if (fallbackProviderId && fallbackUnitId) attempts.push({ provider: sdkProviders.get(fallbackProviderId), unitId: fallbackUnitId, providerId: fallbackProviderId });
-          const allowedHosts = ["allanime.day","allmanga.to","wixstatic.com","wixmp.com","mp4upload.com","fast4speed.rsvp","googlevideo.com","sharepoint.com","1drv.ms","1drv.com","anineko.to","megaplay.buzz","anikototv.to","anikotoapi.site","animeparadise.moe","stream.animeparadise.moe","mangadex.org","uploads.mangadex.org","weebcentral.com","mangapill.com"];
+          const allowedHosts = ["allanime.day","allmanga.to","wixstatic.com","wixmp.com","mp4upload.com","fast4speed.rsvp","googlevideo.com","sharepoint.com","1drv.ms","1drv.com","anineko.to","megaplay.buzz","anikototv.to","anikotoapi.site","animeparadise.moe","stream.animeparadise.moe","mangadex.org","uploads.mangadex.org","weebcentral.com","mangapill.com","yourupload.com","uqload.com","streamtape.com","mixdrop.co","mixdrop.to","filemoon.sx","vidhide.com","vidguard.to","streamwish.to","voe.sx","hqq.tv","pdrain.com","doodstream.com","dood.pm","vidmoly.to","ok.ru"];
           for (const attempt of attempts) {
             if (!attempt.provider || !attempt.unitId) continue;
             const result = await attempt.provider.resolveStream(attempt.unitId, language, { signal: request.signal });
@@ -484,7 +484,7 @@ export default {
               if (target.protocol !== "https:" || !allowedHosts.some(domain => host === domain || host.endsWith("." + domain))) continue;
               const headers = {};
               for (const [key, value] of Object.entries(candidate.headers || {})) {
-                if (["referer","origin","user-agent","accept"].includes(key.toLowerCase()) && typeof value === "string" && value.length <= 1000 && !/[\\r\\n]/.test(value)) headers[key] = value;
+                if (["referer","origin","user-agent","accept"].includes(key.toLowerCase()) && typeof value === "string" && value.length <= 1000 && !/[\r\n]/.test(value)) headers[key] = value;
               }
               const encoded = btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(headers))));
               const proxy = new URL("/api/media-proxy", url.origin);
@@ -552,12 +552,36 @@ export default {
       const id = (url.searchParams.get("id") || "").trim().slice(0, 24);
       const page = Math.max(1, Math.min(20, Number(url.searchParams.get("page")) || 1));
       const type = url.searchParams.get("type") === "MANGA" ? "MANGA" : "ANIME";
-      if (!["anilist", "mal", "mangadex"].includes(source)) return json({ error: "Proveedor no permitido." }, 400);
+      if (!["anilist", "mal", "mangadex", "animelatam"].includes(source)) return json({ error: "Proveedor no permitido." }, 400);
       if (mode === "search" && query.length < 2) return json({ error: "Escribe al menos dos caracteres." }, 400);
       if (mode === "info" && !(source === "mangadex" ? /^[0-9a-f-]{36}$/i.test(id) : /^\d{1,12}$/.test(id))) return json({ error: "Identificador no válido." }, 400);
-      if (!["search", "trending", "popular", "seasonal", "top", "info"].includes(mode)) return json({ error: "Consulta no permitida." }, 400);
+      if (source === "animelatam" ? mode !== "search" : !["search", "trending", "popular", "seasonal", "top", "info"].includes(mode)) return json({ error: "Consulta no permitida." }, 400);
       try {
         let upstream, init = { headers: { "Accept": "application/json" } };
+        if (source === "animelatam") {
+          const catalogs = ["animeav1", "henaojara", "latanime"];
+          const results = await Promise.all(catalogs.map(async catalog => {
+            const endpoint = "https://anine-latam.vercel.app/catalog/series/" + catalog + "/search=" + encodeURIComponent(query) + ".json";
+            try {
+              const response = await fetch(endpoint, { headers: { "Accept": "application/json", "User-Agent": "Mozilla/5.0 MiAnime/1.0" }, signal: request.signal });
+              if (!response.ok) return [];
+              const payload = await response.json();
+              const entries = Array.isArray(payload?.metas) ? payload.metas : Array.isArray(payload?.data) ? payload.data : [];
+              return entries.map(item => ({id:String(item.id||""),type:item.type||"series",name:String(item.name||item.title||"Sin título"),poster:item.poster||item.background||"",description:item.description||"",genres:Array.isArray(item.genres)?item.genres:[],releaseInfo:item.releaseInfo||item.year||"",source:"AnimeLatam"})).filter(item=>item.id&&item.name!=="Sin título");
+            } catch (error) {
+              if (error?.name === "AbortError") throw error;
+              return [];
+            }
+          }));
+          const unique = new Map();
+          for (const item of results.flat()) {
+            const key = item.name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+            if (!unique.has(key)) unique.set(key, item);
+          }
+          const response = json({ data: Array.from(unique.values()) });
+          response.headers.set("Cache-Control", "public, max-age=120, s-maxage=300");
+          return response;
+        }
         if (source === "anilist") {
           const fields = `id idMal type format status season seasonYear episodes duration averageScore genres tags { name rank } description(asHtml:false) coverImage { extraLarge large } bannerImage title { romaji english native userPreferred } startDate { year month day } endDate { year month day } studios(isMain:true) { nodes { name } } relations { edges { relationType(version:2) node { id type format title { romaji english } coverImage { large } } } } characters(perPage:10, sort:ROLE) { edges { role node { name { full } image { large } } voiceActors(language:JAPANESE, sort:RELEVANCE) { name { full } } } } recommendations(perPage:6) { nodes { mediaRecommendation { id title { romaji english } coverImage { large } } } } streamingEpisodes { title thumbnail url site } `;
           let gql, variables;
