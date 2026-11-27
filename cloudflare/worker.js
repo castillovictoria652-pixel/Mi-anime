@@ -571,54 +571,61 @@ export default {
           const title = (url.searchParams.get("title") || "").trim().slice(0, 160);
           const episodeNumber = Math.max(1, Math.min(10000, Number(url.searchParams.get("episode")) || 1));
           if (!title) return json({ error: "Falta el título para buscar los subtítulos." }, 400);
-          const subtitleProvider = sdkProviders.get("animeparadise");
-          if (!subtitleProvider || typeof subtitleProvider.fetchUnitTracks !== "function") {
-            return json({ data: { subtitles: [], reason: "El proveedor de subtítulos no está disponible." } });
-          }
           const normalize = value => String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
           const wanted = normalize(title);
-          const matches = await subtitleProvider.search(title, { signal: request.signal });
-          const match = (matches || []).find(item => {
-            const candidate = normalize(item.title || item.name);
-            return candidate && (candidate === wanted || candidate.startsWith(wanted + " ") || wanted.startsWith(candidate + " "));
-          });
-          if (!match) return json({ data: { subtitles: [], reason: "AnimeParadise no tiene una coincidencia exacta del anime." } });
-          const units = await subtitleProvider.fetchContentUnits(match.id, { signal: request.signal });
-          const unit = (units || []).find((item, index) => (Number(item.number) || index + 1) === episodeNumber);
-          if (!unit) return json({ data: { subtitles: [], reason: "No se encontró el mismo número de episodio en el catálogo de subtítulos." } });
-          let trackInfo = null;
-          try { trackInfo = await subtitleProvider.fetchUnitTracks(unit.id, "sub", { signal: request.signal }); }
-          catch (error) { console.info("No se pudieron consultar las pistas externas:", error?.message || error); }
-          let tracks = Array.isArray(trackInfo?.subtitles) ? trackInfo.subtitles : [];
-          if (!tracks.length) {
+          const subtitleProviders = ["animeparadise", "anikoto", "megaplay"];
+          const allowedSubtitleHosts = ["animeparadise.moe", "anikototv.to", "anikotoapi.site", "megaplay.buzz"];
+          for (const subtitleProviderId of subtitleProviders) {
+            const subtitleProvider = sdkProviders.get(subtitleProviderId);
+            if (!subtitleProvider) continue;
             try {
-              const resolved = await subtitleProvider.resolveStream(unit.id, "sub", { signal: request.signal });
-              tracks = resolved?.type === "video" ? (resolved.streams || []).flatMap(stream => stream.subtitles || []) : [];
-            } catch (error) { console.info("No se pudieron resolver subtítulos externos:", error?.message || error); }
-          }
-          const allowedSubtitleHosts = ["animeparadise.moe", "stream.animeparadise.moe", "api.animeparadise.moe"];
-          const output = [];
-          for (const track of tracks) {
-            const language = String(track?.language || "").trim();
-            if (!/^es(?:[-_]|$)/i.test(language) && !/español|spanish/i.test(String(track?.label || ""))) continue;
-            let target;
-            try { target = new URL(track.url); } catch (_) { continue; }
-            const host = target.hostname.toLowerCase();
-            if (target.protocol !== "https:" || !allowedSubtitleHosts.some(domain => host === domain || host.endsWith("." + domain))) continue;
-            try {
-              const headers = { "Accept": "text/vtt,text/plain,*/*", "User-Agent": "Mozilla/5.0 MiAnime/1.0", "Referer": "https://animeparadise.moe/" };
-              for (const [key, value] of Object.entries(trackInfo?.headers || {})) {
-                if (["referer", "origin", "user-agent", "accept"].includes(key.toLowerCase()) && typeof value === "string" && value.length <= 1000 && !/[\r\n]/.test(value)) headers[key] = value;
+              const matches = await subtitleProvider.search(title, { signal: request.signal });
+              const match = (matches || []).find(item => {
+                const candidate = normalize(item.title || item.name);
+                return candidate && (candidate === wanted || candidate.startsWith(wanted + " ") || wanted.startsWith(candidate + " "));
+              });
+              if (!match) continue;
+              const units = await subtitleProvider.fetchContentUnits(match.id, { signal: request.signal });
+              const unit = (units || []).find((item, index) => (Number(item.number) || index + 1) === episodeNumber);
+              if (!unit) continue;
+              let trackInfo = null;
+              if (typeof subtitleProvider.fetchUnitTracks === "function") {
+                try { trackInfo = await subtitleProvider.fetchUnitTracks(unit.id, "sub", { signal: request.signal }); }
+                catch (error) { console.info("No se pudieron consultar pistas de " + subtitleProviderId + ":", error?.message || error); }
               }
-              const response = await fetch(target.href, { headers, redirect: "follow", signal: request.signal });
-              if (!response.ok) continue;
-              const text = await response.text();
-              if (!text.trim() || text.length > 10 * 1024 * 1024 || !/-->/m.test(text)) continue;
-              output.push({ language: language || "es", label: String(track.label || "Español"), format: String(track.format || (target.pathname.toLowerCase().endsWith(".srt") ? "srt" : "vtt")).toLowerCase(), text });
-              if (output.length >= 2) break;
-            } catch (error) { console.info("Falló la descarga de una pista de subtítulos:", error?.message || error); }
+              let tracks = Array.isArray(trackInfo?.subtitles) ? trackInfo.subtitles : [];
+              if (!tracks.length) {
+                try {
+                  const resolved = await subtitleProvider.resolveStream(unit.id, "sub", { signal: request.signal });
+                  tracks = resolved?.type === "video" ? (resolved.streams || []).flatMap(stream => stream.subtitles || []) : [];
+                  if (!trackInfo && resolved?.type === "video") trackInfo = { headers: resolved.streams?.[0]?.headers || {} };
+                } catch (error) { console.info("No se pudieron resolver pistas de " + subtitleProviderId + ":", error?.message || error); }
+              }
+              for (const track of tracks) {
+                const language = String(track?.language || "").trim();
+                if (!/^es(?:[-_]|$)/i.test(language) && !/español|spanish/i.test(String(track?.label || ""))) continue;
+                let target;
+                try { target = new URL(track.url); } catch (_) { continue; }
+                const host = target.hostname.toLowerCase();
+                if (target.protocol !== "https:" || !allowedSubtitleHosts.some(domain => host === domain || host.endsWith("." + domain))) continue;
+                try {
+                  const headers = { "Accept": "text/vtt,text/plain,*/*", "User-Agent": "Mozilla/5.0 MiAnime/1.0" };
+                  for (const [key, value] of Object.entries(trackInfo?.headers || {})) {
+                    if (["referer", "origin", "user-agent", "accept"].includes(key.toLowerCase()) && typeof value === "string" && value.length <= 1000 && !/[\r\n]/.test(value)) headers[key] = value;
+                  }
+                  const response = await fetch(target.href, { headers, redirect: "follow", signal: request.signal });
+                  if (!response.ok) continue;
+                  const text = await response.text();
+                  if (!text.trim() || text.length > 10 * 1024 * 1024 || !/-->/m.test(text)) continue;
+                  return json({ data: { subtitles: [{ language: language || "es", label: String(track.label || "Español"), format: String(track.format || (target.pathname.toLowerCase().endsWith(".srt") ? "srt" : "vtt")).toLowerCase(), text, provider: subtitleProviderId }] } });
+                } catch (error) { console.info("Falló la descarga de subtítulos de " + subtitleProviderId + ":", error?.message || error); }
+              }
+            } catch (error) {
+              if (error?.name === "AbortError") throw error;
+              console.info("Proveedor de subtítulos no disponible (" + subtitleProviderId + "):", error?.message || error);
+            }
           }
-          return json({ data: { subtitles: output, reason: output.length ? "" : "No hay una pista de subtítulos en español para este episodio." } });
+          return json({ data: { subtitles: [], reason: "No se encontró una pista de subtítulos en español para este episodio en las fuentes alternativas." } });
         }
         if (url.pathname === "/api/anime/play") {
           const fallbackProviderId = (url.searchParams.get("fallbackProvider") || "").toLowerCase();
