@@ -600,6 +600,14 @@ export default {
 
     if (url.pathname === "/api/netflix-catalog") {
       if (request.method !== "GET") return json({ error: "Método no permitido." }, 405);
+      const authorization = request.headers.get("Authorization") || "";
+      if (!authorization.startsWith("Bearer ")) return json({ error: "Inicia sesión como administrador para usar Netflix." }, 401);
+      const authCheck = await fetch("https://decgateulvuuxofksmii.supabase.co/auth/v1/user", {
+        headers: { "Authorization": authorization, "apikey": "sb_publishable_uoeZPmJbAQeDh-lrS27F0g_ZqE8HfWk", "Accept": "application/json" },
+        signal: request.signal
+      });
+      const authUser = authCheck.ok ? await authCheck.json().catch(() => null) : null;
+      if (authUser?.email?.toLowerCase() !== "castillovictoria652@gmail.com") return json({ error: "Solo el administrador principal puede consultar esta fuente." }, 403);
       const apiKey = env.WATCHMODE_API_KEY;
       if (!apiKey) return json({ error: "La fuente Netflix aún no está configurada. Añade WATCHMODE_API_KEY como secreto del Worker en Cloudflare." }, 503);
       const mode = (url.searchParams.get("mode") || "browse").toLowerCase();
