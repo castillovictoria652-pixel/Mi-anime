@@ -435,7 +435,7 @@ function initAnimeLatamPanel({canImport=()=>false}={}){
    importButton.addEventListener('click',()=>{
     if(!canImport()){set('Inicia sesión como administrador para importar títulos.',true);return;}
     importButton.disabled=true;importButton.textContent='Enviando…';
-    const idMatch=item.id.match(/(?:anilist:)?(\\d+)/i);
+    const idMatch=item.id.match(/(?:anilist:)?(\d+)/i);
     window.dispatchEvent(new CustomEvent('mi-anime:import-title',{detail:{title:item.name,anilistId:idMatch?idMatch[1]:''}}));
     set('Se envió '+item.name+' al importador. Revisa el resultado en Fuentes de episodios, en la pestaña Descubrir.');
     importButton.textContent='Enviado ✓';
