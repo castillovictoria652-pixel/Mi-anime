@@ -97,9 +97,9 @@ export function initCatalogDiscovery({supabase,canImport=()=>false,onImported=()
    const score=document.createElement('p');score.className='metadata-score';score.textContent='Puntuación: '+(Number(item.rating)||0).toFixed(1)+'/10';
    const desc=document.createElement('p');desc.className='metadata-description';desc.textContent=item.description||'Sin sinopsis disponible.';
    const genres=document.createElement('p');genres.className='muted';genres.textContent=(item.genres||[]).join(' · ');
-   const add=document.createElement('button');add.type='button';add.className='primary';add.textContent=item.catalogType==='MANGA'?'MangaDex · Ficha de manga':'Buscar episodios en todos los proveedores';
+   const add=document.createElement('button');add.type='button';add.className='primary';add.textContent=item.catalogType==='MANGA'?'MangaDex · Ficha de manga':'Importar episodios';
    if(item.catalogType==='MANGA'){add.disabled=true;add.title='Los mangas se consultan desde MangaDex; no se importan a la tabla de series.';}else add.addEventListener('click',()=>importItem(index,add));
-   body.append(heading,meta,score,desc,genres,add);if(item.source==='AniList'&&item.catalogType!=='MANGA'){const details=document.createElement('button');details.type='button';details.className='secondary';details.textContent='Ver ficha completa';details.addEventListener('click',()=>showDetails(item,body,details));body.append(details);}card.append(image,body);fragment.append(card);
+   body.append(heading,meta,score,desc,genres,add);card.append(image,body);fragment.append(card);
   });
   results.append(fragment);
   setStatus(items.length+' resultados encontrados.');
@@ -150,16 +150,12 @@ export function initCatalogDiscovery({supabase,canImport=()=>false,onImported=()
  }
  async function importItem(index,button){
   const item=currentItems[index];if(!item)return;
-  // AniList/MAL solo aportan metadatos: nunca crear una ficha vacía desde aquí.
-  const providerSource=document.getElementById('providerSource');
-  const providerSearch=document.getElementById('providerSearchButton');
-  if(!providerSource||!providerSearch){setStatus('El buscador de episodios no está disponible.',true);return;}
-  searchInput.value=item.name;
-  providerSource.value='auto';
-  providerSource.dispatchEvent(new Event('change'));
-  setStatus('Buscando episodios reproducibles de '+item.name+' en todos los proveedores…');
-  providerSearch.click();
+  if(item.catalogType==='MANGA'){setStatus('Los mangas no se importan como episodios de anime.',true);return;}
+  button.disabled=true;
+  setStatus('Preparando importación de '+item.name+'…');
+  window.dispatchEvent(new CustomEvent('mi-anime:import-title',{detail:{title:item.name,anilistId:item.source==='AniList'?String(item.sourceId):''}}));
   document.getElementById('providerResults')?.scrollIntoView({behavior:'smooth',block:'start'});
+  button.disabled=false;
  }
 
  searchButton.addEventListener('click',()=>runSearch(searchInput.value));
@@ -167,28 +163,6 @@ export function initCatalogDiscovery({supabase,canImport=()=>false,onImported=()
  mangaButton?.addEventListener('click',()=>runMangaSearch(searchInput.value));
  searchInput.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();runSearch(searchInput.value);}});
 
- async function showDetails(item,body,button){
-  if(button.dataset.loaded==='true'){body.querySelector('.metadata-full-details')?.classList.toggle('hidden');return;}
-  button.disabled=true;button.textContent='Cargando ficha…';
-  try{
-   const response=await fetch(CATALOG_ENDPOINT+'?source=anilist&mode=info&id='+encodeURIComponent(item.sourceId)+'&type=ANIME',{headers:{accept:'application/json'}});
-   if(!response.ok)throw new Error('HTTP '+response.status);
-   const payload=await response.json(),media=payload?.data?.Media;
-   if(!media)throw new Error('AniList no devolvió la ficha.');
-   const panel=document.createElement('section');panel.className='metadata-full-details';
-   const addLine=(label,value)=>{if(!value)return;const p=document.createElement('p');p.textContent=label+': '+value;panel.append(p);};
-   if(media.bannerImage){const banner=document.createElement('img');banner.loading='lazy';banner.alt='';banner.src=media.bannerImage;banner.style.cssText='width:100%;max-height:150px;object-fit:cover;border-radius:10px';panel.append(banner);}
-   addLine('Estado',media.status);addLine('Temporada',[media.season,media.seasonYear].filter(Boolean).join(' '));addLine('Duración',media.duration?media.duration+' min por episodio':'');addLine('Estudio',(media.studios?.nodes||[]).map(x=>x.name).join(', '));
-   addLine('Etiquetas',(media.tags||[]).slice(0,8).map(x=>x.name).join(' · '));
-   addLine('Relaciones',(media.relations?.edges||[]).map(x=>(x.relationType||'').replaceAll('_',' ')+': '+(x.node?.title?.english||x.node?.title?.romaji||'')).join(' · '));
-   addLine('Personajes',(media.characters?.edges||[]).slice(0,8).map(x=>x.node?.name?.full).filter(Boolean).join(' · '));
-   addLine('Recomendaciones',(media.recommendations?.nodes||[]).map(x=>x.mediaRecommendation?.title?.english||x.mediaRecommendation?.title?.romaji).filter(Boolean).join(' · '));
-   const episodes=media.streamingEpisodes||[];
-   if(episodes.length){const label=document.createElement('p');label.textContent='Episodios / referencias externas:';panel.append(label);episodes.slice(0,8).forEach(ep=>{if(!ep.url)return;try{const url=new URL(ep.url);if(url.protocol!=='https:')return;const a=document.createElement('a');a.href=url.href;a.target='_blank';a.rel='noopener noreferrer';a.textContent=ep.title||ep.site||'Abrir referencia';a.style.display='block';panel.append(a);}catch{}});}
-   body.append(panel);button.dataset.loaded='true';button.textContent='Ocultar ficha';
-  }catch(error){button.textContent='No se pudo cargar la ficha';button.title=error.message;}
-  finally{button.disabled=false;}
- }
  async function runMangaSearch(term){const clean=String(term||'').trim();if(clean.length<2){setStatus('Escribe al menos dos caracteres para buscar manga.',true);return;}activeRequestController?.abort();const controller=new AbortController();activeRequestController=controller;searchButton.disabled=true;if(mangaButton)mangaButton.disabled=true;setStatus('Buscando manga en MangaDex…');results.replaceChildren();try{const response=await fetch(CATALOG_ENDPOINT+'?source=mangadex&mode=search&q='+encodeURIComponent(clean),{signal:controller.signal,headers:{accept:'application/json'}});if(!response.ok)throw new Error('HTTP '+response.status);const payload=await response.json();const items=(payload.data||[]).map(entry=>{const attrs=entry.attributes||{},cover=(entry.relationships||[]).find(rel=>rel.type==='cover_art')?.attributes?.fileName;const title=attrs.title?.en||Object.values(attrs.title||{})[0]||'Sin título';return {source:'MangaDex',sourceId:entry.id,name:title,description:attrs.description?.en||'',poster:cover?'https://uploads.mangadex.org/covers/'+entry.id+'/'+cover+'.256.jpg':'',genres:(attrs.tags||[]).map(tag=>tag.attributes?.name?.en).filter(Boolean),rating:0,episodes:null,year:attrs.year||null,format:'MANGA',catalogType:'MANGA'};});render(items);setStatus(items.length+' mangas encontrados en MangaDex.');}catch(error){if(!controller.signal.aborted)setStatus('No se pudo consultar MangaDex: '+error.message,true);}finally{if(activeRequestController===controller){activeRequestController=null;searchButton.disabled=false;if(mangaButton)mangaButton.disabled=false;}}}
  document.querySelectorAll('[data-metadata-browse]').forEach(button=>button.addEventListener('click',()=>browse(button.dataset.metadataBrowse)));
  initProviderDiscovery({supabase,canImport,onImported});
