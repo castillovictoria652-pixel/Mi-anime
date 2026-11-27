@@ -64,3 +64,8 @@
  #adminStreamx .streamx-card-title{font-size:14px}
  #adminStreamx .streamx-results-head{margin-top:16px}
 }
+
+/* Import action separated from card body to keep it visible on mobile and desktop */
+#adminStreamx .streamx-import-row{grid-column:1/-1;display:block!important;width:100%;min-width:0;margin-top:2px;position:relative;z-index:4}
+#adminStreamx .streamx-import-row .streamx-import-button{display:flex!important;visibility:visible!important;opacity:1!important;width:100%!important;min-height:46px!important;align-items:center!important;justify-content:center!important;gap:8px!important;border:1px solid #a78bfa!important;border-radius:11px!important;background:linear-gradient(110deg,#7c3aed,#4f46e5)!important;color:#fff!important;font-size:12px!important;font-weight:900!important;letter-spacing:.04em!important;box-shadow:0 8px 22px rgba(99,102,241,.32)!important;cursor:pointer!important}
+#adminStreamx .streamx-import-row .streamx-import-button:active{transform:scale(.98)}
