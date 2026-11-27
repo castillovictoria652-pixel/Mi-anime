@@ -598,6 +598,78 @@ export default {
       }
     }
 
+    if (url.pathname === "/api/netflix-catalog") {
+      if (request.method !== "GET") return json({ error: "Método no permitido." }, 405);
+      const authorization = request.headers.get("Authorization") || "";
+      if (!authorization.startsWith("Bearer ")) return json({ error: "Inicia sesión como administrador para usar Netflix." }, 401);
+      const authCheck = await fetch("https://decgateulvuuxofksmii.supabase.co/auth/v1/user", {
+        headers: { "Authorization": authorization, "apikey": "sb_publishable_uoeZPmJbAQeDh-lrS27F0g_ZqE8HfWk", "Accept": "application/json" },
+        signal: request.signal
+      });
+      const authUser = authCheck.ok ? await authCheck.json().catch(() => null) : null;
+      if (authUser?.email?.toLowerCase() !== "castillovictoria652@gmail.com") return json({ error: "Solo el administrador principal puede consultar esta fuente." }, 403);
+      const apiKey = env.WATCHMODE_API_KEY;
+      if (!apiKey) return json({ error: "La fuente Netflix aún no está configurada. Añade WATCHMODE_API_KEY como secreto del Worker en Cloudflare." }, 503);
+      const mode = (url.searchParams.get("mode") || "browse").toLowerCase();
+      const region = (url.searchParams.get("region") || "DO").toUpperCase();
+      const type = (url.searchParams.get("type") || "all").toLowerCase();
+      const query = (url.searchParams.get("q") || "").trim().slice(0, 100);
+      const page = Math.max(1, Math.min(20, Number(url.searchParams.get("page")) || 1));
+      if (!/^[A-Z]{2}$/.test(region) || !["all", "movie", "tv"].includes(type) || !["browse", "search"].includes(mode)) return json({ error: "Parámetros de catálogo no válidos." }, 400);
+      if (mode === "search" && query.length < 2) return json({ error: "Escribe al menos dos caracteres." }, 400);
+      const headers = { "Accept": "application/json", "X-API-Key": apiKey };
+      const api = async (path) => {
+        const response = await fetch("https://api.watchmode.com/v1" + path, { headers, signal: request.signal });
+        const body = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          const message = body?.statusMessage || body?.errorMessage || body?.message || "Watchmode HTTP " + response.status;
+          throw new Error(message);
+        }
+        return body;
+      };
+      try {
+        const sources = await api("/sources/?regions=" + region + "&types=sub");
+        const sourceRows = Array.isArray(sources) ? sources : (sources?.sources || []);
+        const netflix = sourceRows.find(source => /netflix/i.test(source?.name || ""));
+        if (!netflix?.id && !netflix?.source_id) return json({ error: "Watchmode no devuelve Netflix como servicio de suscripción para " + region + "." }, 404);
+        const sourceId = netflix.id || netflix.source_id;
+        let titles = [];
+        if (mode === "browse") {
+          const types = type === "all" ? "movie,tv" : type;
+          const list = await api("/list-titles/?source_ids=" + encodeURIComponent(String(sourceId)) + "&regions=" + region + "&types=" + types + "&sort_by=popularity_desc&page=" + page + "&limit=20");
+          titles = Array.isArray(list) ? list : (list?.titles || list?.title_results || list?.results || list?.data || []);
+        } else {
+          const results = await api("/search/?search_field=name&search_value=" + encodeURIComponent(query));
+          const matches = (results?.title_results || results?.results || []).filter(item => type === "all" || String(item?.type || "").toLowerCase() === type).slice(0, 12);
+          const checked = await Promise.all(matches.map(async item => {
+            try {
+              const available = await api("/title/" + encodeURIComponent(String(item.id)) + "/sources/?regions=" + region);
+              const rows = Array.isArray(available) ? available : (available?.sources || []);
+              const match = rows.find(row => Number(row?.source_id) === Number(sourceId) || /netflix/i.test(row?.name || ""));
+              return match ? { ...item, netflix_url: match.web_url || "https://www.netflix.com/", netflix_region: region } : null;
+            } catch { return null; }
+          }));
+          titles = checked.filter(Boolean);
+        }
+        const normalized = titles.map(item => ({
+          id: item.id || item.title_id,
+          title: item.title || item.name || "Título sin nombre",
+          type: String(item.type || "").toLowerCase(),
+          year: item.year || item.release_year || null,
+          poster: item.poster || item.image_url || item.poster_url || "",
+          overview: item.plot_overview || item.overview || item.description || "",
+          netflixUrl: item.netflix_url || item.web_url || "https://www.netflix.com/",
+          region
+        }));
+        const response = json({ source: "Netflix", region, page, results: normalized, total: titles.length });
+        response.headers.set("Cache-Control", "public, max-age=180, s-maxage=300");
+        return response;
+      } catch (error) {
+        if (error?.name === "AbortError") return json({ error: "La consulta fue cancelada." }, 408);
+        return json({ error: "No se pudo consultar Netflix en Watchmode: " + (error?.message || "error desconocido") }, 502);
+      }
+    }
+
     return env.ASSETS.fetch(request);
   }
 };
