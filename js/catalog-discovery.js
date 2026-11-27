@@ -325,8 +325,9 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
       const streamDiagnostics=[];
       // Las fuentes de reproducción actuales siguen usando api/media-proxy?url= a través del Worker.
       const playableProvider=async(unit,providerId)=>{
-       const declared=Array.isArray(unit.availableLanguages)?unit.availableLanguages:[];
-       const languages=declared.length?[...new Set(declared.map(value=>String(value||'').toLowerCase()).filter(value=>['sub','dub','raw'].includes(value)))]:['sub','dub','raw'];
+       const declared=Array.isArray(unit.availableLanguages)?unit.availableLanguages.map(value=>String(value||'').toLowerCase()):[];
+       // Mi Anime prioriza exclusivamente audio doblado; nunca importa subtítulos/raw como si fueran latino.
+       const languages=declared.length?(declared.includes('dub')?['dub']:[]):['dub'];
        const reasons=[];
        for(const language of languages){
         try{
@@ -434,7 +435,8 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
        addButton(row,'Resolver vídeo',async()=>{
         const resolve=row.querySelector('button');resolve.disabled=true;set('Resolviendo '+label.textContent+' en '+itemProvider+'…');
         try{
-         const language=Array.isArray(unit.availableLanguages)&&unit.availableLanguages.includes('sub')?'sub':(unit.availableLanguages?.[0]||'sub');
+         const language=Array.isArray(unit.availableLanguages)&&unit.availableLanguages.length?(unit.availableLanguages.includes('dub')?'dub':''): 'dub';
+         if(!language)throw new Error('Esta fuente no declara doblaje disponible; se omite para respetar el idioma solicitado.');
          const resolved=await call('anime/play',{provider:itemProvider,unitId:unit.id,language,resolve:'json'});
          const target=new URL(resolved?.url||'',location.href);
          if(target.origin!==location.origin||target.pathname!=='/api/media-proxy')throw new Error('El proveedor no devolvió una ruta reproducible.');
