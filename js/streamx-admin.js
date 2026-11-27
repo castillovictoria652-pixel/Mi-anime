@@ -66,6 +66,12 @@
    const previewDescription=make('p','muted',sourceDescription||'StreamX no proporcionó una sinopsis para este título.');
    const details=make('p','muted','ID de StreamX: '+String(item.id||item.imdb_id||item.imdbId||'No disponible'));
    preview.append(previewTitle,previewDescription,details);
+   if(type==='anime'){
+    const previewImportButton=make('button','primary','Importar anime');
+    previewImportButton.type='button';
+    previewImportButton.addEventListener('click',()=>requestImport(item));
+    preview.append(previewImportButton);
+   }
    const actions=make('div','discovery-actions');
    const previewButton=make('button','secondary','Previsualizar');
    previewButton.type='button';
@@ -78,12 +84,6 @@
     if(opening&&sourceDescription)previewDescription.textContent=await toSpanish(sourceDescription);
    });
    actions.append(previewButton);
-   if(type==='anime'){
-    const importButton=make('button','primary','Importar anime');
-    importButton.type='button';
-    importButton.addEventListener('click',()=>requestImport(item));
-    actions.append(importButton);
-   }
    body.append(actions,preview);
    card._title=title;
    card._sourceTitle=spanishField(item,['title_es','name_es','localizedTitle','spanishTitle'])||itemTitle(item);
