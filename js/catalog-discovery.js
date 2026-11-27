@@ -155,7 +155,7 @@ export function initCatalogDiscovery({supabase,canImport=()=>false,onImported=()
    const combined=ani.map(item=>{
     const names=[item.name,item.title?.english,item.title?.romaji,item.title?.native].filter(Boolean);
     const match=latam.find(candidate=>names.some(name=>matchTitle(name,candidate.name)));
-    if(match)matchedLatam.add(match.id);
+    if(match)matchedLatam.add(match.sourceId);
     return match?{...item,animelatam:match}:item;
    });
    // Si AnimeLatam tiene una variante o título que AniList no devolvió,
@@ -220,7 +220,7 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
  const sourceSelect=document.getElementById('providerSource'),searchInput=document.getElementById('metadataSearch'),searchButton=document.getElementById('providerSearchButton'),results=document.getElementById('providerResults'),status=document.getElementById('providerStatus');
  if(!sourceSelect||!searchInput||!searchButton||!results||!status)return;
  let controller=null,pendingImport=null;
- const providerIds=['allmanga','animeparadise','anikoto','megaplay','gogoanime'];
+ const providerIds=['animelatam','allmanga','animeparadise','anikoto','megaplay','gogoanime'];
  const preferenceKey='mi-anime-provider-preference-v2';
  try{const saved=localStorage.getItem(preferenceKey);if(saved&&[...sourceSelect.options].some(option=>option.value===saved))sourceSelect.value=saved;}catch(_){}
  sourceSelect.addEventListener('change',()=>{try{localStorage.setItem(preferenceKey,sourceSelect.value);}catch(_){}});
@@ -229,6 +229,11 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
   const detail=event.detail||{},title=String(detail.title||'').trim();
   if(!title)return;
   pendingImport={title,anilistId:String(detail.anilistId||'').replace(/^anilist:/i,'').replace(/[^0-9]/g,'')};
+  if(canImport()){
+   const adminModal=document.getElementById('adminModal');
+   if(adminModal&&!adminModal.classList.contains('open'))document.getElementById('adminOpen')?.click();
+   document.querySelector('[data-admin-tab="discovery"]')?.click();
+  }
   searchInput.value=title;
   if([...sourceSelect.options].some(option=>option.value==='auto'))sourceSelect.value='auto';
   sourceSelect.dispatchEvent(new Event('change'));
