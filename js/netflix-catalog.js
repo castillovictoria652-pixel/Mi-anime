@@ -8,9 +8,11 @@ export function initNetflixCatalogDiscovery({ canSearch = () => false, getAccess
   const browseButton = $("netflixBrowseButton");
   const status = $("netflixStatus");
   const results = $("netflixResults");
-  if (!search || !region || !type || !searchButton || !browseButton || !status || !results) return;
+  const loadMoreButton = $("netflixLoadMoreButton");
+  if (!search || !region || !type || !searchButton || !browseButton || !status || !results || !loadMoreButton) return;
 
   let controller = null;
+  let currentPage = 1;
   const setStatus = (message, error = false) => {
     status.textContent = message;
     status.classList.toggle("error", error);
@@ -21,8 +23,8 @@ export function initNetflixCatalogDiscovery({ canSearch = () => false, getAccess
       return url.protocol === "https:" ? url.href : "https://www.netflix.com/";
     } catch { return "https://www.netflix.com/"; }
   };
-  function render(items) {
-    results.replaceChildren();
+  function render(items, append = false) {
+    if (!append) results.replaceChildren();
     if (!items.length) {
       setStatus("No encontramos títulos de Netflix para esos criterios en este país.");
       return;
@@ -59,9 +61,10 @@ export function initNetflixCatalogDiscovery({ canSearch = () => false, getAccess
       fragment.append(card);
     });
     results.append(fragment);
-    setStatus(items.length + " títulos encontrados. La disponibilidad corresponde a " + region.value + ".");
+    loadMoreButton.classList.toggle("hidden", items.length < 20);
+    setStatus((append ? "Se añadieron " : "") + items.length + " títulos. La disponibilidad corresponde a " + region.value + ".");
   }
-  async function requestCatalog(mode) {
+  async function requestCatalog(mode, append = false) {
     if (!canSearch()) {
       setStatus("Inicia sesión como administrador para consultar esta fuente.", true);
       return;
@@ -72,15 +75,17 @@ export function initNetflixCatalogDiscovery({ canSearch = () => false, getAccess
       search.focus();
       return;
     }
+    if (!append) currentPage = 1;
+    else currentPage += 1;
     controller?.abort();
     controller = new AbortController();
     const active = controller;
     searchButton.disabled = true;
     browseButton.disabled = true;
-    results.replaceChildren();
+    if (!append) { results.replaceChildren(); loadMoreButton.classList.add("hidden"); }
     setStatus(mode === "browse" ? "Cargando el catálogo de Netflix…" : "Buscando títulos y verificando su disponibilidad en Netflix…");
     try {
-      const params = new URLSearchParams({ mode, region: region.value, type: type.value, page: "1" });
+      const params = new URLSearchParams({ mode, region: region.value, type: type.value, page: String(currentPage) });
       if (mode === "search") params.set("q", query);
       const accessToken = await getAccessToken();
       if (!accessToken) throw new Error("Tu sesión de administrador ha expirado. Inicia sesión nuevamente.");
@@ -91,7 +96,7 @@ export function initNetflixCatalogDiscovery({ canSearch = () => false, getAccess
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(payload.error || "HTTP " + response.status);
       if (controller !== active) return;
-      render(payload.results || []);
+      render(payload.results || [], append);
     } catch (error) {
       if (error.name !== "AbortError" && controller === active) setStatus(error.message || "No se pudo cargar Netflix.", true);
     } finally {
@@ -104,9 +109,10 @@ export function initNetflixCatalogDiscovery({ canSearch = () => false, getAccess
   }
   searchButton.addEventListener("click", () => requestCatalog("search"));
   browseButton.addEventListener("click", () => requestCatalog("browse"));
+  loadMoreButton.addEventListener("click", () => requestCatalog("browse", true));
   search.addEventListener("keydown", event => {
     if (event.key === "Enter") { event.preventDefault(); requestCatalog("search"); }
   });
-  region.addEventListener("change", () => results.replaceChildren());
-  type.addEventListener("change", () => results.replaceChildren());
+  region.addEventListener("change", () => { results.replaceChildren(); loadMoreButton.classList.add("hidden"); currentPage = 1; });
+  type.addEventListener("change", () => { results.replaceChildren(); loadMoreButton.classList.add("hidden"); currentPage = 1; });
 }
