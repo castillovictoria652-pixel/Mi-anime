@@ -462,7 +462,7 @@ export default {
         if (url.pathname === "/api/anime/latam/play") {
           const anilistId = (url.searchParams.get("anilistId") || "").trim();
           const episode = (url.searchParams.get("episode") || "").trim();
-          if (!/^\\d{1,12}$/.test(anilistId) || !/^\\d{1,4}(?:\\.\\d+)?$/.test(episode)) return json({ error: "Se requiere un ID de AniList y un número de episodio válidos." }, 400);
+          if (!/^\d{1,12}$/.test(anilistId) || !/^\d{1,4}(?:\.\d+)?$/.test(episode)) return json({ error: "Se requiere un ID de AniList y un número de episodio válidos." }, 400);
           const addonUrl = "https://anine-latam.vercel.app/stream/anime/anilist:" + anilistId + ":" + episode + ".json";
           try {
             const upstream = await fetch(addonUrl, { headers: { "Accept": "application/json", "User-Agent": "Mozilla/5.0 MiAnime/1.0" }, signal: request.signal });
@@ -477,11 +477,11 @@ export default {
               let target; try { target = new URL(stream.url || ""); } catch (_) { continue; }
               if (target.protocol !== "https:" || !isAllowed(target.hostname.toLowerCase())) continue;
               const sourceHeaders = stream?.behaviorHints?.proxyHeaders?.request || {}, headers = {};
-              for (const [key, value] of Object.entries(sourceHeaders)) if (["referer","origin","user-agent","accept"].includes(key.toLowerCase()) && typeof value === "string" && value.length <= 1000 && !/[\\r\\n]/.test(value)) headers[key] = value;
+              for (const [key, value] of Object.entries(sourceHeaders)) if (["referer","origin","user-agent","accept"].includes(key.toLowerCase()) && typeof value === "string" && value.length <= 1000 && !/[\r\n]/.test(value)) headers[key] = value;
               const encoded = btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(headers))));
               const proxy = new URL("/api/media-proxy", url.origin); proxy.searchParams.set("url", target.href);
               if (Object.keys(headers).length) proxy.searchParams.set("h", encoded);
-              const isHLS = /\\.m3u8(?:$|[?#])/i.test(target.href); if (isHLS) proxy.searchParams.set("format", "hls");
+              const isHLS = /\.m3u8(?:$|[?#])/i.test(target.href); if (isHLS) proxy.searchParams.set("format", "hls");
               if (url.searchParams.get("resolve") === "json") return json({ data: { sourceUrl: target.href, playbackUrl: proxy.href, url: proxy.href, provider: "animelatam", language: "lat", isHLS } });
               return new Response(null, { status: 302, headers: { "Location": proxy.href, "Cache-Control": "no-store", "Access-Control-Allow-Origin": request.headers.get("Origin") || url.origin } });
             }
@@ -516,7 +516,7 @@ export default {
               if (target.protocol !== "https:" || !allowedHosts.some(domain => host === domain || host.endsWith("." + domain))) continue;
               const headers = {};
               for (const [key, value] of Object.entries(candidate.headers || {})) {
-                if (["referer","origin","user-agent","accept"].includes(key.toLowerCase()) && typeof value === "string" && value.length <= 1000 && !/[\\r\\n]/.test(value)) headers[key] = value;
+                if (["referer","origin","user-agent","accept"].includes(key.toLowerCase()) && typeof value === "string" && value.length <= 1000 && !/[\r\n]/.test(value)) headers[key] = value;
               }
               const encoded = btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(headers))));
               const proxy = new URL("/api/media-proxy", url.origin);
