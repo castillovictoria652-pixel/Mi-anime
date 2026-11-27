@@ -371,7 +371,7 @@ export default {
         "Vary": "Origin"
       }});
       if (request.method !== "GET" && request.method !== "HEAD") return json({ error: "Método no permitido." }, 405);
-      const allowedHosts = ["allanime.day","allmanga.to","wixstatic.com","wixmp.com","mp4upload.com","fast4speed.rsvp","googlevideo.com","sharepoint.com","1drv.ms","1drv.com","anineko.to","megaplay.buzz","anikototv.to","anikotoapi.site","animeparadise.moe","stream.animeparadise.moe","mangadex.org","uploads.mangadex.org","weebcentral.com","mangapill.com"];
+      const allowedHosts = ["allanime.day","allmanga.to","wixstatic.com","wixmp.com","mp4upload.com","fast4speed.rsvp","googlevideo.com","sharepoint.com","1drv.ms","1drv.com","anineko.to","megaplay.buzz","anikototv.to","anikotoapi.site","animeparadise.moe","stream.animeparadise.moe","mangadex.org","uploads.mangadex.org","weebcentral.com","mangapill.com","yourupload.com","uqload.com","streamtape.com","mixdrop.co","mixdrop.to","filemoon.sx","vidhide.com","vidguard.to","streamwish.to","voe.sx","hqq.tv","pdrain.com","doodstream.com","dood.pm","vidmoly.to","ok.ru"];
       const allowed = host => allowedHosts.some(domain => host === domain || host.endsWith("." + domain));
       const validTarget = value => {
         try { const target = new URL(value); return target.protocol === "https:" && !target.username && !target.password && (!target.port || target.port === "443") && allowed(target.hostname.toLowerCase()) ? target : null; }
@@ -459,6 +459,38 @@ export default {
           await sdkCache.set(key, value, ttl * 1000);
           return json({ data: value, cached: false });
         };
+        if (url.pathname === "/api/anime/latam/play") {
+          const anilistId = (url.searchParams.get("anilistId") || "").trim();
+          const episode = (url.searchParams.get("episode") || "").trim();
+          if (!/^\\d{1,12}$/.test(anilistId) || !/^\\d{1,4}(?:\\.\\d+)?$/.test(episode)) return json({ error: "Se requiere un ID de AniList y un número de episodio válidos." }, 400);
+          const addonUrl = "https://anine-latam.vercel.app/stream/anime/anilist:" + anilistId + ":" + episode + ".json";
+          try {
+            const upstream = await fetch(addonUrl, { headers: { "Accept": "application/json", "User-Agent": "Mozilla/5.0 MiAnime/1.0" }, signal: request.signal });
+            if (!upstream.ok) return json({ error: "AnimeLatam respondió HTTP " + upstream.status + "." }, 502);
+            const payload = await upstream.json();
+            const streams = Array.isArray(payload?.streams) ? payload.streams : [];
+            const allowedHosts = ["mp4upload.com","yourupload.com","uqload.com","streamtape.com","mixdrop.co","mixdrop.to","filemoon.sx","vidhide.com","vidguard.to","streamwish.to","voe.sx","hqq.tv","pdrain.com","doodstream.com","dood.pm","vidmoly.to","ok.ru","googlevideo.com","wixstatic.com","wixmp.com"];
+            const isAllowed = host => allowedHosts.some(domain => host === domain || host.endsWith("." + domain));
+            for (const stream of streams) {
+              const marker = [stream?.name, stream?.description].filter(Boolean).join(" ");
+              if (!/DUB/i.test(marker) || !/(🇲🇽|lat(?:ino)?)/i.test(marker)) continue;
+              let target; try { target = new URL(stream.url || ""); } catch (_) { continue; }
+              if (target.protocol !== "https:" || !isAllowed(target.hostname.toLowerCase())) continue;
+              const sourceHeaders = stream?.behaviorHints?.proxyHeaders?.request || {}, headers = {};
+              for (const [key, value] of Object.entries(sourceHeaders)) if (["referer","origin","user-agent","accept"].includes(key.toLowerCase()) && typeof value === "string" && value.length <= 1000 && !/[\\r\\n]/.test(value)) headers[key] = value;
+              const encoded = btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(headers))));
+              const proxy = new URL("/api/media-proxy", url.origin); proxy.searchParams.set("url", target.href);
+              if (Object.keys(headers).length) proxy.searchParams.set("h", encoded);
+              const isHLS = /\\.m3u8(?:$|[?#])/i.test(target.href); if (isHLS) proxy.searchParams.set("format", "hls");
+              if (url.searchParams.get("resolve") === "json") return json({ data: { sourceUrl: target.href, playbackUrl: proxy.href, url: proxy.href, provider: "animelatam", language: "lat", isHLS } });
+              return new Response(null, { status: 302, headers: { "Location": proxy.href, "Cache-Control": "no-store", "Access-Control-Allow-Origin": request.headers.get("Origin") || url.origin } });
+            }
+            return json({ error: "AnimeLatam no encontró un enlace directo de doblaje latino compatible para este episodio." }, 404);
+          } catch (error) {
+            if (error?.name === "AbortError") return json({ error: "La búsqueda de AnimeLatam fue cancelada." }, 408);
+            return json({ error: "No se pudo consultar AnimeLatam: " + (error?.message || "error desconocido") }, 502);
+          }
+        }
         if (url.pathname === "/api/anime/search") {
           if (!provider || query.length < 2) return json({ error: "Proveedor o búsqueda no válidos." }, 400);
           return await cached("sdk:search:" + providerId + ":" + query.toLowerCase(), 300, () => provider.search(query, { signal: request.signal }));
@@ -472,7 +504,7 @@ export default {
           const fallbackUnitId = (url.searchParams.get("fallbackUnitId") || "").trim().slice(0, 300);
           const attempts = [{ provider, unitId, providerId }];
           if (fallbackProviderId && fallbackUnitId) attempts.push({ provider: sdkProviders.get(fallbackProviderId), unitId: fallbackUnitId, providerId: fallbackProviderId });
-          const allowedHosts = ["allanime.day","allmanga.to","wixstatic.com","wixmp.com","mp4upload.com","fast4speed.rsvp","googlevideo.com","sharepoint.com","1drv.ms","1drv.com","anineko.to","megaplay.buzz","anikototv.to","anikotoapi.site","animeparadise.moe","stream.animeparadise.moe","mangadex.org","uploads.mangadex.org","weebcentral.com","mangapill.com"];
+          const allowedHosts = ["allanime.day","allmanga.to","wixstatic.com","wixmp.com","mp4upload.com","fast4speed.rsvp","googlevideo.com","sharepoint.com","1drv.ms","1drv.com","anineko.to","megaplay.buzz","anikototv.to","anikotoapi.site","animeparadise.moe","stream.animeparadise.moe","mangadex.org","uploads.mangadex.org","weebcentral.com","mangapill.com","yourupload.com","uqload.com","streamtape.com","mixdrop.co","mixdrop.to","filemoon.sx","vidhide.com","vidguard.to","streamwish.to","voe.sx","hqq.tv","pdrain.com","doodstream.com","dood.pm","vidmoly.to","ok.ru"];
           for (const attempt of attempts) {
             if (!attempt.provider || !attempt.unitId) continue;
             const result = await attempt.provider.resolveStream(attempt.unitId, language, { signal: request.signal });
