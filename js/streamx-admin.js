@@ -78,12 +78,18 @@
    const desc=make('p','streamx-card-description',descriptionOf(item)||'Sin sinopsis disponible.');
    const actions=make('div','streamx-card-actions');
    if(type==='anime'){
-    const importBtn=make('button','primary streamx-import-button','＋ Importar anime');
-    importBtn.type='button';importBtn.addEventListener('click',()=>selectImport(item,importBtn));
-    actions.append(importBtn);
+    const importRow=make('div','streamx-import-row');
+    const importBtn=make('button','primary streamx-import-button','＋ IMPORTAR ANIME');
+    importBtn.type='button';
+    importBtn.setAttribute('aria-label','Importar '+titleOf(item));
+    importBtn.style.cssText='display:flex!important;visibility:visible!important;opacity:1!important;width:100%;min-height:44px;align-items:center;justify-content:center;position:relative;z-index:5;';
+    importBtn.addEventListener('click',()=>selectImport(item,importBtn));
+    importRow.append(importBtn);
+    card.append(art,body,importRow);
    }else{
     const note=make('span','streamx-import-note','Metadatos disponibles · sin enlaces de reproducción');
     actions.append(note);
+    card.append(art,body);
    }
    const previewBtn=make('button','secondary streamx-preview-button','Vista previa');
    previewBtn.type='button';previewBtn.setAttribute('aria-expanded','false');
@@ -99,7 +105,7 @@
    });
    actions.append(previewBtn);
    body.append(heading,meta,desc,actions,preview);
-   card.append(art,body);fragment.append(card);
+   fragment.append(card);
    translate(item.title_es||item.name_es||item.localizedTitle||titleOf(item)).then(value=>{heading.textContent=value||titleOf(item);});
   });
   results.append(fragment);
