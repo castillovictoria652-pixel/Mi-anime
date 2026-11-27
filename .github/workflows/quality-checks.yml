@@ -97,13 +97,15 @@ jobs:
           grep -Fq 'new AnimeParadiseProvider(sdkHttp)' cloudflare/worker.js
           grep -Fq 'new AnikotoProvider(sdkHttp)' cloudflare/worker.js
           grep -Fq 'new MegaPlayProvider(sdkHttp)' cloudflare/worker.js
-          grep -Fq 'providerId === "animelatam" && url.pathname === "/api/anime/search"' cloudflare/worker.js
-          grep -Fq 'providerId === "animelatam" && url.pathname === "/api/anime/content"' cloudflare/worker.js
-          grep -Fq 'providerId === "animelatam" && url.pathname === "/api/anime/play"' cloudflare/worker.js
-          grep -Fq 'queueAnimeLatamSearch(rawQuery,items)' js/app.js
-          grep -Fq 'value="animelatam"' index.html
           grep -Fq 'value="auto"' index.html
-          grep -Fq "providerIds=['animelatam','allmanga','animeparadise','anikoto','megaplay','gogoanime']" js/catalog-discovery.js
+          grep -Fq 'value="allmanga"' index.html
+          ! grep -Fq 'value="animelatam"' index.html
+          grep -Fq "providerIds=['allmanga','animeparadise','anikoto','megaplay','gogoanime']" js/catalog-discovery.js
+          ! grep -Fq "providerIds=['animelatam'" js/catalog-discovery.js
+          grep -Fq "detail.source==='StreamX'" js/catalog-discovery.js
+          grep -Fq "mi-anime:import-title" js/streamx-admin.js
+          grep -Fq 'Previsualizar' js/streamx-admin.js
+          grep -Fq 'Importar anime' js/streamx-admin.js
           grep -Fq 'metadataMangaSearchButton' index.html
           grep -Fq 'id="contentCategory"' index.html
           grep -Fq 'media_category' js/app.js
