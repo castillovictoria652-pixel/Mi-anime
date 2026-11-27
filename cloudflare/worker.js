@@ -482,7 +482,7 @@ export default {
                 poster: String(item.poster || item.background || ""),
                 genres: Array.isArray(item.genres) ? item.genres : [],
                 providerCatalog: catalog,
-                availableLanguages: ["dub"]
+                availableLanguages: ["es-la"]
               })).filter(item => item.id && item.title !== "Sin título");
             }));
             const successful = outcomes.filter(result => result.status === "fulfilled").map(result => result.value);
@@ -515,7 +515,7 @@ export default {
               id: String(video.id || ""),
               title: String(video.title || ("Episodio " + (video.episode || video.number || index + 1))),
               number: Number(video.episode || video.number) || index + 1,
-              availableLanguages: ["dub"],
+              availableLanguages: ["es-la"],
               durationSeconds: Math.max(0, Number(payload?.meta?.runtime) || 0)
             })).filter(video => video.id);
             if (!units.length) throw new Error("AnimeLatam no devolvió episodios disponibles.");
