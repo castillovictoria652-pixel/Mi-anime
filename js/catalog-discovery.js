@@ -298,7 +298,8 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
    items.slice(0,60).forEach(item=>{
     const itemProvider=item.providerId||selected;
     const titleName=String(item.title||item.name||'Sin título');
-    const key=itemProvider+'|'+normalizeTitle(titleName);
+    const seasonKey=String(item.seasonNumber||item.seasonName||item.id||'season-1');
+    const key=itemProvider+'|'+normalizeTitle(titleName)+'|'+seasonKey;
     if(dedupe.has(key))return;dedupe.add(key);
     const card=document.createElement('article');card.className='metadata-card';
     const body=document.createElement('div');body.className='metadata-card-body';
