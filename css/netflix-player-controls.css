@@ -30,3 +30,12 @@
 #playerModal.player-modal.fake-player-fullscreen .player-top b,#playerModal:fullscreen .player-top b{display:none!important}
 @media(max-width:700px){#playerModal .player-shell{width:100vw!important;height:calc(100dvh - 12px)!important;max-height:100dvh!important;border-radius:0!important}#playerModal .player-stage .na-controls{gap:8px!important;padding:58px 10px max(10px,env(safe-area-inset-bottom))!important}#playerModal .na-controls button{min-width:36px!important;height:36px!important;padding:0 7px!important;font-size:15px!important}#playerModal .na-controls .na-center{width:62px!important;height:62px!important;font-size:26px!important}#playerModal .na-controls .na-play{font-size:19px!important}#playerModal .na-controls .na-volume{width:52px!important}#playerModal .na-controls .na-speed{max-width:58px!important;font-size:11px!important}#playerModal .na-times{font-size:10px!important}#playerModal .na-control-row{gap:5px!important}}
 @media(orientation:landscape) and (max-height:520px){#playerModal .player-shell{height:100dvh!important}#playerModal .player-top{flex-basis:36px!important;min-height:36px!important}#playerModal .player-stage .na-controls{padding:42px 16px 8px!important}#playerModal .na-controls button{height:34px!important;min-width:34px!important}}
+
+/* Ajuste de imagen: nunca deformar; en vertical se fuerza siempre contain. */
+#playerModal .player-stage>video,
+#playerModal .player-stage .video-js .vjs-tech{object-fit:contain!important;object-position:center center!important}
+#playerModal .player-stage.video-is-portrait>video,
+#playerModal .player-stage.video-is-portrait .video-js .vjs-tech{object-fit:contain!important;object-position:center center!important}
+#playerModal .na-controls .na-fit{display:inline-flex!important;align-items:center!important;justify-content:center!important;min-width:82px!important;width:auto!important;padding:0 9px!important;font-size:11px!important;white-space:nowrap!important;border:1px solid rgba(255,255,255,.48)!important;background:rgba(25,25,25,.88)!important}
+#playerModal .na-controls .na-fit[hidden]{display:none!important}
+@media(max-width:700px){#playerModal .na-controls .na-fit{min-width:74px!important;width:auto!important;height:32px!important;padding:0 6px!important;font-size:10px!important}}
