@@ -316,7 +316,21 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
       const units=await call('anime/content',{provider:itemProvider,mediaId:item.id});
       if(!Array.isArray(units)||!units.length)throw new Error(itemProvider+' no devolvió episodios. No se creó una ficha vacía.');
       // Usa los otros resultados de esta misma búsqueda como respaldo por título y número de episodio.
-      const alternatives=items.filter(candidate=>candidate.providerId&&candidate.providerId!==itemProvider&&titleMatches(candidate.title||candidate.name,titleName));
+      let alternatives=items.filter(candidate=>candidate.providerId&&candidate.providerId!==itemProvider&&titleMatches(candidate.title||candidate.name,titleName));
+      // Si se buscó manualmente en una sola fuente (por ejemplo AllManga),
+      // descubrir proveedores alternativos al importar. AllManga puede listar
+      // episodios pero no tener enlaces dub para una obra concreta.
+      if(!alternatives.length){
+       const otherProviders=providerIds.filter(providerId=>providerId!==itemProvider);
+       const discovered=await Promise.all(otherProviders.map(async providerId=>{
+        try{
+         const matches=await call('anime/search',{provider:providerId,q:titleName});
+         const match=(Array.isArray(matches)?matches:[]).find(candidate=>titleMatches(candidate.title||candidate.name,titleName));
+         return match?{...match,providerId}:null;
+        }catch(error){console.info('Búsqueda de respaldo no disponible:',providerId,error.message);return null;}
+       }));
+       alternatives=discovered.filter(Boolean);
+      }
       const fallbackCatalogs=await Promise.all(alternatives.map(async candidate=>{
        try{
         const otherUnits=await call('anime/content',{provider:candidate.providerId,mediaId:candidate.id});
