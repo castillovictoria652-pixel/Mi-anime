@@ -86,7 +86,7 @@ function saveGuestProgress(ep,seconds,duration){
 function restoreOfflineCatalog(){try{const saved=JSON.parse(localStorage.getItem(OFFLINE_KEY)||'null');if(!saved?.titles)return false;state.titles=saved.titles.map(normTitle);rebuildSearchIndex();state.seasons=saved.seasons||[];state.episodes=saved.episodes||[];state.watchlist=new Set(JSON.parse(localStorage.getItem('miAnimeWatchlistV1')||'[]').map(String));if(state.guest)loadGuestHistory();else loadCachedUserHistory();state.genres=[...new Set(state.titles.flatMap(x=>String(x.genres||'').split(',').map(s=>s.trim()).filter(Boolean)))].sort();render();return true;}catch(e){console.warn('No se pudo recuperar el catálogo local',e);return false;}}
 function saveOfflineCatalog(titles,seasons,episodes){try{localStorage.setItem(OFFLINE_KEY,JSON.stringify({savedAt:Date.now(),titles,seasons,episodes}));}catch(e){console.warn('No hay espacio para guardar el catálogo local',e);}}
 
-const state={user:null,admin:false,guest:false,titles:[],seasons:[],episodes:[],genres:[],watchlist:new Set(),history:[],watched:new Set(),selected:null,selectedSeason:null,activeEpisode:null,episodeQueue:[],playerEngine:null,view:'home',publicSiteUrl:'',searchIndex:new Map(),playerRetryCount:0,playerRetryTimer:null,currentSourceUrl:'',currentSourceType:'video/mp4',resumeAt:0};
+const state={user:null,admin:false,guest:false,titles:[],seasons:[],episodes:[],genres:[],watchlist:new Set(),history:[],watched:new Set(),selected:null,selectedSeason:null,activeEpisode:null,episodeQueue:[],playerEngine:null,view:'home',publicSiteUrl:'',searchIndex:new Map(),playerRetryCount:0,playerRetryTimer:null,currentSourceUrl:'',currentSourceType:'video/mp4',resumeAt:0,currentAudioLanguage:localStorage.getItem('miAnimeAudioLanguageV1')||'es'};
 // Puente único: la nueva UI del reproductor controla el motor activo.
 window.MiAnimePlayerEngine=()=>state.playerEngine;
 function publishStreamHubCatalog(){
@@ -657,8 +657,10 @@ $('addEpisode').onclick=()=>{if(!adminOnly())return;const seasons=state.seasons.
 $('episodeForm').onsubmit=async e=>{
  e.preventDefault();if(!adminOnly())return;const btn=$('saveEpisode');btn.disabled=true;
  try{
-  const url=$('episodeUrl').value.trim(),duration=Number($('episodeDuration').value)||0;
-  if(!url)throw new Error('Pega un enlace de vídeo o una fuente compatible.');
+  const legacyUrl=$('episodeUrl').value.trim(),spanishUrl=$('episodeUrlEs')?.value.trim()||'',englishUrl=$('episodeUrlEn')?.value.trim()||'',duration=Number($('episodeDuration').value)||0;
+  const audioSources={es:spanishUrl,en:englishUrl};
+  const url=spanishUrl||legacyUrl||englishUrl;
+  if(!url)throw new Error('Pega al menos un enlace de vídeo: español latino o inglés.');
   let subtitleUrl=$('episodeSubtitleUrl').value.trim();
   if(subtitleUrl){let parsed;try{parsed=new URL(subtitleUrl);if(!['http:','https:'].includes(parsed.protocol))throw new Error()}catch{throw new Error('El enlace externo del subtítulo no es válido. Usa una URL HTTP o HTTPS.')}}
   const seriesId=String(state.selected.id),seasonId=$('episodeSeasonSelect').value;
@@ -678,7 +680,7 @@ $('episodeForm').onsubmit=async e=>{
    if(uploadError)throw new Error('No se pudo guardar el archivo de subtítulos en Supabase: '+uploadError.message);
    subtitleUrl=supabase.storage.from('anime-subtitles').getPublicUrl(path).data.publicUrl;
   }
-  const row={series_id:seriesId,season_id:seasonId,episode_number:Number($('episodeNumber').value),title:$('episodeName').value.trim(),description:$('episodeDescription').value.trim(),source_url:url,source_type:isDrive(url)?'google_drive':muxVideo(url)?'hls':'direct',duration_seconds:duration,subtitle_url:subtitleUrl||null,subtitle_language:$('episodeSubtitleLanguage').value||'es'};
+  const row={series_id:seriesId,season_id:seasonId,episode_number:Number($('episodeNumber').value),title:$('episodeName').value.trim(),description:$('episodeDescription').value.trim(),source_url:url,audio_sources:Object.fromEntries(Object.entries(audioSources).filter(([,value])=>!!value)),source_type:isDrive(url)?'google_drive':muxVideo(url)?'hls':'direct',duration_seconds:duration,subtitle_url:subtitleUrl||null,subtitle_language:$('episodeSubtitleLanguage').value||'es'};
   if(episodeId)row.id=episodeId;
   const result=$('episodeId').value?await supabase.from('anime_episodes').update(row).eq('id',episodeId):await supabase.from('anime_episodes').insert(row);
   if(result.error)throw result.error;
@@ -686,7 +688,7 @@ $('episodeForm').onsubmit=async e=>{
  }catch(err){msg('episodeUploadStatus',err.message);alert(err.message);}
  finally{btn.disabled=false;}
 };
-function editEpisode(ep){$('episodeForm').reset();msg('episodeUploadStatus','');$('episodeId').value=ep.id;$('episodeSeasonSelect').innerHTML=state.seasons.filter(s=>String(s.series_id)===String(state.selected.id)).map(s=>'<option value="'+s.id+'">'+esc(s.name||'Temporada '+s.season_number)+'</option>').join('');$('episodeSeasonSelect').value=ep.season_id;$('episodeNumber').value=ep.episode_number;$('episodeName').value=ep.title;$('episodeDescription').value=ep.description||'';$('episodeUrl').value=ep.source_url||'';$('episodeSubtitleUrl').value=ep.subtitle_url||'';$('episodeSubtitleFile').value='';$('episodeSubtitleLanguage').value=ep.subtitle_language||'es';$('episodeDuration').value=ep.duration_seconds||'';modal('episodeFormModal');}
+function editEpisode(ep){$('episodeForm').reset();msg('episodeUploadStatus','');$('episodeId').value=ep.id;$('episodeSeasonSelect').innerHTML=state.seasons.filter(s=>String(s.series_id)===String(state.selected.id)).map(s=>'<option value="'+s.id+'">'+esc(s.name||'Temporada '+s.season_number)+'</option>').join('');$('episodeSeasonSelect').value=ep.season_id;$('episodeNumber').value=ep.episode_number;$('episodeName').value=ep.title;$('episodeDescription').value=ep.description||'';$('episodeUrl').value=ep.source_url||'';const audioSources=episodeAudioSources(ep);if($('episodeUrlEs'))$('episodeUrlEs').value=audioSources.es||'';if($('episodeUrlEn'))$('episodeUrlEn').value=audioSources.en||'';$('episodeSubtitleUrl').value=ep.subtitle_url||'';$('episodeSubtitleFile').value='';$('episodeSubtitleLanguage').value=ep.subtitle_language||'es';$('episodeDuration').value=ep.duration_seconds||'';modal('episodeFormModal');}
 function editCurrentSeason(){const s=seasonById(state.selectedSeason);if(!s)return;$('seasonId').value=s.id;$('seasonName').value=s.name||'';$('seasonNumber').value=s.season_number;$('seasonDescription').value=s.description||'';modal('seasonFormModal');}
 async function deleteCurrentSeason(){if(!adminOnly()||!state.selectedSeason)return;if(!confirm('Eliminar esta temporada y todos sus episodios?'))return;const id=state.selectedSeason;const {error}=await supabase.from('anime_seasons').delete().eq('id',id);if(error){alert(error.message);return;}await loadData();await openDetails(state.selected.id);}
 async function deleteEpisode(ep){if(!confirm('¿Eliminar este episodio?'))return;const {error}=await supabase.from('anime_episodes').delete().eq('id',ep.id);if(error)alert(error.message);else{await loadData();await openDetails(state.selected.id);}}
@@ -802,6 +804,40 @@ async function resolveInternalAnimePlayUrl(value){
  if(resolved.origin!==location.origin||resolved.pathname!=='/api/media-proxy')throw new Error('El Worker no devolvió una ruta de vídeo permitida.');
  return resolved.href;
 }
+function episodeAudioSources(ep){
+ const raw=ep?.audio_sources;
+ let sources={};
+ if(raw&&typeof raw==='object'&&!Array.isArray(raw))sources=raw;
+ else if(typeof raw==='string'){try{const parsed=JSON.parse(raw);if(parsed&&typeof parsed==='object')sources=parsed;}catch{}}
+ return {es:String(sources.es||sources.latino||ep?.source_url||ep?.url||'').trim(),en:String(sources.en||sources.english||'').trim()};
+}
+function selectedEpisodeAudioUrl(ep,language=state.currentAudioLanguage){
+ const sources=episodeAudioSources(ep);
+ return sources[language]||sources.es||sources.en||ep?.source_url||ep?.url||'';
+}
+function updateAudioLanguageControl(ep){
+ const select=$('audioLanguageSelect');if(!select)return;
+ const sources=episodeAudioSources(ep);
+ const hasEs=!!sources.es,hasEn=!!sources.en;
+ select.replaceChildren();
+ if(hasEs){const option=document.createElement('option');option.value='es';option.textContent='Español latino';select.append(option);}
+ if(hasEn){const option=document.createElement('option');option.value='en';option.textContent='English';select.append(option);}
+ const chosen=select.querySelector('option[value="'+state.currentAudioLanguage+'"]')?state.currentAudioLanguage:(hasEs?'es':'en');
+ state.currentAudioLanguage=chosen;select.value=chosen;
+ select.closest('label')?.classList.toggle('hidden',!(hasEs&&hasEn));
+}
+async function changeEpisodeAudioLanguage(language){
+ const ep=state.activeEpisode;if(!ep)return;
+ const sources=episodeAudioSources(ep);if(!sources[language])return;
+ if(language===state.currentAudioLanguage)return;
+ const position=Math.max(0,Number(state.playerEngine?.currentTime?.())||0);
+ state.currentAudioLanguage=language;
+ try{localStorage.setItem('miAnimeAudioLanguageV1',language);}catch{}
+ updateAudioLanguageControl(ep);
+ $('playerNotice').textContent='Cambiando a '+(language==='es'?'español latino':'inglés')+'…';
+ await startPlayer(ep,state.episodeQueue,position);
+}
+$('audioLanguageSelect')?.addEventListener('change',event=>{void changeEpisodeAudioLanguage(event.target.value);});
 async function startPlayer(ep,queue,resumeAt=0){
  // Al reproducir, salir de la ficha y mostrar el reproductor como pantalla activa.
  closeAllPlayer();
@@ -812,7 +848,7 @@ async function startPlayer(ep,queue,resumeAt=0){
  openPlayerModal();
  
  state.activeEpisode=ep;const seasonNo=ep.season_number??ep.season??'';const episodeNo=ep.episode_number??ep.number??'';const episodeLabel=(seasonNo!==''&&episodeNo!=='')?`S${String(seasonNo).padStart(2,'0')} E${String(episodeNo).padStart(2,'0')} · `:'';$('playerTitle').textContent=episodeLabel+(ep.title||ep.name||'Reproduciendo');
- let originalUrl=ep.source_url||ep.url;
+ updateAudioLanguageControl(ep);let originalUrl=selectedEpisodeAudioUrl(ep);
  if(String(originalUrl||'').startsWith('/api/anime/play')||(()=>{try{return new URL(originalUrl,location.href).pathname==='/api/anime/play';}catch{return false;}})()){
   $('playerNotice').textContent='Preparando vídeo de AllManga…';
   try{originalUrl=await resolveInternalAnimePlayUrl(originalUrl);}
