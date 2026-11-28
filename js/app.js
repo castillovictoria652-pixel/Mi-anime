@@ -1376,8 +1376,29 @@ supabase.auth.onAuthStateChange((event,session)=>{setTimeout(()=>{
  if(!session&&event!=='SIGNED_OUT'&&event!=='INITIAL_SESSION'){diagnostics.record('auth.ignored-null-session',{event},'warning');return;}
  void boot(session?.user||null).catch(error=>{diagnostics.record('auth.session-boot-error',{message:error?.message||'error',event},'error');msg('offlineStatus','No se pudo restaurar el acceso administrativo. El catálogo seguirá disponible.');});
  },0);});
-try{const {data:{session},error}=await supabase.auth.getSession();if(error)throw error;if(session)await boot(session.user);else{state.guest=true;await boot(null);}}catch(error){state.guest=true;applyUser(null);await boot(null);diagnostics.record('auth.session-read-error',{message:error?.message||'error'},'warning');}
+// La interfaz se declara lista antes de esperar a Supabase o al catálogo remoto.
+state.guest=true;
+applyUser(null);
+$('appView').classList.remove('hidden');
+const hasOfflineCatalog=restoreOfflineCatalog();
+if(!hasOfflineCatalog)render();
+window.__MIANIME_APP_READY__=true;
+window.dispatchEvent(new Event('mianime:app-ready'));
 initCatalogDiscovery({supabase,canImport:()=>!!state.admin&&!state.guest,onImported:loadData});
+void (async()=>{
+ try{
+  const sessionResult=await Promise.race([
+   supabase.auth.getSession(),
+   new Promise((_,reject)=>setTimeout(()=>reject(new Error('Supabase tardó demasiado en restaurar la sesión.')),6500))
+  ]);
+  const session=sessionResult?.data?.session||null;
+  if(session)await boot(session.user);else await boot(null);
+ }catch(error){
+  state.guest=true;applyUser(null);
+  diagnostics.record('auth.session-read-error',{message:error?.message||'error'},'warning');
+  try{await boot(null);}catch(bootError){diagnostics.record('auth.guest-boot-error',{message:bootError?.message||'error'},'error');}
+ }
+})();
 window.addEventListener('mi-anime:open-imported-title',event=>{
  const id=event.detail?.id;
  if(id&&state.titles.some(title=>String(title.id)===String(id)))openDetails(id);
@@ -1404,8 +1425,6 @@ window.addEventListener('mi-anime:play-provider-source',event=>{
  startPlayer({id:'provider-'+Date.now(),title:detail.title||'Fuente externa',source_url:detail.url,duration_seconds:0},[]);
  if(Object.keys(detail.headers||{}).length)msg('playerNotice','Esta fuente requiere cabeceras externas; si no reproduce, necesitará el proxy seguro del proveedor.');
 });
-// Señal de que el módulo principal y sus controles ya quedaron registrados.
-window.__MIANIME_APP_READY__=true;
-window.dispatchEvent(new Event('mianime:app-ready'));
+// La señal de inicio ya se emitió antes de las operaciones remotas.
 // Re-render once Rust/WASM is ready so the same Rust query normalization is used by the UI.
 rustEngineReady.then(engine=>{if(engine)render();});
