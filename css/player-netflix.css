@@ -1,0 +1,49 @@
+/* MI ANIME — Cinema player inspired by premium streaming interfaces */
+#playerModal.player-modal{position:fixed;inset:0;z-index:10000;display:none!important;background:#050505;color:#fff;overflow:auto}
+#playerModal.player-modal.open{display:block!important}
+#playerModal .player-shell{position:relative;min-height:100dvh;background:#050505;color:#fff;display:flex;flex-direction:column}
+#playerModal .player-top{position:absolute;z-index:30;inset:0 0 auto;display:flex;align-items:center;gap:18px;padding:clamp(14px,3vw,30px);background:linear-gradient(180deg,rgba(0,0,0,.9),transparent);min-height:76px}
+#playerModal .player-back{width:44px;height:44px;border:0;border-radius:50%;background:#161616cc;color:white;font-size:24px;cursor:pointer}
+#playerModal .player-brand{font-weight:900;letter-spacing:2px;color:#e50914;font-size:clamp(15px,2vw,21px)}
+#playerModal #playerTitle{font-size:clamp(14px,2vw,19px);font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+#playerModal .player-stage{position:relative;flex:1;min-height:56vh;display:flex;align-items:center;justify-content:center;background:#000;overflow:hidden}
+#playerModal .mi-native-video{display:block!important;width:100%!important;height:100%!important;max-height:100dvh!important;min-height:0!important;aspect-ratio:auto!important;object-fit:contain!important;background:#000!important;border:0!important;border-radius:0!important}
+#playerModal #drivePlayer{width:100%;height:100%;min-height:70vh;border:0;background:#000}
+#playerModal .player-tools{position:relative;z-index:20;display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;padding:14px clamp(12px,3vw,34px) 18px;background:linear-gradient(0deg,#090909,#111 70%,#0b0b0b);border-top:1px solid #ffffff12}
+#playerModal .player-tools button,#playerModal .player-tools select{min-height:44px;border:1px solid #ffffff24;border-radius:8px;background:#202020;color:#fff;padding:9px 13px;font:600 13px system-ui;cursor:pointer}
+#playerModal .player-tools button:hover{background:#383838}
+#playerModal .player-tools button.primary{background:#e50914;border-color:#e50914}
+#playerModal .player-tools label{display:flex;align-items:center;gap:6px;color:#c9c9c9;font-size:12px}
+#playerModal .player-tools select{min-height:40px;padding:7px 9px}
+#playerModal .player-tools .player-control-main{font-size:15px;min-width:48px}
+#playerModal .player-timeline{display:flex;align-items:center;gap:12px;width:min(760px,100%);padding:0 16px}
+#playerModal #playerProgress{width:100%;accent-color:#e50914;cursor:pointer}
+#playerModal .player-time{font-variant-numeric:tabular-nums;color:#ddd;font-size:12px;white-space:nowrap}
+#playerModal #playerNotice{min-height:22px;margin:0;padding:7px 14px 12px;background:#090909;color:#aaa;text-align:center;font-size:12px}
+#playerModal #externalSourceLink{color:#fff;background:#262626;padding:9px 13px;border-radius:8px;text-decoration:none}
+#playerModal .player-subtitle-tools{display:flex;align-items:center;gap:5px}
+#playerModal .player-subtitle-tools button{min-height:34px;padding:6px 9px}
+#playerModal.fake-player-fullscreen{position:fixed!important;inset:0!important;z-index:2147483000!important;overflow:auto!important}
+#playerModal.fake-player-fullscreen .player-shell{height:100dvh;min-height:100dvh}
+#playerModal.fake-player-fullscreen .player-stage{min-height:0;flex:1}
+#playerModal.fake-player-fullscreen .mi-native-video{max-height:100dvh!important}
+#playerModal .player-stage.video-is-portrait .mi-native-video{max-width:min(100%,56.25dvh);object-fit:contain}
+@media(max-width:700px){
+ #playerModal .player-top{gap:10px;padding:12px}
+ #playerModal .player-back{width:42px;height:42px;flex:0 0 42px}
+ #playerModal .player-stage{min-height:42vh}
+ #playerModal .player-tools{justify-content:flex-start;gap:7px;padding:10px;overflow-x:auto;flex-wrap:nowrap}
+ #playerModal .player-tools button,#playerModal .player-tools select{flex:0 0 auto;min-height:44px;padding:9px 11px}
+ #playerModal .player-timeline{order:2;flex:1 0 100%;padding:0 4px}
+ #playerModal .player-tools label{flex:0 0 auto}
+ #playerModal #playerNotice{font-size:11px}
+}
+@media(orientation:landscape) and (max-height:600px){
+ #playerModal .player-shell{height:100dvh;min-height:100dvh}
+ #playerModal .player-top{padding:7px 16px;min-height:52px}
+ #playerModal .player-back{width:38px;height:38px}
+ #playerModal .player-stage{min-height:0;flex:1}
+ #playerModal .player-tools{padding:7px 12px;gap:6px}
+ #playerModal .player-tools button,#playerModal .player-tools select{min-height:36px;padding:6px 9px}
+ #playerModal #playerNotice{padding:3px 8px;min-height:14px}
+}
