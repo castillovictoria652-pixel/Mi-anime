@@ -82,7 +82,6 @@
 #playerModal .player-tools label{display:flex!important;align-items:center!important;gap:6px!important;padding:4px 7px!important}
 #playerModal .player-tools .subtitle-sync-value{color:#8ccaff!important}
 #playerModal #playerNotice{flex:0 0 auto!important;min-height:24px!important;margin:0!important;padding:5px 12px!important;background:#07182b!important;color:#a9c8e8!important;text-align:center!important}
-#playerModal .player-stage>.player-tools{display:none!important}
 #playerModal .player-stage video::cue{font-size:1em!important}
 #playerModal.player-modal.fake-player-fullscreen,
 #playerModal:fullscreen{display:flex!important;align-items:stretch!important;justify-content:stretch!important;overflow:hidden!important;background:#000!important}
