@@ -459,6 +459,70 @@ export default {
           await sdkCache.set(key, value, ttl * 1000);
           return json({ data: value, cached: false });
         };
+        // AnimES: addon Stremio público. Consulta catálogos, metadatos y streams.
+        if (providerId === "animes" && url.pathname === "/api/anime/search") {
+          if (query.length < 2) return json({ error: "Escribe al menos dos caracteres." }, 400);
+          return await cached("animes:search:" + query.toLowerCase(), 180, async () => {
+            const catalogs = ["henaojara", "latanime", "animeav1", "tioanime"];
+            const outcomes = await Promise.allSettled(catalogs.map(async catalog => {
+              const endpoint = "https://pigamer37.alwaysdata.net/catalog/series/" + catalog + "/search=" + encodeURIComponent(query) + ".json";
+              const response = await fetch(endpoint, { headers: { "Accept": "application/json" }, signal: request.signal });
+              if (!response.ok) throw new Error(catalog + " HTTP " + response.status);
+              const payload = await response.json();
+              return (Array.isArray(payload?.metas) ? payload.metas : []).map(item => ({
+                id: String(item.id || ""), title: String(item.name || "Sin título"), name: String(item.name || "Sin título"),
+                description: String(item.description || ""), poster: String(item.poster || ""),
+                providerCatalog: catalog, genres: Array.isArray(item.genres) ? item.genres : [],
+                languageEvidence: (Array.isArray(item.genres) ? item.genres : []).some(g => /anime-latino|latino/i.test(String(g))) ? "possible-latin" : "unverified"
+              })).filter(item => item.id && item.title !== "Sin título");
+            }));
+            const good = outcomes.filter(x => x.status === "fulfilled").flatMap(x => x.value);
+            if (!good.length) throw new Error("AnimES no devolvió resultados: " + outcomes.filter(x => x.status === "rejected").map(x => String(x.reason?.message || x.reason)).join("; ").slice(0, 220));
+            const unique = new Map();
+            for (const item of good) { const key = item.providerCatalog + "|" + item.id; if (!unique.has(key)) unique.set(key, item); }
+            return Array.from(unique.values());
+          });
+        }
+        if (providerId === "animes" && url.pathname === "/api/anime/content") {
+          if (!/^(animeav1|henaojara|tioanime|latanime):[a-zA-Z0-9._-]+$/.test(mediaId)) return json({ error: "Identificador AnimES no válido." }, 400);
+          return await cached("animes:meta:" + mediaId, 120, async () => {
+            const endpoint = "https://pigamer37.alwaysdata.net/meta/series/" + encodeURIComponent(mediaId) + ".json";
+            const response = await fetch(endpoint, { headers: { "Accept": "application/json" }, signal: request.signal });
+            if (!response.ok) throw new Error("AnimES metadata HTTP " + response.status);
+            const payload = await response.json();
+            const videos = Array.isArray(payload?.meta?.videos) ? payload.meta.videos : [];
+            const units = videos.map((video, index) => ({
+              id: String(video.id || ""), title: String(video.title || ("Episodio " + (video.episode || index + 1))),
+              number: Number(video.episode || video.number) || index + 1,
+              availableLanguages: [], durationSeconds: Math.max(0, Number(video.runtime) || 0),
+              languageEvidence: "unverified"
+            })).filter(video => video.id);
+            if (!units.length) throw new Error("AnimES no devolvió episodios para este título.");
+            return units;
+          });
+        }
+        if (providerId === "animes" && url.pathname === "/api/anime/play") {
+          if (!/^(animeav1|henaojara|tioanime|latanime):[a-zA-Z0-9._-]+:\\d+$/.test(unitId)) return json({ error: "Identificador de episodio AnimES no válido." }, 400);
+          const endpoint = "https://pigamer37.alwaysdata.net/stream/series/" + encodeURIComponent(unitId) + ".json";
+          const response = await fetch(endpoint, { headers: { "Accept": "application/json" }, signal: request.signal });
+          if (!response.ok) return json({ error: "AnimES streams HTTP " + response.status }, 502);
+          const payload = await response.json();
+          const streams = Array.isArray(payload?.streams) ? payload.streams : [];
+          const allowedHosts = ["animeav1.com","cdn.animeav1.com","henaojara.net","latanime.org","tioanime.com","mp4upload.com","wixstatic.com","wixmp.com","yourupload.com","uqload.com","streamtape.com","mixdrop.co","mixdrop.to","filemoon.sx","vidhide.com","vidguard.to","streamwish.to","voe.sx","hqq.tv","doodstream.com","dood.pm","vidmoly.to","ok.ru","googlevideo.com"];
+          const candidates = streams.filter(candidate => {
+            if (!candidate?.url || candidate.externalUrl) return false;
+            try { const u = new URL(candidate.url); return u.protocol === "https:" && allowedHosts.some(domain => u.hostname === domain || u.hostname.endsWith("." + domain)); } catch (_) { return false; }
+          });
+          const latin = candidates.find(candidate => /es[-_ ]?(419|la)|latam|latino|español latino|spanish latin/i.test([candidate.name, candidate.title, candidate.description, candidate.behaviorHints?.filename].filter(Boolean).join(" ")));
+          const selected = latin || candidates[0];
+          if (!selected) return json({ error: "AnimES no entregó un enlace reproducible para este episodio." }, 502);
+          const target = new URL(selected.url);
+          const proxy = new URL("/api/media-proxy", url.origin); proxy.searchParams.set("url", target.href);
+          const isHLS = /\\.m3u8(?:$|[?#])/i.test(target.href); if (isHLS) proxy.searchParams.set("format", "hls");
+          const result = { sourceUrl: target.href, playbackUrl: proxy.href, url: proxy.href, provider: "animes", quality: selected.name || null, isHLS, languageEvidence: latin ? "es-la" : "unverified" };
+          if (url.searchParams.get("resolve") === "json") return json({ data: result });
+          return new Response(null, { status: 302, headers: { "Location": proxy.href, "Cache-Control": "no-store" } });
+        }
         if (providerId === "animelatam" && url.pathname === "/api/anime/search") {
           if (query.length < 2) return json({ error: "Escribe al menos dos caracteres." }, 400);
           return await cached("animelatam:search:" + query.toLowerCase(), 300, async () => {
