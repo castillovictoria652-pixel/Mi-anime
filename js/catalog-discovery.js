@@ -258,7 +258,7 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
   text='WEBVTT\n\n'+text.replace(/(\d{1,2}:\d{2}:\d{2}),(\d{1,3})/g,(_,time,ms)=>time+'.'+String(ms).padEnd(3,'0').slice(0,3));
   return {text,extension:'vtt',contentType:'text/vtt;charset=utf-8'};
  };
- const addButton=(parent,label,action)=>{const b=document.createElement('button');b.type='button';b.className='secondary';b.textContent=label;b.addEventListener('click',action);parent.append(b);return b;};
+ const addButton=(parent,label,action)=>{const b=document.createElement('button');b.type='button';b.className='secondary';b.textContent=label;b._miAnimeAction=action;b.addEventListener('click',()=>{try{b._miAnimeActionPromise=Promise.resolve(b._miAnimeAction?.());b._miAnimeActionPromise.catch(error=>console.error('Acción del proveedor:',error));}catch(error){b._miAnimeActionPromise=Promise.reject(error);b._miAnimeActionPromise.catch(()=>{});}});parent.append(b);return b;};
  const normalizeTitle=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
  const titleMatches=(left,right)=>{
   const a=normalizeTitle(left),b=normalizeTitle(right);
@@ -491,7 +491,7 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
       await onImported();
      }catch(error){importButton.disabled=false;set('No se pudo importar '+titleName+': '+(error.message||'Error desconocido'),true);}
     });
-    importButtons.push({title:titleName,button:importButton});
+    const seasonText=String(item.seasonName||item.season||titleName);const seasonMatch=seasonText.match(/(?:season|temporada|temp\\.?|\\bs)\\s*[-#:]?\\s*(\\d{1,2})/i);const explicitSeason=Number(item.seasonNumber||item.season_number||seasonMatch?.[1])||0;importButtons.push({title:titleName,button:importButton,provider:itemProvider,season:explicitSeason,item});
     const episodesButton=addButton(body,'Ver episodios / capítulos',async()=>{
      episodesButton.disabled=true;set('Consultando episodios de '+titleName+' en '+itemProvider+'…');
      try{
@@ -521,7 +521,33 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
     });
     card.append(body);results.append(card);
    });
-   if(importContext){const match=importButtons.find(entry=>titleMatches(entry.title,importContext.title))||importButtons[0];if(match){set('Importando '+match.title+' y comprobando doblaje latino…');match.button.click();}else set('No se encontró un proveedor compatible para '+importContext.title+'.',true);}
+   // Agrupa resultados del mismo título y proveedor cuando AnimES devuelve temporadas separadas.
+   const seasonGroups=new Map();
+   importButtons.filter(entry=>entry.season>0).forEach(entry=>{
+    const groupKey=entry.provider+'|'+normalizeTitle(entry.title);
+    const group=seasonGroups.get(groupKey)||[];group.push(entry);seasonGroups.set(groupKey,group);
+   });
+   for(const group of seasonGroups.values()){
+    const uniqueSeasons=[...new Set(group.map(entry=>entry.season))].sort((a,b)=>a-b);
+    if(uniqueSeasons.length<2)continue;
+    const first=group.sort((a,b)=>a.season-b.season)[0];
+    const originalActions=group.map(entry=>({entry,action:entry.button._miAnimeAction}));
+    first.button.textContent='Importar todas las temporadas ('+uniqueSeasons.length+')';
+    first.button._miAnimeAction=async()=>{
+     let totalNew=0,totalUpdated=0,totalSkipped=0,completed=0;
+     for(const {entry,action} of originalActions){
+      if(entry.item&&importContext?.anilistId)entry.item.anilistId=importContext.anilistId;
+      set('Importando temporada '+entry.season+' de '+first.title+' ('+(completed+1)+'/'+originalActions.length+')…');
+      await action();
+      if(entry.button.disabled&&entry.button.textContent==='Importado ✓')completed++;
+      else if(entry.button.disabled)break;
+     }
+     if(completed===originalActions.length)set(first.title+': importación de '+completed+' temporadas finalizada.');
+     else set(first.title+': '+completed+' de '+originalActions.length+' temporadas importadas. Revisa los errores anteriores.',true);
+    };
+    group.filter(entry=>entry!==first).forEach(entry=>{entry.button.disabled=true;entry.button.textContent='Incluida en importación completa';});
+   }
+   if(importContext){const match=importButtons.find(entry=>titleMatches(entry.title,importContext.title))||importButtons[0];if(match){if(importContext.anilistId)match.item.anilistId=importContext.anilistId;set('Importando '+match.title+' y comprobando doblaje latino…');match.button.click();}else set('No se encontró un proveedor compatible para '+importContext.title+'.',true);}
    else set(items.length+' resultados encontrados. '+(failures.length?'Fuentes no disponibles: '+failures.map(x=>providerLabels[x.source]||x.source).join(', ')+'. Los resultados muestran su proveedor real; no se atribuyen a AnimeLatam. ':'')+'Revisa los episodios y enlaces antes de importar.');
   }catch(error){if(error.name!=='AbortError')set('Error al buscar: '+error.message,true);}
   finally{searchButton.disabled=false;}
