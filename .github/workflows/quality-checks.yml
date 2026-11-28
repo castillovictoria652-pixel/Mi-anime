@@ -122,7 +122,7 @@ jobs:
           grep -Fq 'saveCachedUserHistory()' js/app.js
           grep -Fq "p.one('loadedmetadata'" js/app.js
           node --check js/netflix-player-controls.js
-          grep -Fq 'className = \'na-controls\'' js/netflix-player-controls.js
+          grep -Fq "className = 'na-controls'" js/netflix-player-controls.js
           grep -Fq 'oldButton.click()' js/netflix-player-controls.js
           grep -Fq 'id="playerStage"' index.html
           grep -Fq 'id="fullscreenButton"' index.html
