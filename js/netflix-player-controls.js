@@ -1,7 +1,7 @@
-/* Mi Anime · reproductor táctil estilo Netflix.
-   Controles propios superpuestos; el motor de vídeo y las pistas de subtítulos existentes se conservan. */
+/* Mi Anime: controles propios estilo Netflix para HTML5/Video.js. */
 (() => {
-  const boot = () => {
+  'use strict';
+  function init() {
     const modal = document.getElementById('playerModal');
     const shell = document.getElementById('playerShell');
     const stage = document.getElementById('playerStage');
@@ -12,110 +12,152 @@
     const controls = document.createElement('div');
     controls.className = 'na-controls';
     controls.innerHTML = `
-      <button class="na-play" type="button" aria-label="Reproducir">▶</button>
-      <div class="na-timeline"><input class="na-seek" type="range" min="0" max="1000" value="0" step="1" aria-label="Buscar posición"><div class="na-times"><span class="na-current">0:00</span><span class="na-duration">0:00</span></div></div>
-      <button class="na-skip na-back" type="button" aria-label="Retroceder 10 segundos">↶10</button>
-      <button class="na-skip na-forward" type="button" aria-label="Avanzar 10 segundos">10↷</button>
-      <button class="na-cc" type="button" aria-label="Subtítulos">CC</button>
-      <button class="na-full" type="button" aria-label="Pantalla completa">⛶</button>`;
+      <button class="na-center" type="button" aria-label="Reproducir">▶</button>
+      <div class="na-timeline">
+        <input class="na-seek" type="range" min="0" max="1000" value="0" step="1" aria-label="Progreso del vídeo">
+        <div class="na-times"><span class="na-current">0:00</span><span class="na-duration">0:00</span></div>
+      </div>
+      <div class="na-control-row">
+        <button class="na-play" type="button" aria-label="Reproducir">▶</button>
+        <button class="na-back" type="button" aria-label="Retroceder 10 segundos">⏪</button>
+        <button class="na-forward" type="button" aria-label="Avanzar 10 segundos">⏩</button>
+        <button class="na-mute" type="button" aria-label="Silenciar">🔊</button>
+        <input class="na-volume" type="range" min="0" max="1" step="0.05" value="1" aria-label="Volumen">
+        <select class="na-speed" aria-label="Velocidad"><option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option></select>
+        <button class="na-cc" type="button" aria-label="Subtítulos">CC</button>
+        <button class="na-full" type="button" aria-label="Pantalla completa">⛶</button>
+      </div>`;
     stage.appendChild(controls);
-    const $ = s => controls.querySelector(s);
-    const playBtn = $('.na-play'), seek = $('.na-seek'), current = $('.na-current'), duration = $('.na-duration');
-    let hideTimer = 0, seeking = false, fallbackFullscreen = false;
+    const q = selector => controls.querySelector(selector);
+    const playButtons = [q('.na-play'), q('.na-center')];
+    const seek = q('.na-seek'), volume = q('.na-volume'), speed = q('.na-speed');
+    const timeNow = q('.na-current'), timeEnd = q('.na-duration');
+    let idleTimer = 0, scrubbing = false, fakeFullscreen = false;
 
-    const fmt = n => {
-      n = Math.max(0, Math.floor(Number(n) || 0));
-      const h = Math.floor(n / 3600), m = Math.floor((n % 3600) / 60), s = n % 60;
+    const fmt = value => {
+      if (!Number.isFinite(value) || value < 0) return '0:00';
+      const n = Math.floor(value), h = Math.floor(n / 3600), m = Math.floor(n % 3600 / 60), s = n % 60;
       return h ? h + ':' + String(m).padStart(2,'0') + ':' + String(s).padStart(2,'0') : m + ':' + String(s).padStart(2,'0');
     };
-    const isFullscreen = () => fallbackFullscreen || document.fullscreenElement === shell || document.webkitFullscreenElement === shell || modal.classList.contains('fake-player-fullscreen');
-    const updateVolume = () => { $('.na-volume').textContent = video.muted || video.volume === 0 ? '×' : '◖))'; $('.na-volume-level').value = String(video.muted ? 0 : video.volume); $('.na-volume').setAttribute('aria-label', video.muted ? 'Activar sonido' : 'Silenciar'); };\n    const updatePlay = () => { const paused = video.paused; playBtn.textContent = paused ? '▶' : 'Ⅱ'; playBtn.setAttribute('aria-label', paused ? 'Reproducir' : 'Pausar'); controls.classList.toggle('is-paused', paused); };
+    const isFull = () => fakeFullscreen || modal.classList.contains('fake-player-fullscreen') || document.fullscreenElement === shell || document.webkitFullscreenElement === shell;
+    const updatePlay = () => {
+      const paused = video.paused;
+      playButtons.forEach(button => { button.textContent = paused ? '▶' : 'Ⅱ'; button.setAttribute('aria-label', paused ? 'Reproducir' : 'Pausar'); });
+      controls.classList.toggle('is-paused', paused);
+    };
     const updateTime = () => {
       const d = Number.isFinite(video.duration) ? video.duration : 0;
-      if (!seeking) seek.value = d ? String(Math.round(video.currentTime / d * 1000)) : '0';
-      current.textContent = fmt(video.currentTime); duration.textContent = fmt(d);
+      if (!scrubbing) seek.value = d > 0 ? String(Math.round(video.currentTime / d * 1000)) : '0';
+      timeNow.textContent = fmt(video.currentTime);
+      timeEnd.textContent = fmt(d);
       seek.style.setProperty('--na-progress', (Number(seek.value) / 10) + '%');
     };
-    const show = () => {
+    const updateVolume = () => {
+      volume.value = String(video.muted ? 0 : video.volume);
+      q('.na-mute').textContent = video.muted || video.volume === 0 ? '🔇' : '🔊';
+      q('.na-mute').setAttribute('aria-label', video.muted ? 'Activar sonido' : 'Silenciar');
+    };
+    function showControls() {
       controls.classList.add('visible');
-      clearTimeout(hideTimer);
-      if (!video.paused) hideTimer = setTimeout(() => controls.classList.remove('visible'), 3600);
-    };
-    const togglePlay = () => { if (video.paused) { const p = video.play(); if (p?.catch) p.catch(() => show()); } else video.pause(); show(); };
-    const requestFull = async () => {
-      try {
-        if (isFullscreen()) {
-          if (document.fullscreenElement || document.webkitFullscreenElement) await (document.exitFullscreen?.() || document.webkitExitFullscreen?.());
-          else { fallbackFullscreen = false; modal.classList.remove('fake-player-fullscreen'); document.body.classList.remove('fake-player-open'); }
-        } else if (shell.requestFullscreen) {
-          await shell.requestFullscreen();
-        } else if (shell.webkitRequestFullscreen) {
-          shell.webkitRequestFullscreen();
-        } else {
-          fallbackFullscreen = true; modal.classList.add('fake-player-fullscreen'); document.body.classList.add('fake-player-open');
+      clearTimeout(idleTimer);
+      if (!video.paused) idleTimer = setTimeout(() => controls.classList.remove('visible'), 2800);
+    }
+    function togglePlay() {
+      if (video.paused) {
+        const result = video.play();
+        if (result && typeof result.catch === 'function') result.catch(() => showControls());
+      } else video.pause();
+      showControls();
+    }
+    function setFullscreen(enabled) {
+      fakeFullscreen = enabled;
+      modal.classList.toggle('fake-player-fullscreen', enabled);
+      document.body.classList.toggle('fake-player-open', enabled);
+      shell.classList.toggle('na-fullscreen', enabled);
+      q('.na-full').setAttribute('aria-label', enabled ? 'Salir de pantalla completa' : 'Pantalla completa');
+      const oldButton = document.getElementById('fullscreenButton');
+      if (oldButton) oldButton.textContent = enabled ? '⛶ Salir de pantalla completa' : '⛶ Pantalla completa';
+      showControls();
+      requestAnimationFrame(fitVideo);
+    }
+    async function toggleFullscreen() {
+      if (isFull()) {
+        if (document.fullscreenElement || document.webkitFullscreenElement) {
+          try { if (document.exitFullscreen) await document.exitFullscreen(); else if (document.webkitExitFullscreen) document.webkitExitFullscreen(); } catch (_) {}
         }
-      } catch {
-        fallbackFullscreen = true; modal.classList.add('fake-player-fullscreen'); document.body.classList.add('fake-player-open');
+        setFullscreen(false);
+        return;
       }
-      updateFullscreen(); show();
-    };
-    const updateFullscreen = () => {
-      const on = isFullscreen();
-      $('.na-full').textContent = on ? '⛶' : '⛶';
-      $('.na-full').setAttribute('aria-label', on ? 'Salir de pantalla completa' : 'Pantalla completa');
-      shell.classList.toggle('na-fullscreen', on);
-      requestAnimationFrame(() => { fitVideo(); show(); });
-    };
-    const fitVideo = () => {
+      // Android WebView suele no exponer Fullscreen API para contenedores.
+      // El fallback ocupa el viewport completo y conserva todos los controles.
+      if (shell.requestFullscreen) {
+        try { await shell.requestFullscreen(); setFullscreen(true); return; } catch (_) {}
+      } else if (shell.webkitRequestFullscreen) {
+        try { shell.webkitRequestFullscreen(); setFullscreen(true); return; } catch (_) {}
+      }
+      setFullscreen(true);
+    }
+    function fitVideo() {
       const w = video.videoWidth, h = video.videoHeight;
       stage.classList.toggle('video-is-portrait', !!(w && h && h > w));
       stage.classList.toggle('video-is-landscape', !!(w && h && w >= h));
-      stage.classList.toggle('video-aspect-unknown', !(w && h));
-      video.style.objectFit = 'contain';
-    };
-
-    playBtn.addEventListener('click', e => { e.stopPropagation(); togglePlay(); });
-    video.addEventListener('click', show);
-    video.addEventListener('dblclick', e => { e.preventDefault(); requestFull(); });
-    $('.na-back').addEventListener('click', e => { e.stopPropagation(); video.currentTime = Math.max(0, video.currentTime - 10); show(); });
-    $('.na-forward').addEventListener('click', e => { e.stopPropagation(); video.currentTime = Math.min(video.duration || Infinity, video.currentTime + 10); show(); });
-    $('.na-volume').addEventListener('click', e => { e.stopPropagation(); video.muted = !video.muted; updateVolume(); show(); });\n    $('.na-volume-level').addEventListener('input', e => { video.volume = Number(e.target.value); video.muted = video.volume === 0; updateVolume(); show(); });\n    $('.na-speed').addEventListener('change', e => { video.playbackRate = Number(e.target.value) || 1; show(); });\n    $('.na-cc').addEventListener('click', e => { e.stopPropagation(); document.getElementById('subtitleMenuButton')?.click(); show(); });
-    $('.na-full').addEventListener('click', e => { e.stopPropagation(); requestFull(); });
-    seek.addEventListener('pointerdown', () => { seeking = true; show(); });
+      // La etiqueta <video> puede estar dentro del wrapper creado por Video.js.
+      video.style.setProperty('object-fit', 'contain', 'important');
+      const tech = stage.querySelector('.vjs-tech');
+      if (tech) tech.style.setProperty('object-fit', 'contain', 'important');
+    }
+    playButtons.forEach(button => button.addEventListener('click', event => { event.preventDefault(); event.stopPropagation(); togglePlay(); }));
+    q('.na-back').addEventListener('click', () => { video.currentTime = Math.max(0, (video.currentTime || 0) - 10); showControls(); });
+    q('.na-forward').addEventListener('click', () => { video.currentTime = Math.min(Number.isFinite(video.duration) ? video.duration : Infinity, (video.currentTime || 0) + 10); showControls(); });
+    q('.na-mute').addEventListener('click', () => { video.muted = !video.muted; updateVolume(); showControls(); });
+    volume.addEventListener('input', event => { video.volume = Number(event.target.value); video.muted = video.volume === 0; updateVolume(); showControls(); });
+    speed.addEventListener('change', event => { video.playbackRate = Number(event.target.value) || 1; showControls(); });
+    q('.na-cc').addEventListener('click', () => { document.getElementById('subtitleMenuButton')?.click(); showControls(); });
+    q('.na-full').addEventListener('click', toggleFullscreen);
+    seek.addEventListener('pointerdown', () => { scrubbing = true; showControls(); });
     seek.addEventListener('input', () => {
       const d = Number.isFinite(video.duration) ? video.duration : 0;
-      const target = d * Number(seek.value) / 1000;
-      current.textContent = fmt(target); seek.style.setProperty('--na-progress', (Number(seek.value) / 10) + '%');
+      timeNow.textContent = fmt(d * Number(seek.value) / 1000);
+      seek.style.setProperty('--na-progress', (Number(seek.value) / 10) + '%');
     });
-    const finishSeek = () => { const d = Number.isFinite(video.duration) ? video.duration : 0; if (d) video.currentTime = d * Number(seek.value) / 1000; seeking = false; updateTime(); };
-    seek.addEventListener('change', finishSeek); seek.addEventListener('pointerup', finishSeek); seek.addEventListener('pointercancel', () => { seeking = false; });
-    stage.addEventListener('pointerdown', e => { if (!e.target.closest('.na-controls')) show(); });
-    stage.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') show(); });
-    shell.addEventListener('touchstart', show, {passive:true});
-    ['play','pause','loadedmetadata','durationchange','timeupdate','seeking','seeked','ended','volumechange'].forEach(name => video.addEventListener(name, () => { updatePlay(); updateTime(); updateVolume(); if (name === 'loadedmetadata' || name === 'durationchange') fitVideo(); if (name === 'play') show(); }));
-    document.addEventListener('fullscreenchange', updateFullscreen);
-    document.addEventListener('webkitfullscreenchange', updateFullscreen);
-    window.addEventListener('resize', fitVideo);
-    document.addEventListener('keydown', e => {
-      if (!modal.classList.contains('open') || e.target.matches('input,textarea,select')) return;
-      if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
-      if (e.code === 'ArrowLeft') { video.currentTime = Math.max(0, video.currentTime - 10); show(); }
-      if (e.code === 'ArrowRight') { video.currentTime = Math.min(video.duration || Infinity, video.currentTime + 10); show(); }
-      if (e.code === 'Escape' && fallbackFullscreen) { fallbackFullscreen = false; modal.classList.remove('fake-player-fullscreen'); document.body.classList.remove('fake-player-open'); updateFullscreen(); }
+    const commitSeek = () => {
+      const d = Number.isFinite(video.duration) ? video.duration : 0;
+      if (d > 0) video.currentTime = d * Number(seek.value) / 1000;
+      scrubbing = false; updateTime();
+    };
+    seek.addEventListener('change', commitSeek);
+    seek.addEventListener('pointerup', commitSeek);
+    seek.addEventListener('pointercancel', () => { scrubbing = false; });
+    // Un toque en el vídeo muestra/oculta controles; los botones siguen recibiendo el toque.
+    stage.addEventListener('click', event => {
+      if (event.target.closest('.na-controls')) return;
+      if (!controls.classList.contains('visible')) showControls();
+      else if (!video.paused) controls.classList.remove('visible');
+      else showControls();
     });
-    // Sustituye el manejador anterior del botón externo por el mismo fullscreen estable.
-    const legacyFull = document.getElementById('fullscreenButton');
-    legacyFull?.addEventListener('click', e => { e.preventDefault(); e.stopImmediatePropagation(); requestFull(); }, true);
-    const close = modal.querySelector('[data-close="playerModal"]');
-    close?.addEventListener('click', () => {
-      if (isFullscreen()) {
-        if (document.fullscreenElement || document.webkitFullscreenElement) (document.exitFullscreen?.() || document.webkitExitFullscreen?.());
-        fallbackFullscreen = false; modal.classList.remove('fake-player-fullscreen'); document.body.classList.remove('fake-player-open');
-      }
-    }, true);
-    const observer = new MutationObserver(() => { if (modal.classList.contains('open')) { show(); fitVideo(); } });
-    observer.observe(modal, {attributes:true,attributeFilter:['class']});
+    stage.addEventListener('pointermove', event => { if (event.pointerType === 'mouse') showControls(); });
+    modal.querySelector('[data-close="playerModal"]')?.addEventListener('click', () => { if (isFull()) setFullscreen(false); });
+    document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && !document.webkitFullscreenElement) setFullscreen(false); });
+    document.addEventListener('webkitfullscreenchange', () => { if (!document.fullscreenElement && !document.webkitFullscreenElement) setFullscreen(false); });
+    ['play','pause','loadedmetadata','durationchange','timeupdate','progress','seeking','seeked','ended','volumechange'].forEach(name => {
+      video.addEventListener(name, () => { updatePlay(); updateTime(); updateVolume(); if (name === 'loadedmetadata' || name === 'durationchange') fitVideo(); if (name === 'play') showControls(); });
+    });
+    document.addEventListener('keydown', event => {
+      if (!modal.classList.contains('open') || /INPUT|SELECT|TEXTAREA/.test(event.target.tagName)) return;
+      if (event.code === 'Space' || event.key.toLowerCase() === 'k') { event.preventDefault(); togglePlay(); }
+      else if (event.key === 'ArrowLeft') { video.currentTime = Math.max(0, video.currentTime - 10); showControls(); }
+      else if (event.key === 'ArrowRight') { video.currentTime = Math.min(video.duration || Infinity, video.currentTime + 10); showControls(); }
+      else if (event.key.toLowerCase() === 'f') toggleFullscreen();
+      else if (event.key.toLowerCase() === 'm') { video.muted = !video.muted; updateVolume(); }
+      else if (event.key === 'Escape' && fakeFullscreen) setFullscreen(false);
+    });
+    const observer = new MutationObserver(() => {
+      if (modal.classList.contains('open')) { showControls(); fitVideo(); updatePlay(); updateTime(); }
+      else if (fakeFullscreen) setFullscreen(false);
+    });
+    observer.observe(modal, { attributes: true, attributeFilter: ['class'] });
     updatePlay(); updateTime(); updateVolume(); fitVideo();
-  };
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot, {once:true}); else boot();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once: true });
+  else init();
 })();
