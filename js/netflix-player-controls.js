@@ -149,7 +149,7 @@
     });
     const observer = new MutationObserver(() => {
       if (modal.classList.contains('open')) { showControls(); fitVideo(); updatePlay(); updateTime(); }
-      else if (fakeFullscreen) setFullscreen(false);
+      else if (fakeFullscreen) { fakeFullscreen = false; shell.classList.remove('na-fullscreen'); document.body.classList.remove('fake-player-open'); }
     });
     observer.observe(modal, { attributes: true, attributeFilter: ['class'] });
     updatePlay(); updateTime(); updateVolume(); fitVideo();
