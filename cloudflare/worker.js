@@ -46,7 +46,7 @@ const sdkMetaProviders = new Map([
 ]);
 const bloggerExtractor = new BloggerExtractor(sdkHttp);
 
-const normalizeAnimeTitle = value => String(value || "").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+const normalizeAnimeTitle = value => String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 async function searchAniListCandidates(query, signal) {
   const gql = `query($q:String!){Page(page:1,perPage:20){media(search:$q,type:ANIME,isAdult:false,sort:SEARCH_MATCH){id idMal title{english romaji native} synonyms startDate{year} externalLinks{site url}}}}`;
   const response = await fetch("https://graphql.anilist.co", {
@@ -79,10 +79,10 @@ function matchAniListExternalIds(title, candidates) {
   }
   if (!best || bestScore < 0.85) return {};
   const links = Array.isArray(best.externalLinks) ? best.externalLinks : [];
-  const imdbUrl = links.find(link => /imdb/i.test(String(link.site || "")) || /imdb\\.com\\/title\\//i.test(String(link.url || "")))?.url || "";
-  const tmdbUrl = links.find(link => /themoviedb/i.test(String(link.site || "")) || /themoviedb\\.org\\/(?:tv|movie)\\//i.test(String(link.url || "")))?.url || "";
-  const imdbId = String(imdbUrl).match(/\\btt\\d{7,10}\\b/i)?.[0] || "";
-  const tmdbId = String(tmdbUrl).match(/themoviedb\\.org\\/(?:tv|movie)\\/(\\d+)/i)?.[1] || "";
+  const imdbUrl = links.find(link => /imdb/i.test(String(link.site || "")) || /imdb\.com\/title\//i.test(String(link.url || "")))?.url || "";
+  const tmdbUrl = links.find(link => /themoviedb/i.test(String(link.site || "")) || /themoviedb\.org\/(?:tv|movie)\//i.test(String(link.url || "")))?.url || "";
+  const imdbId = String(imdbUrl).match(/\btt\d{7,10}\b/i)?.[0] || "";
+  const tmdbId = String(tmdbUrl).match(/themoviedb\.org\/(?:tv|movie)\/(\d+)/i)?.[1] || "";
   return { anilistId: Number(best.id) || null, malId: Number(best.idMal) || null, imdbId, tmdbId, year: Number(best.startDate?.year) || null };
 }
 
