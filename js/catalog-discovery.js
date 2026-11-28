@@ -375,7 +375,7 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
        return {failure:reasons.slice(0,2).join('; ')||'el proveedor no devolvió un stream doblado reproducible'};
       };
       const seasonHint=String(item.seasonName||item.season||titleName).match(/(?:season|temporada|temp\.?|\bs)\s*[-#:]?\s*(\d{1,2})/i);
-      const seasonNumber=Math.max(1,Math.min(100,Number(item.seasonNumber||item.season_number||seasonHint?.[1])||1));
+      const seasonNumber=Math.max(1,Math.min(100,Number(item.seasonNumber||item.season_number||(Number(item.season)>0?item.season:seasonHint?.[1]))||1));
       const seriesId=existingSeriesId||(item.anilistId?'anilist-'+String(item.anilistId):'provider-'+itemProvider+'-'+rawId);
       const seriesRow={id:seriesId,type:'series',name:titleName,titulo:titleName,description:String(item.description||item.synopsis||'').slice(0,4000),poster:item.thumbnailUrl||item.poster||item.cover||'',genres:Array.isArray(item.genres)?item.genres.join(', '):'',rating:Number(item.rating)||0,url:'',anilist_id:Number(item.anilistId)||null,imdb_id:item.imdbId||null,tmdb_id:item.tmdbId?String(item.tmdbId):null};
       let destinationReady=!!existingSeriesId,seasonId=null;
@@ -491,7 +491,7 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
       await onImported();
      }catch(error){importButton.disabled=false;set('No se pudo importar '+titleName+': '+(error.message||'Error desconocido'),true);}
     });
-    const seasonText=String(item.seasonName||item.season||titleName);const seasonMatch=seasonText.match(/(?:season|temporada|temp\.?|\bs)\s*[-#:]?\s*(\d{1,2})/i);const explicitSeason=Number(item.seasonNumber||item.season_number||seasonMatch?.[1])||0;importButtons.push({title:titleName,button:importButton,provider:itemProvider,season:explicitSeason,item});
+    const seasonText=String(item.seasonName||item.season||titleName);const seasonMatch=seasonText.match(/(?:season|temporada|temp\.?|\bs)\s*[-#:]?\s*(\d{1,2})/i);const explicitSeason=Number(item.seasonNumber||item.season_number||(Number(item.season)>0?item.season:seasonMatch?.[1]))||0;importButtons.push({title:titleName,button:importButton,provider:itemProvider,season:explicitSeason,item});
     const episodesButton=addButton(body,'Ver episodios / capítulos',async()=>{
      episodesButton.disabled=true;set('Consultando episodios de '+titleName+' en '+itemProvider+'…');
      try{
