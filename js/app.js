@@ -864,8 +864,8 @@ function updateQualityOptions(){const s=$('qualitySelect');if(!s)return;s.innerH
 const playbackRateControl=$('playbackRate');if(playbackRateControl)playbackRateControl.onchange=()=>{const rate=Number(playbackRateControl.value);if(state.playerEngine)state.playerEngine.playbackRate(rate);};
 function retryCurrentSource(){const player=state.playerEngine,url=state.currentSourceUrl;if(!player||!url)return;const resume=Math.max(0,Number(player.currentTime())||0);state.playerRetryCount=0;$('playerRetryButton')?.classList.add('hidden');msg('playerNotice','Reconectando con la fuente…');player.reset();player.src({src:url,type:state.currentSourceType});player.one('loadedmetadata',()=>{const duration=Number(player.duration())||resume;const target=resume>0?Math.min(resume,Math.max(0,duration-2)):0;if(target>0)player.currentTime(target);});player.play().catch(()=>msg('playerNotice','La fuente está lista. Pulsa reproducir para continuar.'));}
 function seekPlayer(delta){const video=mediaEl();if(!video||$('drivePlayer').classList.contains('hidden')===false)return;const useNative=!!state.playerEngine;const current=useNative?state.playerEngine.currentTime():video.currentTime;const duration=useNative?state.playerEngine.duration():video.duration;if(!Number.isFinite(current))return;const next=Math.max(0,Math.min(Number.isFinite(duration)?duration:Infinity,current+delta));if(useNative)state.playerEngine.currentTime(next);else video.currentTime=next;diagnostics.record('player.seek',{deltaSeconds:delta,targetSeconds:Math.round(next),engine:'native-html5'});}
-$('playerRetryButton').onclick=retryCurrentSource;
- $('skipBack').onclick=()=>seekPlayer(-10);$('skipForward').onclick=()=>seekPlayer(10);
+if($('playerRetryButton'))$('playerRetryButton').onclick=retryCurrentSource;
+ if($('skipBack'))$('skipBack').onclick=()=>seekPlayer(-10);if($('skipForward'))$('skipForward').onclick=()=>seekPlayer(10);
 function clearExternalSubtitle(){
  if(assSubtitleRenderer){try{assSubtitleRenderer.destroy?.();assSubtitleRenderer.dispose?.();}catch{}assSubtitleRenderer=null;}
  const button=$('subtitleLinkButton');if(!button)return;
@@ -1055,8 +1055,8 @@ function togglePlayerFullscreen(){
 
 
 
-$('fullscreenButton').onclick=togglePlayerFullscreen;
-$('subtitleMenuButton').onclick=()=>toggleSubtitleTrack();$('subtitleSyncMinus').onclick=()=>adjustSubtitleTiming(-500);$('subtitleSyncPlus').onclick=()=>adjustSubtitleTiming(500);
+if($('fullscreenButton'))$('fullscreenButton').onclick=togglePlayerFullscreen;
+if($('subtitleMenuButton'))$('subtitleMenuButton').onclick=()=>toggleSubtitleTrack();if($('subtitleSyncMinus'))$('subtitleSyncMinus').onclick=()=>adjustSubtitleTiming(-500);if($('subtitleSyncPlus'))$('subtitleSyncPlus').onclick=()=>adjustSubtitleTiming(500);
 function syncFullscreenButton(){
  const active=!!(document.fullscreenElement||document.webkitFullscreenElement);
  if(!$('playerModal').classList.contains('fake-player-fullscreen'))$('fullscreenButton').textContent=active?'⛶ Salir de pantalla completa':'⛶ Pantalla completa';
@@ -1118,9 +1118,9 @@ function bindMediaEvents(video){
  video.ontimeupdate=onMediaTimeUpdate;video.onended=onMediaEnded;
 }
 bindMediaEvents($('player'));
-$('nextEpisode').onclick=()=>{const i=state.episodeQueue.findIndex(x=>String(x.id)===String(state.activeEpisode?.id));if(i>=0&&state.episodeQueue[i+1])playEpisode(state.episodeQueue[i+1]);};
-$('prevEpisode').onclick=()=>{const i=state.episodeQueue.findIndex(x=>String(x.id)===String(state.activeEpisode?.id));if(i>0)playEpisode(state.episodeQueue[i-1]);};
-$('episodesButton').onclick=()=>{const seriesId=state.activeEpisode?.series_id;if(!seriesId)return;if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});dismissPlayerModal();openDetails(seriesId);};
+if($('nextEpisode'))$('nextEpisode').onclick=()=>{const i=state.episodeQueue.findIndex(x=>String(x.id)===String(state.activeEpisode?.id));if(i>=0&&state.episodeQueue[i+1])playEpisode(state.episodeQueue[i+1]);};
+if($('prevEpisode'))$('prevEpisode').onclick=()=>{const i=state.episodeQueue.findIndex(x=>String(x.id)===String(state.activeEpisode?.id));if(i>0)playEpisode(state.episodeQueue[i-1]);};
+if($('episodesButton'))$('episodesButton').onclick=()=>{const seriesId=state.activeEpisode?.series_id;if(!seriesId)return;if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});dismissPlayerModal();openDetails(seriesId);};
 async function toggleWatchlist(id){const key=String(id);if(state.guest){if(state.watchlist.has(key))state.watchlist.delete(key);else state.watchlist.add(key);localStorage.setItem('miAnimeWatchlistV1',JSON.stringify([...state.watchlist]));if(state.selected)$('toggleWatchlist').textContent=state.watchlist.has(key)?'✓ En mi lista':'＋ Mi lista';render();return;}if(state.watchlist.has(key)){const {error}=await supabase.from('anime_watchlist').delete().eq('user_id',state.user.id).eq('series_id',key);if(error)alert(error.message);else state.watchlist.delete(key);}else{const {error}=await supabase.from('anime_watchlist').insert({user_id:state.user.id,series_id:key});if(error)alert(error.message);else state.watchlist.add(key);}if(state.selected) $('toggleWatchlist').textContent=state.watchlist.has(key)?'✓ En mi lista':'＋ Mi lista';render();}
 $('adminOpen').onclick=()=>{if(!adminOnly())return;renderAdmin();history.pushState({miAnimeRoute:'admin',returnView:state.view},'',appRouteUrl('admin'));setPageRouteClass('admin');modal('adminModal');};
 $('profileOpen')?.addEventListener('click',()=>{
