@@ -1,7 +1,7 @@
 import { createClient } from './supabase-loader.js';
 import { initRustEngine } from './rust-engine.js';
 import { createDiagnostics } from './diagnostics.js';
-import { initCatalogDiscovery } from './catalog-discovery.js?v=20261128-autoplay-v1';
+import { initCatalogDiscovery } from './catalog-discovery.js?v=20261128-playback-rate-v2';
 import { readNativePlatform, buildIntegrationStatus } from './platform-contracts.js';
 import { createNativePlayer } from './native-player.js';
 
@@ -19,7 +19,7 @@ window.MiAnimePlatform=Object.freeze({platform:androidPlatform.platform||'web',n
 // La presentación inmersiva solicitada se aplica solo al navegador web; la APK conserva su interfaz actual.
 document.documentElement.classList.toggle('mianime-web',!window.MiAnimePlatform.native);
 // La consola diagnóstica completa se inicializa después del estado principal.
-function registerMiAnimeServiceWorker(){if(!('serviceWorker'in navigator)||location.protocol!=='https:')return;navigator.serviceWorker.register('/sw.js?v=20261128-autoplay-v1',{scope:'/'}).then(reg=>{if(reg.waiting)window.dispatchEvent(new CustomEvent('mianime:update-ready'));reg.addEventListener('updatefound',()=>{const worker=reg.installing;if(!worker)return;worker.addEventListener('statechange',()=>{if(worker.state==='installed'&&navigator.serviceWorker.controller)window.dispatchEvent(new CustomEvent('mianime:update-ready'));});});}).catch(error=>console.info('Service worker no disponible:',error));}
+function registerMiAnimeServiceWorker(){if(!('serviceWorker'in navigator)||location.protocol!=='https:')return;navigator.serviceWorker.register('/sw.js?v=20261128-playback-rate-v2',{scope:'/'}).then(reg=>{if(reg.waiting)window.dispatchEvent(new CustomEvent('mianime:update-ready'));reg.addEventListener('updatefound',()=>{const worker=reg.installing;if(!worker)return;worker.addEventListener('statechange',()=>{if(worker.state==='installed'&&navigator.serviceWorker.controller)window.dispatchEvent(new CustomEvent('mianime:update-ready'));});});}).catch(error=>console.info('Service worker no disponible:',error));}
 if(document.readyState==='complete')registerMiAnimeServiceWorker();else window.addEventListener('load',registerMiAnimeServiceWorker,{once:true});
 function syncNativePlayback(active){try{androidNative?.setKeepScreenOn?.(!!active);}catch(error){console.info('Puente Android no disponible:',error);}}
 function syncNativeOrientation(mode){try{if(window.MiAnimePlatform.native)androidNative?.setOrientation?.(mode);}catch(error){console.info('Orientación nativa no disponible:',error);}}
@@ -892,7 +892,7 @@ async function startPlayer(ep,queue,resumeAt=0){
   const type=/\.m3u8($|\?)/i.test(url)||/[?&]format=hls(?:&|$)/i.test(url)?'application/x-mpegURL':/\.webm($|\?)/i.test(url)?'video/webm':/\.mpd($|\?)/i.test(url)?'application/dash+xml':'video/mp4';
   state.currentSourceUrl=url;state.currentSourceType=type;
   if(state.resumeAt>0){const resumeAt=state.resumeAt;p.one('loadedmetadata',()=>{const duration=Number(p.duration())||resumeAt;const target=Math.min(resumeAt,Math.max(0,duration-3));if(target>0)p.currentTime(target);state.resumeAt=0;diagnostics.record('player.resume',{seconds:Math.floor(target)});});}
-  p.src({src:url,type});p.playbackRate(Number($('playbackRate').value)||1);
+  p.src({src:url,type});applyPlaybackRate();
   if(ep?.subtitle_url)void loadEpisodeSubtitle(ep).catch(error=>diagnostics.record('player.subtitle-load-unhandled',{message:error?.message||'error'},'warning'));else clearExternalSubtitle();
   $('playerNotice').textContent='Reproductor Mi Anime activo.';
   p.play().catch(()=>msg('playerNotice','Pulsa reproducir si el navegador bloqueó el inicio automático.'));
@@ -900,7 +900,19 @@ async function startPlayer(ep,queue,resumeAt=0){
 
 }
 function updateQualityOptions(){const s=$('qualitySelect');if(!s)return;s.innerHTML='<option value="auto">Automática</option>';const levels=state.playerEngine?.qualityLevels?.();if(levels?.length){for(let i=0;i<levels.length;i++){const l=levels[i],o=document.createElement('option');o.value=String(i);o.textContent=(l.height||'')+'p';s.append(o);}}s.onchange=()=>state.playerEngine?.setQuality?.(s.value);}
-const playbackRateControl=$('playbackRate');if(playbackRateControl)playbackRateControl.onchange=()=>{const rate=Number(playbackRateControl.value);if(state.playerEngine)state.playerEngine.playbackRate(rate);};
+const playbackRateControl=$('playbackRate');
+function applyPlaybackRate(){
+ const control=$('playbackRate'),rate=Math.max(.25,Math.min(4,Number(control?.value)||1)),video=mediaEl();
+ try{if(state.playerEngine)state.playerEngine.playbackRate(rate);}catch(error){console.warn('No se pudo aplicar la velocidad al motor:',error);}
+ if(video){try{video.playbackRate=rate;}catch(error){console.warn('No se pudo aplicar la velocidad HTML5:',error);}}
+}
+if(playbackRateControl){
+ playbackRateControl.addEventListener('change',applyPlaybackRate);
+ playbackRateControl.addEventListener('input',applyPlaybackRate);
+ const video=$('player');
+ video?.addEventListener('loadedmetadata',applyPlaybackRate);
+ video?.addEventListener('canplay',applyPlaybackRate);
+}
 function retryCurrentSource(){const player=state.playerEngine,url=state.currentSourceUrl;if(!player||!url)return;const resume=Math.max(0,Number(player.currentTime())||0);state.playerRetryCount=0;$('playerRetryButton')?.classList.add('hidden');msg('playerNotice','Reconectando con la fuente…');player.reset();player.src({src:url,type:state.currentSourceType});player.one('loadedmetadata',()=>{const duration=Number(player.duration())||resume;const target=resume>0?Math.min(resume,Math.max(0,duration-2)):0;if(target>0)player.currentTime(target);});player.play().catch(()=>msg('playerNotice','La fuente está lista. Pulsa reproducir para continuar.'));}
 function seekPlayer(delta){const video=mediaEl();if(!video||$('drivePlayer').classList.contains('hidden')===false)return;const useNative=!!state.playerEngine;const current=useNative?state.playerEngine.currentTime():video.currentTime;const duration=useNative?state.playerEngine.duration():video.duration;if(!Number.isFinite(current))return;const next=Math.max(0,Math.min(Number.isFinite(duration)?duration:Infinity,current+delta));if(useNative)state.playerEngine.currentTime(next);else video.currentTime=next;diagnostics.record('player.seek',{deltaSeconds:delta,targetSeconds:Math.round(next),engine:'native-html5'});}
 if($('playerRetryButton'))$('playerRetryButton').onclick=retryCurrentSource;
