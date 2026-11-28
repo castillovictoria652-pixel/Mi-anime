@@ -69,33 +69,26 @@
       } else video.pause();
       showControls();
     }
-    function setFullscreen(enabled) {
+    function syncFullscreenState() {
+      const enabled = modal.classList.contains('fake-player-fullscreen') || document.fullscreenElement === shell || document.webkitFullscreenElement === shell;
       fakeFullscreen = enabled;
-      modal.classList.toggle('fake-player-fullscreen', enabled);
-      document.body.classList.toggle('fake-player-open', enabled);
       shell.classList.toggle('na-fullscreen', enabled);
       q('.na-full').setAttribute('aria-label', enabled ? 'Salir de pantalla completa' : 'Pantalla completa');
-      const oldButton = document.getElementById('fullscreenButton');
-      if (oldButton) oldButton.textContent = enabled ? '⛶ Salir de pantalla completa' : '⛶ Pantalla completa';
-      showControls();
       requestAnimationFrame(fitVideo);
     }
-    async function toggleFullscreen() {
-      if (isFull()) {
-        if (document.fullscreenElement || document.webkitFullscreenElement) {
-          try { if (document.exitFullscreen) await document.exitFullscreen(); else if (document.webkitExitFullscreen) document.webkitExitFullscreen(); } catch (_) {}
-        }
-        setFullscreen(false);
-        return;
+    function toggleFullscreen() {
+      const oldButton = document.getElementById('fullscreenButton');
+      // Reutiliza el fullscreen integrado de Mi Anime: orientación y modo inmersivo Android.
+      if (oldButton && typeof oldButton.onclick === 'function') {
+        oldButton.click();
+        requestAnimationFrame(syncFullscreenState);
+      } else {
+        fakeFullscreen = !modal.classList.contains('fake-player-fullscreen');
+        modal.classList.toggle('fake-player-fullscreen', fakeFullscreen);
+        document.body.classList.toggle('fake-player-open', fakeFullscreen);
+        syncFullscreenState();
       }
-      // Android WebView suele no exponer Fullscreen API para contenedores.
-      // El fallback ocupa el viewport completo y conserva todos los controles.
-      if (shell.requestFullscreen) {
-        try { await shell.requestFullscreen(); setFullscreen(true); return; } catch (_) {}
-      } else if (shell.webkitRequestFullscreen) {
-        try { shell.webkitRequestFullscreen(); setFullscreen(true); return; } catch (_) {}
-      }
-      setFullscreen(true);
+      showControls();
     }
     function fitVideo() {
       const w = video.videoWidth, h = video.videoHeight;
@@ -129,6 +122,7 @@
     seek.addEventListener('pointerup', commitSeek);
     seek.addEventListener('pointercancel', () => { scrubbing = false; });
     // Un toque en el vídeo muestra/oculta controles; los botones siguen recibiendo el toque.
+    video.addEventListener('click', showControls);
     stage.addEventListener('click', event => {
       if (event.target.closest('.na-controls')) return;
       if (!controls.classList.contains('visible')) showControls();
@@ -136,7 +130,7 @@
       else showControls();
     });
     stage.addEventListener('pointermove', event => { if (event.pointerType === 'mouse') showControls(); });
-    modal.querySelector('[data-close="playerModal"]')?.addEventListener('click', () => { if (isFull()) setFullscreen(false); });
+    modal.querySelector('[data-close="playerModal"]')?.addEventListener('click', () => { if (isFull()) toggleFullscreen(); });
     document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && !document.webkitFullscreenElement) setFullscreen(false); });
     document.addEventListener('webkitfullscreenchange', () => { if (!document.fullscreenElement && !document.webkitFullscreenElement) setFullscreen(false); });
     ['play','pause','loadedmetadata','durationchange','timeupdate','progress','seeking','seeked','ended','volumechange'].forEach(name => {
