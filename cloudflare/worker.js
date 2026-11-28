@@ -156,7 +156,7 @@ function json(data, status = 200) {
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
 
     // Runtime JASSUB empaquetado: worker y WASM se sirven bajo el mismo origen.
@@ -908,7 +908,7 @@ export default {
        const insert=await fetch(SUPABASE_URL+"/rest/v1/mi_anime_import_jobs",{method:"POST",headers:{apikey:SUPABASE_PUBLISHABLE_KEY,Authorization:"Bearer "+token,"Content-Type":"application/json","Prefer":"return=minimal"},body:JSON.stringify({id:jobId,status:"queued",title,provider,media_id:mediaId,anilist_id:Number(body?.anilistId)||null,season_number:Math.max(1,Math.min(100,Number(body?.seasonNumber)||1)),worker_token:workerToken,created_by:user.id})});
        const bodyResult=await insert.text();
        if(!insert.ok)return json({error:bodyResult||"No se pudo crear el trabajo."},insert.status);
-       const instance=await ctx.exports.MiAnimeImportWorkflow.create({id:jobId,params:{jobId,workerToken}});
+       const instance=await env.MI_ANIME_IMPORT_WORKFLOW.create({id:jobId,params:{jobId,workerToken}});
        await supabaseRpc("mi_anime_import_job_update",{p_job_id:jobId,p_worker_token:workerToken,p_patch:{workflow_id:instance.id}});
        return json({data:{jobId,workflowId:instance.id,status:"queued"}},202);
       }catch(error){return json({error:error?.message||"No se pudo iniciar la importación."},502);}
