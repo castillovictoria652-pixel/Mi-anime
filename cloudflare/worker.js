@@ -502,7 +502,7 @@ export default {
           });
         }
         if (providerId === "animes" && url.pathname === "/api/anime/play") {
-          if (!/^(animeav1|henaojara|tioanime|latanime):[a-zA-Z0-9._-]+:\\d+$/.test(unitId)) return json({ error: "Identificador de episodio AnimES no válido." }, 400);
+          if (!/^(animeav1|henaojara|tioanime|latanime):[a-zA-Z0-9._-]+:\d+$/.test(unitId)) return json({ error: "Identificador de episodio AnimES no válido." }, 400);
           const endpoint = "https://pigamer37.alwaysdata.net/stream/series/" + encodeURIComponent(unitId) + ".json";
           const response = await fetch(endpoint, { headers: { "Accept": "application/json" }, signal: request.signal });
           if (!response.ok) return json({ error: "AnimES streams HTTP " + response.status }, 502);
