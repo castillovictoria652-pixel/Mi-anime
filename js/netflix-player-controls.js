@@ -25,6 +25,7 @@
         <input class="na-volume" type="range" min="0" max="1" step="0.05" value="1" aria-label="Volumen">
         <select class="na-speed" aria-label="Velocidad"><option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option></select>
         <button class="na-cc" type="button" aria-label="Subtítulos">CC</button>
+        <button class="na-fit" type="button" aria-label="Cambiar ajuste del vídeo" hidden>Ajustado</button>
         <button class="na-full" type="button" aria-label="Pantalla completa">⛶</button>
       </div>`;
     stage.appendChild(controls);
@@ -32,7 +33,7 @@
     const playButtons = [q('.na-play'), q('.na-center')];
     const seek = q('.na-seek'), volume = q('.na-volume'), speed = q('.na-speed'), buffered = q('.na-buffered');
     const timeNow = q('.na-current'), timeEnd = q('.na-duration');
-    let idleTimer = 0, scrubbing = false, fakeFullscreen = false;
+    let idleTimer = 0, scrubbing = false, fakeFullscreen = false, fitMode = 'contain';
 
     const fmt = value => {
       if (!Number.isFinite(value) || value < 0) return '0:00';
@@ -71,12 +72,34 @@
       } else video.pause();
       showControls();
     }
+    const fitButton = q('.na-fit');
+    function syncFitButton() {
+      const landscape = window.matchMedia?.('(orientation: landscape)').matches || (isFull() && window.innerWidth > window.innerHeight);
+      const landscapeVideo = video.videoWidth > video.videoHeight;
+      const available = !!(landscape && (landscapeVideo || isFull()));
+      fitButton.hidden = !available;
+      fitButton.textContent = fitMode === 'cover' ? 'Pantalla completa' : 'Ajustado';
+      fitButton.setAttribute('aria-pressed', String(fitMode === 'cover'));
+      stage.classList.toggle('na-video-cover', fitMode === 'cover' && available);
+    }
+    function applyFitMode() {
+      const portrait = video.videoWidth > 0 && video.videoHeight > video.videoWidth;
+      const effective = portrait ? 'contain' : fitMode;
+      video.style.setProperty('object-fit', effective, 'important');
+      video.style.setProperty('object-position', 'center center', 'important');
+      const tech = stage.querySelector('.vjs-tech');
+      if (tech) {
+        tech.style.setProperty('object-fit', effective, 'important');
+        tech.style.setProperty('object-position', 'center center', 'important');
+      }
+      syncFitButton();
+    }
     function syncFullscreenState() {
       const enabled = modal.classList.contains('fake-player-fullscreen') || document.fullscreenElement === shell || document.webkitFullscreenElement === shell;
       fakeFullscreen = enabled;
       shell.classList.toggle('na-fullscreen', enabled);
       q('.na-full').setAttribute('aria-label', enabled ? 'Salir de pantalla completa' : 'Pantalla completa');
-      requestAnimationFrame(fitVideo);
+      requestAnimationFrame(() => { fitVideo(); applyFitMode(); });
     }
     function toggleFullscreen() {
       const oldButton = document.getElementById('fullscreenButton');
@@ -97,9 +120,7 @@
       stage.classList.toggle('video-is-portrait', !!(w && h && h > w));
       stage.classList.toggle('video-is-landscape', !!(w && h && w >= h));
       // La etiqueta <video> puede estar dentro del wrapper creado por Video.js.
-      video.style.setProperty('object-fit', 'contain', 'important');
-      const tech = stage.querySelector('.vjs-tech');
-      if (tech) tech.style.setProperty('object-fit', 'contain', 'important');
+      applyFitMode();
     }
     playButtons.forEach(button => button.addEventListener('click', event => { event.preventDefault(); event.stopPropagation(); togglePlay(); }));
     q('.na-back').addEventListener('click', () => { video.currentTime = Math.max(0, (video.currentTime || 0) - 10); showControls(); });
@@ -109,6 +130,11 @@
     speed.addEventListener('change', event => { video.playbackRate = Number(event.target.value) || 1; showControls(); });
     q('.na-cc').addEventListener('click', () => { document.getElementById('subtitleMenuButton')?.click(); showControls(); });
     q('.na-full').addEventListener('click', toggleFullscreen);
+    fitButton.addEventListener('click', () => {
+      fitMode = fitMode === 'contain' ? 'cover' : 'contain';
+      applyFitMode();
+      showControls();
+    });
     seek.addEventListener('pointerdown', () => { scrubbing = true; showControls(); });
     seek.addEventListener('input', () => {
       const d = Number.isFinite(video.duration) ? video.duration : 0;
@@ -152,7 +178,7 @@
       else if (fakeFullscreen) { fakeFullscreen = false; shell.classList.remove('na-fullscreen'); document.body.classList.remove('fake-player-open'); }
     });
     observer.observe(modal, { attributes: true, attributeFilter: ['class'] });
-    updatePlay(); updateTime(); updateVolume(); fitVideo();
+    updatePlay(); updateTime(); updateVolume(); fitVideo(); applyFitMode();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once: true });
   else init();
