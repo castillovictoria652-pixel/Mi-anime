@@ -790,7 +790,7 @@ async function resolveProviderEpisodeSource(marker){
  throw new Error('No se encontró un vídeo disponible en la fuente seleccionada ni en su respaldo.');
 }
 
-async async function resolveInternalAnimePlayUrl(value){
+async function resolveInternalAnimePlayUrl(value){
  const target=new URL(value,location.href);
  if(target.origin!==location.origin||target.pathname!=='/api/anime/play')return value;
  target.searchParams.set('resolve','json');
