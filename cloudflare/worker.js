@@ -513,6 +513,9 @@ export default {
                 id: String(item.id || ""), title: String(item.name || "Sin título"), name: String(item.name || "Sin título"),
                 description: String(item.description || ""), poster: String(item.poster || ""),
                 providerCatalog: catalog, genres: Array.isArray(item.genres) ? item.genres : [],
+                seasonName: String(item.seasonName || item.season || ""),
+                seasonNumber: Number(item.seasonNumber || item.season_number || item.season) || null,
+                year: Number(item.year || item.releaseYear) || null,
                 languageEvidence: (Array.isArray(item.genres) ? item.genres : []).some(g => /anime-latino|latino/i.test(String(g))) ? "possible-latin" : "unverified"
               })).filter(item => item.id && item.title !== "Sin título");
             }));
