@@ -46,6 +46,46 @@ const sdkMetaProviders = new Map([
 ]);
 const bloggerExtractor = new BloggerExtractor(sdkHttp);
 
+const normalizeAnimeTitle = value => String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+async function searchAniListCandidates(query, signal) {
+  const gql = `query($q:String!){Page(page:1,perPage:20){media(search:$q,type:ANIME,isAdult:false,sort:SEARCH_MATCH){id idMal title{english romaji native} synonyms startDate{year} externalLinks{site url}}}}`;
+  const response = await fetch("https://graphql.anilist.co", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "Accept": "application/json" },
+    body: JSON.stringify({ query: gql, variables: { q: query } }),
+    signal
+  });
+  if (!response.ok) throw new Error("AniList HTTP " + response.status);
+  const payload = await response.json();
+  return Array.isArray(payload?.data?.Page?.media) ? payload.data.Page.media : [];
+}
+function matchAniListExternalIds(title, candidates) {
+  const wanted = normalizeAnimeTitle(title);
+  if (!wanted) return {};
+  let best = null, bestScore = 0;
+  for (const media of candidates || []) {
+    const names = [media?.title?.english, media?.title?.romaji, media?.title?.native, ...(media?.synonyms || [])].filter(Boolean);
+    let score = 0;
+    for (const name of names) {
+      const candidate = normalizeAnimeTitle(name);
+      if (!candidate) continue;
+      if (candidate === wanted) { score = 1; break; }
+      const a = new Set(wanted.split(" ").filter(x => x.length > 1));
+      const b = new Set(candidate.split(" ").filter(x => x.length > 1));
+      const overlap = [...a].filter(x => b.has(x)).length;
+      if (a.size && b.size) score = Math.max(score, overlap / Math.max(a.size, b.size));
+    }
+    if (score > bestScore) { best = media; bestScore = score; }
+  }
+  if (!best || bestScore < 0.85) return {};
+  const links = Array.isArray(best.externalLinks) ? best.externalLinks : [];
+  const imdbUrl = links.find(link => /imdb/i.test(String(link.site || "")) || /imdb\.com\/title\//i.test(String(link.url || "")))?.url || "";
+  const tmdbUrl = links.find(link => /themoviedb/i.test(String(link.site || "")) || /themoviedb\.org\/(?:tv|movie)\//i.test(String(link.url || "")))?.url || "";
+  const imdbId = String(imdbUrl).match(/\btt\d{7,10}\b/i)?.[0] || "";
+  const tmdbId = String(tmdbUrl).match(/themoviedb\.org\/(?:tv|movie)\/(\d+)/i)?.[1] || "";
+  return { anilistId: Number(best.id) || null, malId: Number(best.idMal) || null, imdbId, tmdbId, year: Number(best.startDate?.year) || null };
+}
+
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
@@ -473,6 +513,9 @@ export default {
                 id: String(item.id || ""), title: String(item.name || "Sin título"), name: String(item.name || "Sin título"),
                 description: String(item.description || ""), poster: String(item.poster || ""),
                 providerCatalog: catalog, genres: Array.isArray(item.genres) ? item.genres : [],
+                seasonName: String(item.seasonName || item.season || ""),
+                seasonNumber: Number(item.seasonNumber || item.season_number || item.season) || null,
+                year: Number(item.year || item.releaseYear) || null,
                 languageEvidence: (Array.isArray(item.genres) ? item.genres : []).some(g => /anime-latino|latino/i.test(String(g))) ? "possible-latin" : "unverified"
               })).filter(item => item.id && item.title !== "Sin título");
             }));
@@ -480,7 +523,11 @@ export default {
             if (!good.length) throw new Error("AnimES no devolvió resultados: " + outcomes.filter(x => x.status === "rejected").map(x => String(x.reason?.message || x.reason)).join("; ").slice(0, 220));
             const unique = new Map();
             for (const item of good) { const key = item.providerCatalog + "|" + item.id; if (!unique.has(key)) unique.set(key, item); }
-            return Array.from(unique.values());
+            const found = Array.from(unique.values()).slice(0, 60);
+            let metadata = [];
+            try { metadata = await searchAniListCandidates(query, request.signal); }
+            catch (error) { console.info("No se pudieron enriquecer IDs externos desde AniList:", error?.message || error); }
+            return found.map(item => ({ ...item, ...matchAniListExternalIds(item.title, metadata) }));
           });
         }
         if (providerId === "animes" && url.pathname === "/api/anime/content") {
@@ -500,6 +547,30 @@ export default {
             if (!units.length) throw new Error("AnimES no devolvió episodios para este título.");
             return units;
           });
+        }
+        if (providerId === "animes" && url.pathname === "/api/anime/vidsrc") {
+          const imdbId = (url.searchParams.get("imdbId") || "").trim();
+          const tmdbId = (url.searchParams.get("tmdbId") || "").trim();
+          const id = /^tt\d{7,10}$/i.test(imdbId) ? imdbId : /^\d{1,10}$/.test(tmdbId) ? tmdbId : "";
+          const season = Math.max(1, Math.min(100, Number(url.searchParams.get("season")) || 1));
+          const episode = Math.max(1, Math.min(10000, Number(url.searchParams.get("episode")) || 1));
+          const title = String(url.searchParams.get("title") || "").trim().slice(0, 120);
+          if (!id || !title) return json({ error: "VidSrc requiere un ID IMDb/TMDB válido y el título del anime." }, 400);
+          const endpoint = "https://vidsrc.sh/info/tv/" + encodeURIComponent(id) + "/" + season + "/" + episode + ".json";
+          const response = await fetch(endpoint, { headers: { "Accept": "application/json" }, signal: request.signal });
+          if (response.status === 404) return json({ error: "VidSrc no tiene ese episodio disponible." }, 404);
+          if (!response.ok) return json({ error: "VidSrc respondió HTTP " + response.status + "." }, 502);
+          const info = await response.json();
+          if (Number(info?.status_code) !== 200 || String(info?.type || "").toLowerCase() !== "episode") return json({ error: "VidSrc no confirmó la disponibilidad del episodio." }, 404);
+          const expected = normalizeAnimeTitle(title), actual = normalizeAnimeTitle(info.show_title || "");
+          if (!actual || !(actual === expected || actual.includes(expected) || expected.includes(actual))) {
+            return json({ error: "El título devuelto por VidSrc no coincide con el anime buscado." }, 409);
+          }
+          const embedUrl = String(info.embed_url || ("https://vidsrc.sh/embed/tv/" + encodeURIComponent(id) + "/" + season + "/" + episode));
+          let embed;
+          try { embed = new URL(embedUrl); } catch (_) { return json({ error: "VidSrc devolvió un enlace no válido." }, 502); }
+          if (embed.protocol !== "https:" || !["vidsrc.sh", "www.vidsrc.sh"].includes(embed.hostname)) return json({ error: "Dominio de reproducción VidSrc no permitido." }, 403);
+          return json({ data: { url: embed.href, imdbId: info.imdb_id || imdbId || null, tmdbId: info.tmdb_id || tmdbId || null, quality: info.quality || null, season, episode, audioVerified: false, audioNote: "VidSrc no confirma doblaje latino; se conserva como fuente alternativa, no como audio latino verificado." } });
         }
         if (providerId === "animes" && url.pathname === "/api/anime/play") {
           if (!/^(animeav1|henaojara|tioanime|latanime):[a-zA-Z0-9._-]+:\d+$/.test(unitId)) return json({ error: "Identificador de episodio AnimES no válido." }, 400);

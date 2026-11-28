@@ -1,7 +1,7 @@
 import { createClient } from './supabase-loader.js';
 import { initRustEngine } from './rust-engine.js';
 import { createDiagnostics } from './diagnostics.js';
-import { initCatalogDiscovery } from './catalog-discovery.js?v=20261128-playback-rate-v2';
+import { initCatalogDiscovery } from './catalog-discovery.js?v=20261128-animes-vidsrc-v1';
 import { readNativePlatform, buildIntegrationStatus } from './platform-contracts.js';
 import { createNativePlayer } from './native-player.js';
 
@@ -96,7 +96,7 @@ function publishStreamHubCatalog(){
   const episodes=state.episodes.filter(ep=>String(ep.series_id)===String(t.id)).sort((a,b)=>a.episode_number-b.episode_number).map(ep=>({
    id:ep.id,title:ep.title||'Episodio '+ep.episode_number,episode_number:ep.episode_number,season_id:ep.season_id,
    season_name:state.seasons.find(s=>String(s.id)===String(ep.season_id))?.name||'Temporada',
-   source_url:ep.source_url||ep.url||'',subtitle_url:ep.subtitle_url||'',subtitle_language:ep.subtitle_language||'es',
+   source_url:ep.source_url||ep.url||'',vidsrc_url:ep.vidsrc_url||'',subtitle_url:ep.subtitle_url||'',subtitle_language:ep.subtitle_language||'es',
    duration_seconds:ep.duration_seconds||0,description:ep.description||''
   }));
   const firstEpisode=episodes[0];
@@ -126,21 +126,25 @@ const normalizeSearchText=value=>String(value??'').normalize('NFD').replace(/[\u
 function classifyMediaUrlJS(value){
  const raw=String(value??'').trim();if(!raw)return 'empty';
  if(/^blob:/i.test(raw))return 'blob';if(/^data:/i.test(raw))return 'data';
- const url=raw.toLowerCase();
+ let parsed;try{parsed=new URL(raw,location.href);}catch{return 'unknown';}
+ const host=parsed.hostname.toLowerCase(),url=parsed.href.toLowerCase(),path=parsed.pathname.toLowerCase();
  if(/stream\.mux\.com\//.test(url))return 'mux-hls';
- if(/youtube\.com\/|youtu\.be\//.test(url))return 'youtube';
- if(/vimeo\.com\//.test(url))return 'vimeo';
- if(/dailymotion\.com\/|dai\.ly\//.test(url))return 'dailymotion';
- if(/drive\.google\.com\//.test(url))return 'google-drive';
- if(/mega\.(?:nz|co\.nz)\//.test(url))return 'mega';
- if(/dropbox(?:usercontent)?\.com\//.test(url))return 'dropbox';
- if(/pcloud\.(?:com|link)\//.test(url))return 'pcloud';
- if(/res\.cloudinary\.com\//.test(url))return 'cloudinary';
- const path=url.split(/[?#]/,1)[0];
+ if(/youtube\.com|youtu\.be/.test(host))return 'youtube';
+ if(/vimeo\.com$/.test(host))return 'vimeo';
+ if(/dailymotion\.com$|dai\.ly$/.test(host))return 'dailymotion';
+ if(host==='drive.google.com')return 'google-drive';
+ if(/mega\.(?:nz|co\.nz)$/.test(host))return 'mega';
+ if(/dropbox(?:usercontent)?\.com$/.test(host))return 'dropbox';
+ if(host==='res.cloudinary.com')return 'cloudinary';
+ const declared=(parsed.searchParams.get('mime')||parsed.searchParams.get('type')||parsed.searchParams.get('format')||'').toLowerCase();
+ if(/mpegurl|m3u8|hls/.test(declared))return 'hls';
+ if(/dash|mpd/.test(declared))return 'dash';
+ if(/^video\//.test(declared)||/mp4|webm|ogg/.test(declared))return 'mp4';
  if(/\.m3u8$/.test(path))return 'hls';if(/\.mpd$/.test(path))return 'dash';
- if(/\.(?:mp4|m4v|mov)$/.test(path))return 'mp4';if(/\.webm$/.test(path))return 'webm';
+ if(/\.(?:mp4|m4v|mov|mp4v|mpeg|mpg)$/.test(path))return 'mp4';
+ if(/\.webm$/.test(path))return 'webm';
  if(/\.(?:ogv|ogg)$/.test(path))return 'ogg';
- return /^https?:\/\//.test(url)?'web-url':'unknown';
+ return /^https?:$/.test(parsed.protocol)?'web-url':'unknown';
 }
 function rebuildSearchIndex(){state.searchIndex=new Map(state.titles.map(title=>[String(title.id),normalizeSearchText([title.name,title.description,title.genres].join(' '))]));}
 
@@ -183,25 +187,10 @@ const megaEmbed=u=>{const m=(u||'').match(/(?:mega\.nz|mega\.co\.nz)\/(?:file|em
 const cloudVideo=u=>/res\.cloudinary\.com/i.test(u||'');
 const muxVideo=u=>/stream\.mux\.com\/[\w-]+\.m3u8/i.test(u||'');
 const isDropbox=u=>/dropbox\.com/i.test(u||'');
-const isPcloud=u=>/(?:pcloud\.link|pcloud\.com)/i.test(u||'');
-const isPcloudStream=u=>/\/api\/pcloud-stream\?/i.test(u||'');
-function parsePcloudShare(value){
- try{
-  const raw=String(value??'').trim();
-  const parsed=new URL(raw,location.href);
-  const query=parsed.searchParams;
-  const fragment=new URLSearchParams(String(parsed.hash||'').replace(/^#/,'').replace(/^\?/,''));
-  const code=(query.get('code')||fragment.get('code')||'').trim();
-  const fileid=(query.get('fileid')||fragment.get('fileid')||'').trim();
-  if(!/(?:^|\.)pcloud\.(?:com|link)$/i.test(parsed.hostname))return {code:'',fileid:''};
-  return {code,fileid:/^\d{5,20}$/.test(fileid)?fileid:''};
- }catch{return {code:'',fileid:''};}
-}
-const pcloudCode=u=>parsePcloudShare(u).code;
 const dropboxRaw=u=>{try{const x=new URL(u);x.searchParams.delete('dl');x.searchParams.set('raw','1');return x.toString();}catch{return u;}};
 const iframeEmbed=u=>{try{const x=new URL(u),host=x.hostname.replace(/^www\./,'');if(host==='youtube.com'||host==='m.youtube.com'||host==='youtu.be'){let id=x.searchParams.get('v')||x.pathname.split('/').filter(Boolean).pop();const parts=x.pathname.split('/').filter(Boolean);if(['embed','shorts','live'].includes(parts[0]))id=parts[1];return id?'https://www.youtube.com/embed/'+id+'?'+new URLSearchParams({autoplay:'1',controls:'1',enablejsapi:'1',playsinline:'1',rel:'0',iv_load_policy:'3',cc_load_policy:'0',fs:'1',modestbranding:'1',origin:location.origin}).toString():u;}if(host==='vimeo.com'||host==='player.vimeo.com'){const id=x.pathname.split('/').filter(Boolean).pop();return id?'https://player.vimeo.com/video/'+id:u;}if(host==='dai.ly'||host==='dailymotion.com'){const m=x.pathname.match(/(?:video\/|\/)([a-zA-Z0-9]+)/);return m?'https://www.dailymotion.com/embed/video/'+m[1]:u;}if(isDrive(u))return driveEmbed(u);if(isMega(u))return megaEmbed(u);return u;}catch{return u;}};
-const isDirectMedia=u=>/\.(?:mp4|m4v|webm|ogv|mov|m3u8|mpd)(?:$|[?#])/i.test(u||'')||/\/api\/media-proxy\?/.test(u||'')||muxVideo(u)||cloudVideo(u)||isDropbox(u)||isPcloudStream(u);
-const resolveSource=u=>{if(!u)return {url:'',mode:'video',kind:'empty'};try{const internal=new URL(u,location.href);if(internal.origin===location.origin&&['/api/anime/play','/api/media-proxy'].includes(internal.pathname))return {url:internal.href,mode:'video',kind:'provider-proxy'};}catch(_){}let vidsrcHost='';try{vidsrcHost=new URL(u,location.href).hostname.toLowerCase();}catch(_){}if(vidsrcHost==='vidsrc.sh'||vidsrcHost.endsWith('.vidsrc.sh'))return {url:u,mode:'iframe',kind:'vidsrc'};const rustKind=classifyMediaUrlJS(u);if(rustKind==='pcloud')return {url:u,mode:'pcloud',kind:rustKind};if(rustKind==='dropbox')return {url:dropboxRaw(u),mode:'video',kind:rustKind};if(rustKind==='google-drive'||rustKind==='mega'||rustKind==='youtube'||/vimeo|dailymotion/.test(rustKind)||isDrive(u)||isMega(u)||/youtube\.com|youtu\.be|vimeo\.com|dailymotion\.com|dai\.ly/i.test(u))return {url:iframeEmbed(u),mode:'iframe',kind:rustKind};if(['mux-hls','hls','dash','mp4','cloudinary'].includes(rustKind)||isDirectMedia(u))return {url:u,mode:'video',kind:rustKind};return {url:iframeEmbed(u),mode:'iframe',kind:rustKind};};
+const isDirectMedia=u=>{const kind=classifyMediaUrlJS(u);return ['mux-hls','hls','dash','mp4','webm','ogg','cloudinary','dropbox'].includes(kind)||/\/api\/(?:media-proxy|anime\/play)\?/.test(u||'');};
+const resolveSource=u=>{if(!u)return {url:'',mode:'video',kind:'empty'};let parsed;try{parsed=new URL(u,location.href);}catch{return {url:u,mode:'iframe',kind:'unknown'};}if(parsed.origin===location.origin&&['/api/anime/play','/api/media-proxy'].includes(parsed.pathname))return {url:parsed.href,mode:'video',kind:'provider-proxy'};const host=parsed.hostname.toLowerCase();if(/^vidsrc(?:\.[a-z0-9-]+)*\.[a-z]{2,}$/i.test(host))return {url:u,mode:'iframe',kind:'vidsrc'};const kind=classifyMediaUrlJS(u);if(kind==='dropbox')return {url:dropboxRaw(u),mode:'video',kind};if(['google-drive','mega','youtube','vimeo','dailymotion'].includes(kind))return {url:iframeEmbed(u),mode:'iframe',kind};if(isDirectMedia(u))return {url:u,mode:'video',kind};return {url:iframeEmbed(u),mode:'iframe',kind};};
 const videoUrl=u=>resolveSource(u).url;
 const hlsAnalysisCache=new Map();
 async function inspectHlsWithRust(url){
@@ -633,11 +622,23 @@ function renderEpisodes(){
   const row=document.createElement('article');row.className='episode-row netflix-episode';
   const isWatched=state.watched.has(String(ep.id)),thumbs=episodeThumbSources(ep);
   row.innerHTML='<button class="episode-art" type="button" aria-label="Reproducir episodio"><img loading="lazy" alt=""><span class="episode-art-play">▶</span>'+(isWatched?'<span class="episode-seen">✓ Visto</span>':'')+'</button><div class="episode-info"><div class="episode-heading"><span class="episode-number">'+String(ep.episode_number).padStart(2,'0')+'</span><b>'+esc(ep.title||'Episodio '+ep.episode_number)+'</b>'+(isWatched?'<span class="watched-label">Visto</span>':'')+'</div><p>'+esc(ep.description||'Disfruta este episodio.')+'</p><small>'+(ep.duration_seconds?Math.round(ep.duration_seconds/60)+' min':'Episodio '+ep.episode_number)+'</small></div><button class="secondary episode-play" type="button">Reproducir</button>'+(state.admin?'<button class="danger episode-delete" type="button">Eliminar</button>':'');
+  if(ep.vidsrc_url){
+   const vidsrc=document.createElement('button');vidsrc.type='button';vidsrc.className='secondary episode-vidsrc';vidsrc.textContent='Probar VidSrc · audio no verificado';
+   vidsrc.title='VidSrc no confirma doblaje latino. La fuente principal del episodio sigue siendo AnimeES.';
+   vidsrc.onclick=()=>{if(!confirm('VidSrc no confirma audio en español latino. ¿Quieres probar esta fuente alternativa?'))return;playEpisode({...ep,source_url:ep.vidsrc_url,audio_sources:{}});};
+   row.append(vidsrc);
+  }
   const img=row.querySelector('.episode-art img');let imageIndex=0;
   const fallbacks=[...thumbs,poster(state.selected||{}),'https://placehold.co/640x360/202020/eeeeee?text=EPISODIO+'+ep.episode_number];
   img.onerror=()=>{imageIndex++;if(imageIndex<fallbacks.length)img.src=fallbacks[imageIndex];};
   img.src=fallbacks[0]||fallbacks[1];
   row.querySelector('.episode-art').onclick=()=>playEpisode(ep);row.querySelector('.episode-play').onclick=()=>playEpisode(ep);
+  if(ep.vidsrc_url){
+   const vidsrc=document.createElement('button');vidsrc.type='button';vidsrc.className='secondary episode-vidsrc';vidsrc.textContent='Probar VidSrc · audio no verificado';
+   vidsrc.title='VidSrc no confirma doblaje latino. La fuente principal del episodio sigue siendo AnimeES.';
+   vidsrc.onclick=()=>{if(!confirm('VidSrc no confirma audio en español latino. ¿Quieres probar esta fuente alternativa?'))return;playEpisode({...ep,source_url:ep.vidsrc_url,audio_sources:{}});};
+   row.append(vidsrc);
+  }
   if(state.admin){const edit=document.createElement('button');edit.className='secondary episode-edit';edit.type='button';edit.textContent='Editar';edit.onclick=()=>editEpisode(ep);row.insertBefore(edit,row.querySelector('.episode-delete'));row.querySelector('.episode-delete').onclick=()=>deleteEpisode(ep);}
   return row;
  }));
@@ -892,7 +893,6 @@ async function startPlayer(ep,queue,resumeAt=0){
  let source=resolveSource(originalUrl),url=source.url;
  diagnostics.record('player.start',{source:source.kind,mode:source.mode});
  $('playerNotice').textContent='';
- if(source.mode==='pcloud'){try{const share=parsePcloudShare(originalUrl);if(!share.code)throw new Error('Formato no reconocido. Usa un enlace público pCloud con ?code=… o #code=….');const streamUrl=new URL('/api/pcloud-stream',location.origin);streamUrl.searchParams.set('code',share.code);if(share.fileid)streamUrl.searchParams.set('fileid',share.fileid);url=streamUrl.toString();source={url,mode:'video',kind:'pcloud-native'};}catch(error){$('playerNotice').textContent='No se pudo preparar el vídeo de pCloud: '+error.message;openPlayerModal();return;}}
  const directControls=source.mode==='video';$('skipBack').classList.toggle('hidden',!directControls);$('skipForward').classList.toggle('hidden',!directControls);$('playbackRate').closest('label').classList.toggle('hidden',!directControls);$('qualitySelect').closest('label').classList.toggle('hidden',!directControls);
  if(source.mode==='iframe'){
   state.playerEngine?.reset();$('player').classList.add('hidden');$('drivePlayer').classList.remove('hidden');$('drivePlayer').src=url;const externalLink=$('externalSourceLink');if(externalLink){externalLink.href=url;externalLink.classList.remove('hidden');}updateSubtitleLinkButton();$('playerNotice').textContent=/youtube\.com\/embed\//i.test(url)?'Reproductor oficial de YouTube.':'Contenido abierto mediante el reproductor externo del proveedor. Si la página bloquea los iframes, puedes abrirla directamente.';
@@ -918,7 +918,7 @@ async function startPlayer(ep,queue,resumeAt=0){
   const p=state.playerEngine;p.el().classList.remove('hidden');p.reset();bindMediaEvents(mediaEl());keepOnlyExternalSubtitle();updateSubtitleLinkButton();
   if(source.mode==='video'&&/(?:\.m3u8)(?:$|[?#])/i.test(url))void inspectHlsWithRust(url);
   if(source.mode==='video'&&url.toLowerCase().split(/[?#]/,1)[0].endsWith('.mpd'))void inspectDashWithRust(url);
-  const type=/\.m3u8($|\?)/i.test(url)||/[?&]format=hls(?:&|$)/i.test(url)?'application/x-mpegURL':/\.webm($|\?)/i.test(url)?'video/webm':/\.mpd($|\?)/i.test(url)?'application/dash+xml':'video/mp4';
+  const kind=classifyMediaUrlJS(url);const type=kind==='hls'||kind==='mux-hls'?'application/x-mpegURL':kind==='dash'?'application/dash+xml':kind==='webm'?'video/webm':kind==='ogg'?'video/ogg':'video/mp4';
   state.currentSourceUrl=url;state.currentSourceType=type;
   if(state.resumeAt>0){const resumeAt=state.resumeAt;p.one('loadedmetadata',()=>{const duration=Number(p.duration())||resumeAt;const target=Math.min(resumeAt,Math.max(0,duration-3));if(target>0)p.currentTime(target);state.resumeAt=0;diagnostics.record('player.resume',{seconds:Math.floor(target)});});}
   p.src({src:url,type});p.playbackRate(Number($('playbackRate').value)||1);
