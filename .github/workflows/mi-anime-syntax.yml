@@ -17,7 +17,7 @@ jobs:
           set -e
           find . -type f -name '*.js' -not -path './node_modules/*' -print0 | while IFS= read -r -d '' file; do
             echo "Checking $file"
-            node --check "$file"
+            node --input-type=module --check < "$file"
           done
       - name: Check app module syntax
         run: |
