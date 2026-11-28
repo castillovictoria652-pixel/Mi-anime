@@ -491,7 +491,7 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
       await onImported();
      }catch(error){importButton.disabled=false;set('No se pudo importar '+titleName+': '+(error.message||'Error desconocido'),true);}
     });
-    const seasonText=String(item.seasonName||item.season||titleName);const seasonMatch=seasonText.match(/(?:season|temporada|temp\\.?|\\bs)\\s*[-#:]?\\s*(\\d{1,2})/i);const explicitSeason=Number(item.seasonNumber||item.season_number||seasonMatch?.[1])||0;importButtons.push({title:titleName,button:importButton,provider:itemProvider,season:explicitSeason,item});
+    const seasonText=String(item.seasonName||item.season||titleName);const seasonMatch=seasonText.match(/(?:season|temporada|temp\.?|\bs)\s*[-#:]?\s*(\d{1,2})/i);const explicitSeason=Number(item.seasonNumber||item.season_number||seasonMatch?.[1])||0;importButtons.push({title:titleName,button:importButton,provider:itemProvider,season:explicitSeason,item});
     const episodesButton=addButton(body,'Ver episodios / capítulos',async()=>{
      episodesButton.disabled=true;set('Consultando episodios de '+titleName+' en '+itemProvider+'…');
      try{
