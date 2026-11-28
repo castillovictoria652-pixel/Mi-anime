@@ -892,7 +892,7 @@ async function startPlayer(ep,queue,resumeAt=0){
   const type=/\.m3u8($|\?)/i.test(url)||/[?&]format=hls(?:&|$)/i.test(url)?'application/x-mpegURL':/\.webm($|\?)/i.test(url)?'video/webm':/\.mpd($|\?)/i.test(url)?'application/dash+xml':'video/mp4';
   state.currentSourceUrl=url;state.currentSourceType=type;
   if(state.resumeAt>0){const resumeAt=state.resumeAt;p.one('loadedmetadata',()=>{const duration=Number(p.duration())||resumeAt;const target=Math.min(resumeAt,Math.max(0,duration-3));if(target>0)p.currentTime(target);state.resumeAt=0;diagnostics.record('player.resume',{seconds:Math.floor(target)});});}
-  p.src({src:url,type});applyPlaybackRate();
+  p.src({src:url,type});applyPlaybackRate();p.one('canplay',()=>{p.play().catch(()=>msg('playerNotice','Pulsa reproducir si el navegador bloqueó el inicio automático.'));});
   if(ep?.subtitle_url)void loadEpisodeSubtitle(ep).catch(error=>diagnostics.record('player.subtitle-load-unhandled',{message:error?.message||'error'},'warning'));else clearExternalSubtitle();
   $('playerNotice').textContent='Reproductor Mi Anime activo.';
   p.play().catch(()=>msg('playerNotice','Pulsa reproducir si el navegador bloqueó el inicio automático.'));
