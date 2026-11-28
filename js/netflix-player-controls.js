@@ -14,7 +14,7 @@
     controls.innerHTML = `
       <button class="na-center" type="button" aria-label="Reproducir">▶</button>
       <div class="na-timeline">
-        <input class="na-seek" type="range" min="0" max="1000" value="0" step="1" aria-label="Progreso del vídeo">
+        <div class="na-progress-track"><span class="na-buffered"></span><input class="na-seek" type="range" min="0" max="1000" value="0" step="1" aria-label="Progreso del vídeo"></div>
         <div class="na-times"><span class="na-current">0:00</span><span class="na-duration">0:00</span></div>
       </div>
       <div class="na-control-row">
@@ -30,7 +30,7 @@
     stage.appendChild(controls);
     const q = selector => controls.querySelector(selector);
     const playButtons = [q('.na-play'), q('.na-center')];
-    const seek = q('.na-seek'), volume = q('.na-volume'), speed = q('.na-speed');
+    const seek = q('.na-seek'), volume = q('.na-volume'), speed = q('.na-speed'), buffered = q('.na-buffered');
     const timeNow = q('.na-current'), timeEnd = q('.na-duration');
     let idleTimer = 0, scrubbing = false, fakeFullscreen = false;
 
@@ -51,6 +51,8 @@
       timeNow.textContent = fmt(video.currentTime);
       timeEnd.textContent = fmt(d);
       seek.style.setProperty('--na-progress', (Number(seek.value) / 10) + '%');
+      const end = video.buffered && video.buffered.length ? video.buffered.end(video.buffered.length - 1) : 0;
+      buffered.style.width = d > 0 ? Math.min(100, end / d * 100) + '%' : '0%';
     };
     const updateVolume = () => {
       volume.value = String(video.muted ? 0 : video.volume);
@@ -122,7 +124,7 @@
     seek.addEventListener('pointerup', commitSeek);
     seek.addEventListener('pointercancel', () => { scrubbing = false; });
     // Un toque en el vídeo muestra/oculta controles; los botones siguen recibiendo el toque.
-    video.addEventListener('click', showControls);
+    video.addEventListener('click', event => { showControls(); if (!video.classList.contains('video-js') && event.detail < 2) togglePlay(); });
     stage.addEventListener('click', event => {
       if (event.target.closest('.na-controls')) return;
       if (!controls.classList.contains('visible')) showControls();
