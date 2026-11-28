@@ -242,7 +242,9 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
   searchButton.click();
  });
  const call=async(path,params)=>{
-  const response=await fetch('/api/'+path+'?'+new URLSearchParams(params),{signal:controller?.signal,headers:{accept:'application/json'}});
+  const apiOrigin=String(window.MI_ANIME_API_ORIGIN||'https://netflix.castillovictoria652.workers.dev').replace(/\/$/,'');
+  const endpoint=new URL('/api/'+path,apiOrigin);endpoint.search=new URLSearchParams(params).toString();
+  let response;try{response=await fetch(endpoint.href,{signal:controller?.signal,headers:{accept:'application/json'},mode:'cors',cache:'no-store'});}catch(error){throw new Error('No se pudo conectar con el servidor de Mi Anime ('+endpoint.origin+'). '+String(error?.message||error));}
   const payload=await response.json().catch(()=>({}));
   if(!response.ok)throw new Error(payload.error||'HTTP '+response.status);
   return payload.data;
