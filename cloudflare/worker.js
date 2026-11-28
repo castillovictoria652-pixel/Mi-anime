@@ -548,7 +548,7 @@ export default {
         if (providerId === "animes" && url.pathname === "/api/anime/vidsrc") {
           const imdbId = (url.searchParams.get("imdbId") || "").trim();
           const tmdbId = (url.searchParams.get("tmdbId") || "").trim();
-          const id = /^tt\\d{7,10}$/i.test(imdbId) ? imdbId : /^\\d{1,10}$/.test(tmdbId) ? tmdbId : "";
+          const id = /^tt\d{7,10}$/i.test(imdbId) ? imdbId : /^\d{1,10}$/.test(tmdbId) ? tmdbId : "";
           const season = Math.max(1, Math.min(100, Number(url.searchParams.get("season")) || 1));
           const episode = Math.max(1, Math.min(10000, Number(url.searchParams.get("episode")) || 1));
           const title = String(url.searchParams.get("title") || "").trim().slice(0, 120);
