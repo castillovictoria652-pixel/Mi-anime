@@ -1,7 +1,7 @@
 import { createClient } from './supabase-loader.js';
 import { initRustEngine } from './rust-engine.js';
 import { createDiagnostics } from './diagnostics.js';
-import { initCatalogDiscovery } from './catalog-discovery.js?v=latam-verified-blue-player-20261127';
+import { initCatalogDiscovery } from './catalog-discovery.js';
 import { readNativePlatform, buildIntegrationStatus } from './platform-contracts.js';
 import { createNativePlayer } from './native-player.js';
 
@@ -1404,5 +1404,8 @@ window.addEventListener('mi-anime:play-provider-source',event=>{
  startPlayer({id:'provider-'+Date.now(),title:detail.title||'Fuente externa',source_url:detail.url,duration_seconds:0},[]);
  if(Object.keys(detail.headers||{}).length)msg('playerNotice','Esta fuente requiere cabeceras externas; si no reproduce, necesitará el proxy seguro del proveedor.');
 });
+// Señal de que el módulo principal y sus controles ya quedaron registrados.
+window.__MIANIME_APP_READY__=true;
+window.dispatchEvent(new Event('mianime:app-ready'));
 // Re-render once Rust/WASM is ready so the same Rust query normalization is used by the UI.
 rustEngineReady.then(engine=>{if(engine)render();});
