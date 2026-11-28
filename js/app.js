@@ -1,7 +1,7 @@
 import { createClient } from './supabase-loader.js';
 import { initRustEngine } from './rust-engine.js';
 import { createDiagnostics } from './diagnostics.js';
-import { initCatalogDiscovery } from './catalog-discovery.js?v=20261128-import-fix-2';
+import { initCatalogDiscovery } from './catalog-discovery.js?v=20261128-autoplay-v1';
 import { readNativePlatform, buildIntegrationStatus } from './platform-contracts.js';
 import { createNativePlayer } from './native-player.js';
 
@@ -19,7 +19,7 @@ window.MiAnimePlatform=Object.freeze({platform:androidPlatform.platform||'web',n
 // La presentación inmersiva solicitada se aplica solo al navegador web; la APK conserva su interfaz actual.
 document.documentElement.classList.toggle('mianime-web',!window.MiAnimePlatform.native);
 // La consola diagnóstica completa se inicializa después del estado principal.
-function registerMiAnimeServiceWorker(){if(!('serviceWorker'in navigator)||location.protocol!=='https:')return;navigator.serviceWorker.register('/sw.js?v=20261128-import-fix-2',{scope:'/'}).then(reg=>{if(reg.waiting)window.dispatchEvent(new CustomEvent('mianime:update-ready'));reg.addEventListener('updatefound',()=>{const worker=reg.installing;if(!worker)return;worker.addEventListener('statechange',()=>{if(worker.state==='installed'&&navigator.serviceWorker.controller)window.dispatchEvent(new CustomEvent('mianime:update-ready'));});});}).catch(error=>console.info('Service worker no disponible:',error));}
+function registerMiAnimeServiceWorker(){if(!('serviceWorker'in navigator)||location.protocol!=='https:')return;navigator.serviceWorker.register('/sw.js?v=20261128-autoplay-v1',{scope:'/'}).then(reg=>{if(reg.waiting)window.dispatchEvent(new CustomEvent('mianime:update-ready'));reg.addEventListener('updatefound',()=>{const worker=reg.installing;if(!worker)return;worker.addEventListener('statechange',()=>{if(worker.state==='installed'&&navigator.serviceWorker.controller)window.dispatchEvent(new CustomEvent('mianime:update-ready'));});});}).catch(error=>console.info('Service worker no disponible:',error));}
 if(document.readyState==='complete')registerMiAnimeServiceWorker();else window.addEventListener('load',registerMiAnimeServiceWorker,{once:true});
 function syncNativePlayback(active){try{androidNative?.setKeepScreenOn?.(!!active);}catch(error){console.info('Puente Android no disponible:',error);}}
 function syncNativeOrientation(mode){try{if(window.MiAnimePlatform.native)androidNative?.setOrientation?.(mode);}catch(error){console.info('Orientación nativa no disponible:',error);}}
@@ -886,7 +886,7 @@ async function startPlayer(ep,queue,resumeAt=0){
    state.playerEngine.on('playing',()=>{$('playerRetryButton')?.classList.add('hidden');if(/\/api\/pcloud-stream\?/.test(state.currentSourceUrl)){state.playerRetryCount=0;msg('playerNotice','');}});
    ['waiting','stalled','playing','loadedmetadata','ended'].forEach(name=>state.playerEngine.on(name,()=>diagnostics.record('player.'+name,{source:state.activeEpisode?.id?'episode':'movie'})));
   }
-  const p=state.playerEngine;p.el().classList.remove('hidden');p.reset();bindMediaEvents(mediaEl());keepOnlyExternalSubtitle();updateSubtitleLinkButton();
+  const p=state.playerEngine;p.el().classList.remove('hidden');p.reset();p.autoplay(true);const nativeVideo=p.el()?.querySelector?.('video')||$('player');if(nativeVideo){nativeVideo.autoplay=true;nativeVideo.setAttribute('autoplay','');nativeVideo.preload='auto';}bindMediaEvents(mediaEl());keepOnlyExternalSubtitle();updateSubtitleLinkButton();
   if(source.mode==='video'&&/(?:\.m3u8)(?:$|[?#])/i.test(url))void inspectHlsWithRust(url);
   if(source.mode==='video'&&url.toLowerCase().split(/[?#]/,1)[0].endsWith('.mpd'))void inspectDashWithRust(url);
   const type=/\.m3u8($|\?)/i.test(url)||/[?&]format=hls(?:&|$)/i.test(url)?'application/x-mpegURL':/\.webm($|\?)/i.test(url)?'video/webm':/\.mpd($|\?)/i.test(url)?'application/dash+xml':'video/mp4';
