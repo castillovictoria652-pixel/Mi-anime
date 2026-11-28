@@ -220,7 +220,7 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
  const sourceSelect=document.getElementById('providerSource'),searchInput=document.getElementById('providerSearchInput')||document.getElementById('metadataSearch'),searchButton=document.getElementById('providerSearchButton'),results=document.getElementById('providerResults'),status=document.getElementById('providerStatus');
  if(!sourceSelect||!searchInput||!searchButton||!results||!status)return;
  let controller=null,pendingImport=null;
- const providerIds=['allmanga','animeparadise','anikoto','megaplay','gogoanime'];
+ const providerIds=['animes','allmanga','animeparadise','anikoto','megaplay','gogoanime'];
  const preferenceKey='mi-anime-provider-preference-v2';
  try{const saved=localStorage.getItem(preferenceKey);if(saved&&[...sourceSelect.options].some(option=>option.value===saved))sourceSelect.value=saved;}catch(_){}
  sourceSelect.addEventListener('change',()=>{try{localStorage.setItem(preferenceKey,sourceSelect.value);}catch(_){}});
@@ -275,7 +275,7 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
   if(query.length<2){set('Escribe al menos dos caracteres.',true);return;}
   controller?.abort();controller=new AbortController();searchButton.disabled=true;results.replaceChildren();
   const sources=selected==='auto'?providerIds:[selected];
-  const providerLabels={allmanga:'AllManga',animeparadise:'AnimeParadise',anikoto:'Anikoto',megaplay:'MegaPlay',gogoanime:'Gogoanime'};
+  const providerLabels={animes:'AnimES · Stremio API',allmanga:'AllManga',animeparadise:'AnimeParadise',anikoto:'Anikoto',megaplay:'MegaPlay',gogoanime:'Gogoanime'};
   set(selected==='auto'?'Buscando en todas las fuentes de episodios…':'Consultando '+(providerLabels[selected]||selected)+'…');
   try{
    const settled=await Promise.all(sources.map(async source=>{
@@ -357,7 +357,7 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
         try{
          const resolved=await call('anime/play',{provider:providerId,unitId:unit.id,language,resolve:'json'});
          let target;try{target=new URL(resolved?.url||'',location.href);}catch{target=null;}
-         let source;try{source=new URL(resolved?.sourceUrl||'');}catch{source=null;}if(source&&source.protocol==='https:'&&target&&target.origin===location.origin&&target.pathname==='/api/media-proxy')return {provider:providerId,unit,language,isHLS:!!resolved.isHLS,sourceUrl:source.href};
+         let source;try{source=new URL(resolved?.sourceUrl||'');}catch{source=null;}if(source&&source.protocol==='https:'&&target&&target.origin===location.origin&&target.pathname==='/api/media-proxy'){if(providerId==='animes'&&resolved.languageEvidence!=='es-la'){reasons.push('audio latino no confirmado por AnimES');continue;}return {provider:providerId,unit,language,isHLS:!!resolved.isHLS,sourceUrl:source.href};}
          reasons.push(language+': respuesta sin ruta de vídeo válida');
         }catch(error){if(error?.name==='AbortError')throw error;reasons.push(language+': '+String(error.message||error).slice(0,140));}
        }
@@ -477,13 +477,13 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
         const resolve=row.querySelector('button');resolve.disabled=true;set('Resolviendo '+label.textContent+' en '+itemProvider+'…');
         try{
          const languages=(Array.isArray(unit.availableLanguages)?unit.availableLanguages:[]).map(value=>String(value||'').toLowerCase().replace(/_/g,'-'));
-         const language=languages.some(value=>['es-la','es-419','lat','latam','dub-latam','spanish-latin','espanol-latino'].includes(value))?'dub':'';
+         const language=itemProvider==='animes'?'auto':(languages.some(value=>['es-la','es-419','lat','latam','dub-latam','spanish-latin','espanol-latino'].includes(value))?'dub':'');
          if(!language)throw new Error('Esta fuente no ofrece una pista de idioma reproducible.');
          const resolved=await call('anime/play',{provider:itemProvider,unitId:unit.id,language,resolve:'json'});
          const target=new URL(resolved?.url||'',location.href);
          if(target.origin!==location.origin||target.pathname!=='/api/media-proxy')throw new Error('El proveedor no devolvió una ruta reproducible.');
          const play=addButton(row,'Reproducir en Mi Anime',()=>window.dispatchEvent(new CustomEvent('mi-anime:play-provider-source',{detail:{url:target.href,title:titleName+' · '+label.textContent,provider:itemProvider}})));
-         set('Vídeo validado en '+itemProvider+'. Pulsa Reproducir en Mi Anime.');
+         set(itemProvider==='animes'&&resolved.languageEvidence!=='es-la'?'Vista previa disponible, pero AnimES no confirma que el audio sea español latino. No se importará como latino. Pulsa Reproducir en Mi Anime para comprobarlo.':'Vídeo validado en '+itemProvider+'. Pulsa Reproducir en Mi Anime.');
         }catch(error){set('No se pudo resolver el vídeo: '+error.message,true);}finally{resolve.disabled=false;}
        });
        list.append(row);
