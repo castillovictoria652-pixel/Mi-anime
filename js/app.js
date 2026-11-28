@@ -633,6 +633,12 @@ function renderEpisodes(){
   img.onerror=()=>{imageIndex++;if(imageIndex<fallbacks.length)img.src=fallbacks[imageIndex];};
   img.src=fallbacks[0]||fallbacks[1];
   row.querySelector('.episode-art').onclick=()=>playEpisode(ep);row.querySelector('.episode-play').onclick=()=>playEpisode(ep);
+  if(ep.vidsrc_url){
+   const vidsrc=document.createElement('button');vidsrc.type='button';vidsrc.className='secondary episode-vidsrc';vidsrc.textContent='Probar VidSrc · audio no verificado';
+   vidsrc.title='VidSrc no confirma doblaje latino. La fuente principal del episodio sigue siendo AnimeES.';
+   vidsrc.onclick=()=>{if(!confirm('VidSrc no confirma audio en español latino. ¿Quieres probar esta fuente alternativa?'))return;playEpisode({...ep,source_url:ep.vidsrc_url,audio_sources:{}});};
+   row.append(vidsrc);
+  }
   if(state.admin){const edit=document.createElement('button');edit.className='secondary episode-edit';edit.type='button';edit.textContent='Editar';edit.onclick=()=>editEpisode(ep);row.insertBefore(edit,row.querySelector('.episode-delete'));row.querySelector('.episode-delete').onclick=()=>deleteEpisode(ep);}
   return row;
  }));
