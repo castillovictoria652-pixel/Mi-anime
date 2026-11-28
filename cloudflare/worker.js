@@ -411,7 +411,7 @@ export default {
         "Vary": "Origin"
       }});
       if (request.method !== "GET" && request.method !== "HEAD") return json({ error: "Método no permitido." }, 405);
-      const allowedHosts = ["allanime.day","allmanga.to","wixstatic.com","wixmp.com","mp4upload.com","fast4speed.rsvp","googlevideo.com","sharepoint.com","1drv.ms","1drv.com","anineko.to","megaplay.buzz","anikototv.to","anikotoapi.site","animeparadise.moe","stream.animeparadise.moe","mangadex.org","uploads.mangadex.org","weebcentral.com","mangapill.com","animeav1.com","cdn.animeav1.com","henaojara.net","latanime.org","tioanime.com","yourupload.com","uqload.com","streamtape.com","mixdrop.co","mixdrop.to","filemoon.sx","vidhide.com","vidguard.to","streamwish.to","voe.sx","hqq.tv","pdrain.com","doodstream.com","dood.pm","vidmoly.to","ok.ru"];
+      const allowedHosts = ["allanime.day","allmanga.to","wixstatic.com","wixmp.com","mp4upload.com","fast4speed.rsvp","googlevideo.com","sharepoint.com","1drv.ms","1drv.com","anineko.to","megaplay.buzz","anikototv.to","anikotoapi.site","animeparadise.moe","stream.animeparadise.moe","mangadex.org","uploads.mangadex.org","weebcentral.com","mangapill.com","animeav1.com","cdn.animeav1.com","henaojara.net","latanime.org","tioanime.com","yourupload.com","uqload.com","uqload.vc","streamtape.com","mixdrop.co","mixdrop.to","filemoon.sx","vidhide.com","vidguard.to","streamwish.to","voe.sx","hqq.tv","pdrain.com","doodstream.com","dood.pm","vidmoly.to","ok.ru"];
       const allowed = host => allowedHosts.some(domain => host === domain || host.endsWith("." + domain));
       const validTarget = value => {
         try { const target = new URL(value); return target.protocol === "https:" && !target.username && !target.password && (!target.port || target.port === "443") && allowed(target.hostname.toLowerCase()) ? target : null; }
@@ -579,7 +579,7 @@ export default {
           if (!response.ok) return json({ error: "AnimES streams HTTP " + response.status }, 502);
           const payload = await response.json();
           const streams = Array.isArray(payload?.streams) ? payload.streams : [];
-          const allowedHosts = ["animeav1.com","cdn.animeav1.com","henaojara.net","latanime.org","tioanime.com","mp4upload.com","wixstatic.com","wixmp.com","yourupload.com","uqload.com","streamtape.com","mixdrop.co","mixdrop.to","filemoon.sx","vidhide.com","vidguard.to","streamwish.to","voe.sx","hqq.tv","doodstream.com","dood.pm","vidmoly.to","ok.ru","googlevideo.com"];
+          const allowedHosts = ["animeav1.com","cdn.animeav1.com","henaojara.net","latanime.org","tioanime.com","mp4upload.com","wixstatic.com","wixmp.com","yourupload.com","uqload.com","uqload.vc","streamtape.com","mixdrop.co","mixdrop.to","filemoon.sx","vidhide.com","vidguard.to","streamwish.to","voe.sx","hqq.tv","doodstream.com","dood.pm","vidmoly.to","ok.ru","googlevideo.com"];
           const candidates = streams.filter(candidate => {
             if (!candidate?.url || candidate.externalUrl) return false;
             try { const u = new URL(candidate.url); return u.protocol === "https:" && allowedHosts.some(domain => u.hostname === domain || u.hostname.endsWith("." + domain)); } catch (_) { return false; }
@@ -589,6 +589,16 @@ export default {
           if (!selected) return json({ error: "AnimES no entregó un enlace reproducible para este episodio." }, 502);
           const target = new URL(selected.url);
           const proxy = new URL("/api/media-proxy", url.origin); proxy.searchParams.set("url", target.href);
+          // Algunos mirrors de AnimES exigen Referer y User-Agent para servir el vídeo.
+          const sourceHeaders = {};
+          for (const [key, value] of Object.entries(selected.behaviorHints?.proxyHeaders?.request || {})) {
+            const name = key.toLowerCase();
+            if (["referer","origin","user-agent","accept"].includes(name) && typeof value === "string" && value.length <= 1000 && !value.includes(String.fromCharCode(10)) && !value.includes(String.fromCharCode(13))) sourceHeaders[key] = value;
+          }
+          if (Object.keys(sourceHeaders).length) {
+            const encoded = btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(sourceHeaders))));
+            proxy.searchParams.set("h", encoded);
+          }
           const isHLS = /\.m3u8(?:$|[?#])/i.test(target.href); if (isHLS) proxy.searchParams.set("format", "hls");
           const result = { sourceUrl: target.href, playbackUrl: proxy.href, url: proxy.href, provider: "animes", quality: selected.name || null, isHLS, languageEvidence: latin ? "es-la" : "unverified" };
           if (url.searchParams.get("resolve") === "json") return json({ data: result });
@@ -669,7 +679,7 @@ export default {
           const message = String(payload?.message || "");
           if (/failed|error|wrong id/i.test(message)) return json({ error: message }, 502);
           const streams = Array.isArray(payload?.streams) ? payload.streams : [];
-          const allowedHosts = ["allanime.day","allmanga.to","wixstatic.com","wixmp.com","mp4upload.com","fast4speed.rsvp","googlevideo.com","sharepoint.com","1drv.ms","1drv.com","animeav1.com","cdn.animeav1.com","henaojara.net","latanime.org","yourupload.com","uqload.com","streamtape.com","mixdrop.co","mixdrop.to","filemoon.sx","vidhide.com","vidguard.to","streamwish.to","voe.sx","hqq.tv","pdrain.com","doodstream.com","dood.pm","vidmoly.to","ok.ru"];
+          const allowedHosts = ["allanime.day","allmanga.to","wixstatic.com","wixmp.com","mp4upload.com","fast4speed.rsvp","googlevideo.com","sharepoint.com","1drv.ms","1drv.com","animeav1.com","cdn.animeav1.com","henaojara.net","latanime.org","yourupload.com","uqload.com","uqload.vc","streamtape.com","mixdrop.co","mixdrop.to","filemoon.sx","vidhide.com","vidguard.to","streamwish.to","voe.sx","hqq.tv","pdrain.com","doodstream.com","dood.pm","vidmoly.to","ok.ru"];
           for (const candidate of streams) {
             if (!candidate?.url || candidate.externalUrl) continue;
             let target;
@@ -767,7 +777,7 @@ export default {
           const fallbackUnitId = (url.searchParams.get("fallbackUnitId") || "").trim().slice(0, 300);
           const attempts = [{ provider, unitId, providerId }];
           if (fallbackProviderId && fallbackUnitId) attempts.push({ provider: sdkProviders.get(fallbackProviderId), unitId: fallbackUnitId, providerId: fallbackProviderId });
-          const allowedHosts = ["allanime.day","allmanga.to","wixstatic.com","wixmp.com","mp4upload.com","fast4speed.rsvp","googlevideo.com","sharepoint.com","1drv.ms","1drv.com","anineko.to","megaplay.buzz","anikototv.to","anikotoapi.site","animeparadise.moe","stream.animeparadise.moe","mangadex.org","uploads.mangadex.org","weebcentral.com","mangapill.com","yourupload.com","uqload.com","streamtape.com","mixdrop.co","mixdrop.to","filemoon.sx","vidhide.com","vidguard.to","streamwish.to","voe.sx","hqq.tv","pdrain.com","doodstream.com","dood.pm","vidmoly.to","ok.ru"];
+          const allowedHosts = ["allanime.day","allmanga.to","wixstatic.com","wixmp.com","mp4upload.com","fast4speed.rsvp","googlevideo.com","sharepoint.com","1drv.ms","1drv.com","anineko.to","megaplay.buzz","anikototv.to","anikotoapi.site","animeparadise.moe","stream.animeparadise.moe","mangadex.org","uploads.mangadex.org","weebcentral.com","mangapill.com","yourupload.com","uqload.com","uqload.vc","streamtape.com","mixdrop.co","mixdrop.to","filemoon.sx","vidhide.com","vidguard.to","streamwish.to","voe.sx","hqq.tv","pdrain.com","doodstream.com","dood.pm","vidmoly.to","ok.ru"];
           for (const attempt of attempts) {
             if (!attempt.provider || !attempt.unitId) continue;
             const result = await attempt.provider.resolveStream(attempt.unitId, language, { signal: request.signal });
