@@ -531,10 +531,10 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
     const uniqueSeasons=[...new Set(group.map(entry=>entry.season))].sort((a,b)=>a-b);
     if(uniqueSeasons.length<2)continue;
     const first=group.sort((a,b)=>a.season-b.season)[0];
-    const originalActions=group.map(entry=>({entry,action:entry.button._miAnimeAction}));
+    const distinctEntries=[...new Map(group.map(entry=>[entry.season,entry])).values()].sort((a,b)=>a.season-b.season);const originalActions=distinctEntries.map(entry=>({entry,action:entry.button._miAnimeAction}));
     first.button.textContent='Importar todas las temporadas ('+uniqueSeasons.length+')';
     first.button._miAnimeAction=async()=>{
-     let totalNew=0,totalUpdated=0,totalSkipped=0,completed=0;
+     let completed=0;
      for(const {entry,action} of originalActions){
       if(entry.item&&importContext?.anilistId)entry.item.anilistId=importContext.anilistId;
       set('Importando temporada '+entry.season+' de '+first.title+' ('+(completed+1)+'/'+originalActions.length+')…');
