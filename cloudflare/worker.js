@@ -593,7 +593,7 @@ export default {
           const sourceHeaders = {};
           for (const [key, value] of Object.entries(selected.behaviorHints?.proxyHeaders?.request || {})) {
             const name = key.toLowerCase();
-            if (["referer","origin","user-agent","accept"].includes(name) && typeof value === "string" && value.length <= 1000 && !value.includes("\\r") && !value.includes("\\n")) sourceHeaders[key] = value;
+            if (["referer","origin","user-agent","accept"].includes(name) && typeof value === "string" && value.length <= 1000 && !value.includes(String.fromCharCode(10)) && !value.includes(String.fromCharCode(13))) sourceHeaders[key] = value;
           }
           if (Object.keys(sourceHeaders).length) {
             const encoded = btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(sourceHeaders))));
