@@ -387,25 +387,26 @@ function closeAllPlayer(){clearExternalSubtitle();updateSubtitleLinkButton(false
 document.querySelectorAll('[data-close]:not([data-close="playerModal"])').forEach(button=>button.addEventListener('click',()=>{const target=button.dataset.close;modal(target,false);if(['detailModal','adminModal'].includes(target)){const fallback=target==='detailModal'?state.view:(history.state?.returnView||'home');history.replaceState({miAnimeRoute:fallback},'',appRouteUrl(fallback));setPageRouteClass(fallback);}}));
 document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',event=>{if(event.target===m){if(m.id==='playerModal'){dismissPlayerModal();return;}modal(m.id,false);if(['detailModal','adminModal'].includes(m.id)){const fallback=m.id==='detailModal'?state.view:(history.state?.returnView||'home');history.replaceState({miAnimeRoute:fallback},'',appRouteUrl(fallback));setPageRouteClass(fallback);}}}));
 function applyUser(user){state.user=user||null;state.guest=!user;const accountEmail=String(user?.email||'').trim().toLowerCase();state.admin=!!user&&accountEmail===ADMIN_EMAIL.trim().toLowerCase();$('adminOpen').classList.toggle('hidden',!state.admin);$('profileOpen')?.classList.remove('hidden');if(user&&$('profileCurrentEmail'))$('profileCurrentEmail').textContent=user.email||'Cuenta conectada';if(state.admin)diagnostics.record('auth.admin-recognized',{email:accountEmail},'info');}
+function waitForCatalog(promise,label='catálogo',timeoutMs=12000){let timer;return Promise.race([promise,new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('Tiempo de espera agotado al consultar '+label+'. La interfaz seguirá disponible.')),timeoutMs);})]).finally(()=>clearTimeout(timer));}
 async function loadData(){
  if(!navigator.onLine){if(restoreOfflineCatalog())return;throw new Error('No hay conexión y todavía no existe un catálogo guardado en este dispositivo. Conéctate una vez para sincronizarlo.');}
  if(state.guest){
-  const [titlesRes,seasonsRes,episodesRes]=await Promise.all([
+  const [titlesRes,seasonsRes,episodesRes]=await waitForCatalog(Promise.all([
    supabase.from('series').select('*').order('created_at',{ascending:false}),
    supabase.from('anime_seasons').select('*').order('season_number'),
    supabase.from('anime_episodes').select('*').order('episode_number')
-  ]);
+  ]),'consultas del catálogo');
   for(const [r,n] of [[titlesRes,'series'],[seasonsRes,'temporadas'],[episodesRes,'episodios']])if(r.error)throw new Error('Error cargando '+n+': '+r.error.message);
   saveOfflineCatalog(titlesRes.data||[],seasonsRes.data||[],episodesRes.data||[]);state.titles=(titlesRes.data||[]).map(normTitle);rebuildSearchIndex();state.seasons=seasonsRes.data||[];state.episodes=episodesRes.data||[];state.watchlist=new Set(JSON.parse(localStorage.getItem('miAnimeWatchlistV1')||'[]').map(String));loadGuestHistory();
   const g=[...new Set(state.titles.flatMap(x=>String(x.genres||'').split(',').map(s=>s.trim()).filter(Boolean)))].sort();state.genres=g;render();publishStreamHubCatalog();return;
  }
- const [titlesRes,seasonsRes,episodesRes,watchRes,historyRes]=await Promise.all([
+ const [titlesRes,seasonsRes,episodesRes,watchRes,historyRes]=await waitForCatalog(Promise.all([
   supabase.from('series').select('*').order('created_at',{ascending:false}),
   supabase.from('anime_seasons').select('*').order('season_number'),
   supabase.from('anime_episodes').select('*').order('episode_number'),
   supabase.from('anime_watchlist').select('series_id').eq('user_id',state.user.id),
   supabase.from('anime_watch_history').select('*').eq('user_id',state.user.id).order('updated_at',{ascending:false}).limit(30)
- ]);
+ ]),'consultas del catálogo');
  for(const [r,n] of [[titlesRes,'series'],[seasonsRes,'temporadas'],[episodesRes,'episodios']])if(r.error)throw new Error('Error cargando '+n+': '+r.error.message);
  // Los datos personales son complementarios: un fallo de RLS o de una tabla de perfil no debe impedir que una cuenta autenticada entre al catálogo.
  if(watchRes.error)diagnostics.record('data.watchlist-unavailable',{message:watchRes.error.message},'warning');
