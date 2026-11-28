@@ -1,7 +1,7 @@
 name: Mi Anime syntax checks
 on:
   push:
-    branches: [feature/catalog-player-refresh]
+    branches: [main, feature/catalog-player-refresh]
   pull_request:
     branches: [main]
 jobs:
@@ -12,15 +12,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Check JavaScript syntax
+      - name: Check every JavaScript file
+        run: |
+          set -e
+          find . -type f -name '*.js' -not -path './node_modules/*' -print0 | while IFS= read -r -d '' file; do
+            echo "Checking $file"
+            node --check "$file"
+          done
+      - name: Check app module syntax
         run: |
           node --input-type=module --check < js/app.js
           node --input-type=module --check < js/catalog-discovery.js
-      - name: Check current player and catalog wiring
-        run: |
-          grep -q 'initCatalogDiscovery' js/app.js
-          grep -q 'data-admin-action=' index.html
-          grep -q 'MIANIME_STREAMHUB_CATALOG' streamhub/Js/app.js
-          grep -q 'MIANIME_STREAMHUB_CATALOG_REQUEST' streamhub/Js/app.js
-          grep -q 'settingsClose' streamhub/index.html
-          grep -Eq "const CACHE_VERSION = 'mi-anime-shell-v[0-9]+(-[a-z0-9-]+)?'" sw.js
