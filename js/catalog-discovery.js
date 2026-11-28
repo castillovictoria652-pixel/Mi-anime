@@ -451,7 +451,7 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
         let vidsrcUrl=existingEpisode?.vidsrc_url||null;
         if(item.imdbId||item.tmdbId){
          try{
-          const vidsrc=await call('anime/vidsrc',{imdbId:item.imdbId||'',tmdbId:item.tmdbId||'',season:String(seasonNumber),episode:String(episodeNumber),title:titleName});
+          const vidsrc=await call('anime/vidsrc',{provider:'animes',imdbId:item.imdbId||'',tmdbId:item.tmdbId||'',season:String(seasonNumber),episode:String(episodeNumber),title:titleName});
           if(vidsrc?.url)vidsrcUrl=vidsrc.url;
          }catch(error){console.info('VidSrc no confirmó S'+seasonNumber+'E'+episodeNumber+':',error?.message||error);}
         }
