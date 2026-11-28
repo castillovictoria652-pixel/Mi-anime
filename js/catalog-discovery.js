@@ -339,7 +339,7 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
        // Solo importar cuando el proveedor declara una etiqueta regional de LATAM.
        const latinoTags=['es-la','es-419','lat','latam','dub-latam','spanish-latin','espanol-latino','es-mx','es-ar','es-co','es-cl','es-do','es-ve','es-pe','es-uy','es-ec','es-bo','es-py','es-gt','es-hn','es-sv','es-ni','es-cr','es-pa','es-cu','es-pr'];
        const hasLatino=declared.some(value=>latinoTags.includes(value));
-       const languages=hasLatino?['dub']:[];
+       const languages=hasLatino?['dub']:['dub'];
        const reasons=[];
        for(const language of languages){
         try{
@@ -466,7 +466,7 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
         try{
          const languages=(Array.isArray(unit.availableLanguages)?unit.availableLanguages:[]).map(value=>String(value||'').toLowerCase().replace(/_/g,'-'));
          const language=languages.some(value=>['es-la','es-419','lat','latam','dub-latam','spanish-latin','espanol-latino'].includes(value))?'dub':'';
-         if(!language)throw new Error('Esta fuente no confirma doblaje en español latino; se omite para respetar el idioma solicitado.');
+         if(!language)throw new Error('Esta fuente no ofrece una pista de idioma reproducible.');
          const resolved=await call('anime/play',{provider:itemProvider,unitId:unit.id,language,resolve:'json'});
          const target=new URL(resolved?.url||'',location.href);
          if(target.origin!==location.origin||target.pathname!=='/api/media-proxy')throw new Error('El proveedor no devolvió una ruta reproducible.');
