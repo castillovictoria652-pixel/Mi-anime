@@ -547,7 +547,7 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
     };
     group.filter(entry=>entry!==first).forEach(entry=>{entry.button.disabled=true;entry.button.textContent='Incluida en importación completa';});
    }
-   if(importContext){const match=importButtons.find(entry=>titleMatches(entry.title,importContext.title))||importButtons[0];if(match){if(importContext.anilistId)match.item.anilistId=importContext.anilistId;set('Importando '+match.title+' y comprobando doblaje latino…');match.button.click();}else set('No se encontró un proveedor compatible para '+importContext.title+'.',true);}
+   if(importContext){const match=importButtons.find(entry=>titleMatches(entry.title,importContext.title)&&!entry.button.disabled)||importButtons.find(entry=>titleMatches(entry.title,importContext.title))||importButtons[0];if(match){if(importContext.anilistId)match.item.anilistId=importContext.anilistId;set('Importando '+match.title+' y comprobando doblaje latino…');match.button.click();}else set('No se encontró un proveedor compatible para '+importContext.title+'.',true);}
    else set(items.length+' resultados encontrados. '+(failures.length?'Fuentes no disponibles: '+failures.map(x=>providerLabels[x.source]||x.source).join(', ')+'. Los resultados muestran su proveedor real; no se atribuyen a AnimeLatam. ':'')+'Revisa los episodios y enlaces antes de importar.');
   }catch(error){if(error.name!=='AbortError')set('Error al buscar: '+error.message,true);}
   finally{searchButton.disabled=false;}
