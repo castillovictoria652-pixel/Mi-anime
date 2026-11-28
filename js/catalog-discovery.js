@@ -486,8 +486,13 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
        const examples=streamDiagnostics.slice(0,4).map(x=>'E'+x.episode+' ('+x.providers+')').join(' | ');
        throw new Error('Ninguna fuente entregó vídeo reproducible. No se publicó una ficha vacía. '+examples);
       }
-      importButton.textContent='Importado ✓';
-      set(titleName+': '+importedEpisodes+' episodios nuevos, '+updatedEpisodes+' actualizados, '+skippedEpisodes+' sin vídeo'+(saveFailures?' y '+saveFailures+' fallidos al guardar.':'.')+(itemProvider==='allmanga'?' Subtítulos en español: '+subtitleImported+' guardados, '+subtitleMissing+' no disponibles'+(subtitleFailures?', '+subtitleFailures+' errores de descarga/guardado':'')+'.':''));
+      const persistedEpisodes=importedEpisodes+updatedEpisodes;
+      const missingEpisodes=Math.max(0,units.length-persistedEpisodes);
+      const importComplete=missingEpisodes===0&&skippedEpisodes===0&&saveFailures===0;
+      importButton._miAnimeImportComplete=importComplete;
+      importButton.disabled=importComplete;
+      importButton.textContent=importComplete?'Importado ✓':'Reintentar '+missingEpisodes+' capítulos ('+persistedEpisodes+'/'+units.length+')';
+      set(titleName+': '+persistedEpisodes+' de '+units.length+' episodios guardados. '+importedEpisodes+' nuevos, '+updatedEpisodes+' actualizados, '+skippedEpisodes+' sin vídeo'+(saveFailures?' y '+saveFailures+' fallidos al guardar.':'')+(importComplete?' Importación completa.':' Importación parcial: pulsa Reintentar para completar los faltantes.')+(itemProvider==='allmanga'?' Subtítulos en español: '+subtitleImported+' guardados, '+subtitleMissing+' no disponibles'+(subtitleFailures?', '+subtitleFailures+' errores de descarga/guardado':'')+'.':''));
       await onImported();
      }catch(error){importButton.disabled=false;set('No se pudo importar '+titleName+': '+(error.message||'Error desconocido'),true);}
     });
@@ -539,8 +544,8 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
       if(entry.item&&importContext?.anilistId)entry.item.anilistId=importContext.anilistId;
       set('Importando temporada '+entry.season+' de '+first.title+' ('+(completed+1)+'/'+originalActions.length+')…');
       await action();
-      if(entry.button.disabled&&entry.button.textContent==='Importado ✓')completed++;
-      else if(entry.button.disabled)break;
+      if(entry.button._miAnimeImportComplete===true)completed++;
+      else break;
      }
      if(completed===originalActions.length)set(first.title+': importación de '+completed+' temporadas finalizada.');
      else set(first.title+': '+completed+' de '+originalActions.length+' temporadas importadas. Revisa los errores anteriores.',true);
