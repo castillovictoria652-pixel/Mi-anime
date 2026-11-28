@@ -44,7 +44,64 @@ const sdkMetaProviders = new Map([
   ["anilist", new AnilistMeta(sdkHttp, { mappingClient: sdkMapping, cache: sdkCache })],
   ["mal", new MalMeta(sdkHttp, { mappingClient: sdkMapping, cache: sdkCache })]
 ]);
-const bloggerExtractor = new BloggerExtractor(sdkHttp);
+const bloggerExtractor = new BloggerExtractor(sdkHttp);\n\nimport { WorkflowEntrypoint } from "cloudflare:workers";
+
+const SUPABASE_URL = "https://decgateulvuuxofksmii.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_uoeZPmJbAQeDh-lrS27F0g_ZqE8HfWk";
+
+async function supabaseRpc(fn, args) {
+  const response = await fetch(SUPABASE_URL + "/rest/v1/rpc/" + fn, {
+    method: "POST",
+    headers: { "apikey": SUPABASE_PUBLISHABLE_KEY, "Authorization": "Bearer " + SUPABASE_PUBLISHABLE_KEY, "Content-Type": "application/json" },
+    body: JSON.stringify(args)
+  });
+  const payload = await response.json().catch(() => null);
+  if (!response.ok) throw new Error(payload?.message || payload?.hint || "Supabase RPC HTTP " + response.status);
+  return payload;
+}
+async function internalJson(path, params) {
+  const u = new URL(path, APP_ORIGIN);
+  for (const [k,v] of Object.entries(params||{})) u.searchParams.set(k,String(v));
+  const r = await fetch(u.href,{headers:{"Accept":"application/json"}});
+  const p = await r.json().catch(()=>({}));
+  if(!r.ok) throw new Error(p?.error||"Mi Anime API HTTP "+r.status);
+  return p?.data;
+}
+export class MiAnimeImportWorkflow extends WorkflowEntrypoint {
+ async run(event,step) {
+  const {jobId,workerToken}=event.payload||{};
+  if(!jobId||!workerToken)throw new Error("Importación inválida.");
+  const job=await step.do("load-job",()=>supabaseRpc("mi_anime_import_job_get",{p_job_id:jobId,p_worker_token:workerToken}));
+  if(!job)throw new Error("La importación no existe.");
+  await step.do("mark-running",()=>supabaseRpc("mi_anime_import_job_update",{p_job_id:jobId,p_worker_token:workerToken,p_patch:{status:"running",workflow_id:event.instanceId||""}}));
+  const units=await step.do("load-episodes",()=>internalJson("/api/anime/content",{provider:job.provider,mediaId:job.media_id}));
+  const total=Array.isArray(units)?units.length:0;
+  await step.do("save-total",()=>supabaseRpc("mi_anime_import_job_update",{p_job_id:jobId,p_worker_token:workerToken,p_patch:{total}}));
+  for(let i=Number(job.cursor||0);i<total;i++){
+   const u=units[i],n=Number(u.number)>0?Math.floor(Number(u.number)):i+1;
+   const current=await step.do("job-"+i,()=>supabaseRpc("mi_anime_import_job_get",{p_job_id:jobId,p_worker_token:workerToken}));
+   if(["completed","cancelled"].includes(current?.status))return;
+   let resolved;
+   try{
+    resolved=await step.do("resolve-"+i,()=>internalJson("/api/anime/play",{provider:job.provider,unitId:u.id,language:"dub",resolve:"json"}));
+   }catch(error){
+    await step.do("skip-"+i,()=>supabaseRpc("mi_anime_import_job_update",{p_job_id:jobId,p_worker_token:workerToken,p_patch:{cursor:i+1,skipped:Number(current?.skipped||0)+1,last_error:"E"+n+": "+String(error.message||error).slice(0,220)}}));
+    continue;
+   }
+   if(!resolved?.url||(job.provider==="animes"&&resolved.languageEvidence!=="es-la")){
+    await step.do("skip-unverified-"+i,()=>supabaseRpc("mi_anime_import_job_update",{p_job_id:jobId,p_worker_token:workerToken,p_patch:{cursor:i+1,skipped:Number(current?.skipped||0)+1,last_error:"E"+n+": audio latino no confirmado"}}));
+    continue;
+   }
+   const seriesId=job.series_id||(job.anilist_id?"anilist-"+job.anilist_id:"provider-"+job.provider+"-"+String(job.media_id).replace(/[^a-zA-Z0-9_-]/g,"-").slice(0,100));
+   const saved=await step.do("save-"+i,()=>supabaseRpc("mi_anime_import_save_episode",{p_job_id:jobId,p_worker_token:workerToken,p_series:{id:seriesId,name:job.title,titulo:job.title,description:"",poster:"",genres:"",rating:0,anilist_id:job.anilist_id||null},p_season_number:Number(job.season_number||1),p_episode:{id:crypto.randomUUID(),episode_number:n,title:String(u.title||"Episodio "+n).slice(0,150),description:"",source_url:new URL("/api/anime/play",APP_ORIGIN).toString()+"?"+new URLSearchParams({provider:job.provider,unitId:u.id,language:"dub"}).toString(),source_type:"direct",duration_seconds:Math.max(0,Number(u.durationSeconds||u.duration)||0),subtitle_url:null,subtitle_language:"es",vidsrc_url:null}}));
+   const latest=await step.do("latest-"+i,()=>supabaseRpc("mi_anime_import_job_get",{p_job_id:jobId,p_worker_token:workerToken}));
+   await step.do("progress-"+i,()=>supabaseRpc("mi_anime_import_job_update",{p_job_id:jobId,p_worker_token:workerToken,p_patch:{series_id:saved?.series_id||seriesId,season_id:saved?.season_id||"",cursor:i+1,imported:Number(latest?.imported||0)+(saved?.action==="inserted"?1:0),updated:Number(latest?.updated||0)+(saved?.action==="updated"?1:0),last_error:""}}));
+  }
+  const final=await step.do("final-job",()=>supabaseRpc("mi_anime_import_job_get",{p_job_id:jobId,p_worker_token:workerToken}));
+  const complete=Number(final?.cursor||0)>=total;
+  await step.do("finish",()=>supabaseRpc("mi_anime_import_job_update",{p_job_id:jobId,p_worker_token:workerToken,p_patch:{status:complete&&Number(final?.skipped||0)===0?"completed":"partial"}}));
+ }
+}
 
 const normalizeAnimeTitle = value => String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 async function searchAniListCandidates(query, signal) {
@@ -835,6 +892,26 @@ export default {
         if (error?.name === "AbortError") return json({ error: "La consulta fue cancelada." }, 408);
         return json({ error: error?.message || "Error del proveedor." }, 502);
       }
+    }
+
+    if (url.pathname === "/api/anime/import-job") {
+      if(request.method!=="POST")return json({error:"Método no permitido."},405);
+      const token=(request.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"").trim();
+      if(!token)return json({error:"Falta la sesión administrativa."},401);
+      try{
+       const auth=await fetch(SUPABASE_URL+"/auth/v1/user",{headers:{apikey:SUPABASE_PUBLISHABLE_KEY,Authorization:"Bearer "+token}});
+       const user=await auth.json().catch(()=>({}));
+       if(!auth.ok||String(user?.email||"").toLowerCase()!=="castillovictoria652@gmail.com")return json({error:"Solo la cuenta administradora puede importar en segundo plano."},403);
+       const body=await request.json(),title=String(body?.title||"").trim().slice(0,180),provider=String(body?.provider||"").trim().toLowerCase(),mediaId=String(body?.mediaId||"").trim().slice(0,300);
+       if(title.length<2||!mediaId||!/^[a-z0-9_-]+$/.test(provider))return json({error:"Datos de importación incompletos."},400);
+       const jobId=crypto.randomUUID(),workerToken=crypto.randomUUID()+"-"+crypto.randomUUID();
+       const insert=await fetch(SUPABASE_URL+"/rest/v1/mi_anime_import_jobs",{method:"POST",headers:{apikey:SUPABASE_PUBLISHABLE_KEY,Authorization:"Bearer "+token,"Content-Type":"application/json","Prefer":"return=minimal"},body:JSON.stringify({id:jobId,status:"queued",title,provider,media_id:mediaId,anilist_id:Number(body?.anilistId)||null,season_number:Math.max(1,Math.min(100,Number(body?.seasonNumber)||1)),worker_token:workerToken,created_by:user.id})});
+       const bodyResult=await insert.text();
+       if(!insert.ok)return json({error:bodyResult||"No se pudo crear el trabajo."},insert.status);
+       const instance=await ctx.exports.MiAnimeImportWorkflow.create({id:jobId,params:{jobId,workerToken}});
+       await supabaseRpc("mi_anime_import_job_update",{p_job_id:jobId,p_worker_token:workerToken,p_patch:{workflow_id:instance.id}});
+       return json({data:{jobId,workflowId:instance.id,status:"queued"}},202);
+      }catch(error){return json({error:error?.message||"No se pudo iniciar la importación."},502);}
     }
 
     // Catálogo externo: únicamente consulta APIs públicas conocidas. No acepta URLs
