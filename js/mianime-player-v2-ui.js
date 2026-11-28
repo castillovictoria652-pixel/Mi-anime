@@ -29,7 +29,7 @@ function init(){
  q('[data-x=f]').addEventListener('click',e=>{e.preventDefault();const target=stage;try{if(!document.fullscreenElement&&target.requestFullscreen)target.requestFullscreen().catch(()=>{});else if(document.fullscreenElement)document.exitFullscreen?.().catch(()=>{});else{const z=!modal.classList.contains('fake-player-fullscreen');modal.classList.toggle('fake-player-fullscreen',z);document.body.classList.toggle('fake-player-open',z);window.MiAnimeAndroid?.setOrientation?.(z?'landscape':'auto');window.MiAnimeAndroid?.setImmersiveMode?.(z);}}catch{}});
  q('.mi2-seek').addEventListener('input',e=>{const v=media(),d=Number(v.duration);if(Number.isFinite(d)&&d>0){try{v.currentTime=d*Number(e.target.value)/1000;}catch{}}});
  ['play','playing','pause','loadedmetadata','durationchange','timeupdate','progress','ended','waiting','stalled','volumechange','error','seeked'].forEach(name=>video.addEventListener(name,update));
- video.controls=true;
+ video.controls=false;
  video.playsInline=true;
  video.preload='metadata';
  video.style.objectFit='contain';
