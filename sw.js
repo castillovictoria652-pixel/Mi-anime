@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'mi-anime-shell-v16-bundled-startup';
+const CACHE_VERSION = 'mi-anime-shell-v17-bundled-startup';
 const SHELL = [
   '/', '/index.html', '/css/player.css', '/css/player-v3.css', '/css/player-recovery-blue.css', '/css/netflix-player-controls.css', '/css/mi-anime-v2.css', '/css/experience.css', '/css/tv-experience.css', '/js/rebuild-ui.js', '/js/tv-experience.js', '/js/app.bundle.js', '/js/vidsrc-source.js', '/js/vendor/supabase.js', '/js/ui-v2.js', '/js/native-player.js', '/js/netflix-player-controls.js', '/js/catalog-discovery.js', '/js/rust-engine.js', '/js/visual-effects.js', '/js/diagnostics.js', '/js/platform-contracts.js', '/streamhub/index.html', '/streamhub/player.html', '/streamhub/Js/app.js', '/streamhub/Js/player.js', '/streamhub/subtitles/js/index.js', '/streamhub/subtitles/js/detector.js', '/streamhub/subtitles/js/parsers.js', '/streamhub/subtitles/js/personajes.js', '/streamhub/subtitles/js/renderer.js', '/streamhub/subtitles/js/fuentes.js', '/wasm/mi_anime_rust.js', '/wasm/mi_anime_rust_bg.wasm', '/manifest.webmanifest'
 ];
