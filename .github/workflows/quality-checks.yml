@@ -121,6 +121,13 @@ jobs:
           grep -Fq 'const USER_HISTORY_KEY=' js/app.js
           grep -Fq 'saveCachedUserHistory()' js/app.js
           grep -Fq "p.one('loadedmetadata'" js/app.js
+          node --check js/netflix-player-controls.js
+          grep -Fq 'className = \'na-controls\'' js/netflix-player-controls.js
+          grep -Fq 'oldButton.click()' js/netflix-player-controls.js
+          grep -Fq 'id="playerStage"' index.html
+          grep -Fq 'id="fullscreenButton"' index.html
+          grep -Fq 'netflix-player-controls.css' index.html
+          ! grep -Fq '\\n' js/netflix-player-controls.js
           node --input-type=module --check < js/native-player.js
           grep -Fq 'createNativePlayer' js/app.js
           ! grep -Eiq 'videojs|Video\\.js|player-v2' js/app.js
