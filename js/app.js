@@ -707,7 +707,7 @@ function playTitle(t){
 function playEpisode(ep){
  if(!ep?.source_url&&!ep?.url){alert('Este episodio no tiene una fuente disponible.');return;}
  const source=ep.source_url||ep.url;
- if(/^https?:\\/\\//i.test(source))window.open(source,'_blank','noopener,noreferrer');
+ if(/^https?:\/\//i.test(source))window.open(source,'_blank','noopener,noreferrer');
  else alert('La fuente de este episodio requiere un reproductor/proveedor compatible.'); 
 }
 
