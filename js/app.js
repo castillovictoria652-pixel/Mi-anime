@@ -792,6 +792,31 @@ async function resolveProviderEpisodeSource(marker){
  throw new Error('No se encontró un vídeo disponible en la fuente seleccionada ni en su respaldo.');
 }
 
+async function resolveInternalAnimeStreamUrl(value){
+ const target=new URL(value,location.href);
+ if(target.origin!==location.origin||target.pathname!=='/api/anime/stream')return value;
+ const response=await fetch(target.href,{headers:{accept:'application/json'}});
+ const payload=await response.json().catch(()=>({}));
+ if(!response.ok)throw new Error(payload.error||'La API del proveedor no pudo resolver el stream (HTTP '+response.status+').');
+ const streams=payload?.data?.streams;
+ if(payload?.data?.type!=='video'||!Array.isArray(streams))throw new Error('La API no devolvió una lista de vídeos reproducibles.');
+ const allowedHosts=['allanime.day','allmanga.to','wixstatic.com','wixmp.com','mp4upload.com','fast4speed.rsvp','googlevideo.com','sharepoint.com','1drv.ms','1drv.com','anineko.to','megaplay.buzz','anikototv.to','anikotoapi.site','animeparadise.moe','stream.animeparadise.moe','mangadex.org','uploads.mangadex.org','weebcentral.com','mangapill.com','animeav1.com','cdn.animeav1.com','henaojara.net','latanime.org','yourupload.com','uqload.com','streamtape.com','mixdrop.co','mixdrop.to','filemoon.sx','vidhide.com','vidguard.to','streamwish.to','voe.sx','hqq.tv','pdrain.com','doodstream.com','dood.pm','vidmoly.to','ok.ru'];
+ for(const candidate of streams){
+  let media;try{media=new URL(candidate?.sourceUrl||'');}catch{continue;}
+  if(media.protocol!=='https:'||!allowedHosts.some(domain=>media.hostname===domain||media.hostname.endsWith('.'+domain)))continue;
+  const headers={};
+  for(const [key,val] of Object.entries(candidate.headers||{})){
+   if(['referer','origin','user-agent','accept'].includes(key.toLowerCase())&&typeof val==='string'&&val.length<=1000&&!/[\\r\\n]/.test(val))headers[key]=val;
+  }
+  const encoded=btoa(unescape(encodeURIComponent(JSON.stringify(headers))));
+  const proxy=new URL('/api/media-proxy',location.origin);
+  proxy.searchParams.set('url',media.href);
+  if(Object.keys(headers).length)proxy.searchParams.set('h',encoded);
+  if(candidate.isHLS||/\\.m3u8(?:$|[?#])/i.test(media.href))proxy.searchParams.set('format','hls');
+  return proxy.href;
+ }
+ throw new Error('La API encontró el episodio, pero no entregó un enlace multimedia permitido.');
+}
 async function resolveInternalAnimePlayUrl(value){
  const target=new URL(value,location.href);
  if(target.origin!==location.origin||target.pathname!=='/api/anime/play')return value;
@@ -853,6 +878,11 @@ async function startPlayer(ep,queue,resumeAt=0){
   $('playerNotice').textContent='Preparando vídeo de AllManga…';
   try{originalUrl=await resolveInternalAnimePlayUrl(originalUrl);}
   catch(error){diagnostics.record('player.allmanga-resolve-error',{message:error?.message||'error'},'error');$('playerNotice').textContent='No se pudo preparar este vídeo: '+(error?.message||'fuente no disponible');openPlayerModal();return;}
+ }
+ if(String(originalUrl||'').startsWith('/api/anime/stream')||(()=>{try{const target=new URL(originalUrl,location.href);return target.origin===location.origin&&target.pathname==='/api/anime/stream';}catch{return false;}})()){
+  $('playerNotice').textContent='Resolviendo enlace de API a vídeo…';
+  try{originalUrl=await resolveInternalAnimeStreamUrl(originalUrl);}
+  catch(error){diagnostics.record('player.api-stream-resolve-error',{message:error?.message||'error'},'error');$('playerNotice').textContent='La API no entregó un vídeo reproducible: '+(error?.message||'fuente no disponible');openPlayerModal();return;}
  }
  if(String(originalUrl||'').startsWith('mi-anime-sdk://')){
   $('playerNotice').textContent='Resolviendo enlace de reproducción…';
