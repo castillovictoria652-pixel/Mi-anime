@@ -833,7 +833,7 @@ async function startPlayer(ep,queue,resumeAt=0){
  }else{
   $('drivePlayer').classList.add('hidden');$('externalSourceLink')?.classList.add('hidden');$('player').classList.remove('hidden');
   if(!state.playerEngine){
-   state.playerEngine=createMiAnimePlayer($('player'));
+   state.playerEngine=createNativePlayer($('player'));
    state.playerEngine.on('error',()=>{
     const err=state.playerEngine.error();diagnostics.record('player.error',{code:err?.code||null,message:err?.message||'Error de reproducción'},'error');
     const isPcloudSource=/\/api\/pcloud-stream\?/.test(state.currentSourceUrl);
