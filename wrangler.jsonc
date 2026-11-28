@@ -15,5 +15,15 @@
   "compatibility_flags": [
     "nodejs_compat"
   ],
-  "previews": {}
+  "previews": {},
+  "workflows": [
+    {
+      "name": "mi-anime-import",
+      "binding": "MI_ANIME_IMPORT_WORKFLOW",
+      "class_name": "MiAnimeImportWorkflow",
+      "limits": {
+        "steps": 10000
+      }
+    }
+  ]
 }
