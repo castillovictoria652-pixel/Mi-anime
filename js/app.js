@@ -19,7 +19,7 @@ window.MiAnimePlatform=Object.freeze({platform:androidPlatform.platform||'web',n
 // La presentación inmersiva solicitada se aplica solo al navegador web; la APK conserva su interfaz actual.
 document.documentElement.classList.toggle('mianime-web',!window.MiAnimePlatform.native);
 // La consola diagnóstica completa se inicializa después del estado principal.
-function registerMiAnimeServiceWorker(){if(!('serviceWorker'in navigator)||location.protocol!=='https:')return;navigator.serviceWorker.register('/sw.js?v=20261128-v23',{scope:'/'}).then(reg=>{if(reg.waiting)window.dispatchEvent(new CustomEvent('mianime:update-ready'));reg.addEventListener('updatefound',()=>{const worker=reg.installing;if(!worker)return;worker.addEventListener('statechange',()=>{if(worker.state==='installed'&&navigator.serviceWorker.controller)window.dispatchEvent(new CustomEvent('mianime:update-ready'));});});}).catch(error=>console.info('Service worker no disponible:',error));}
+function registerMiAnimeServiceWorker(){if(!('serviceWorker'in navigator)||location.protocol!=='https:')return;navigator.serviceWorker.register('/sw.js?v=20261128-audio-v24',{scope:'/'}).then(reg=>{if(reg.waiting)window.dispatchEvent(new CustomEvent('mianime:update-ready'));reg.addEventListener('updatefound',()=>{const worker=reg.installing;if(!worker)return;worker.addEventListener('statechange',()=>{if(worker.state==='installed'&&navigator.serviceWorker.controller)window.dispatchEvent(new CustomEvent('mianime:update-ready'));});});}).catch(error=>console.info('Service worker no disponible:',error));}
 if(document.readyState==='complete')registerMiAnimeServiceWorker();else window.addEventListener('load',registerMiAnimeServiceWorker,{once:true});
 function syncNativePlayback(active){try{androidNative?.setKeepScreenOn?.(!!active);}catch(error){console.info('Puente Android no disponible:',error);}}
 function syncNativeOrientation(mode){try{if(window.MiAnimePlatform.native)androidNative?.setOrientation?.(mode);}catch(error){console.info('Orientación nativa no disponible:',error);}}
@@ -809,7 +809,8 @@ function episodeAudioSources(ep){
  let sources={};
  if(raw&&typeof raw==='object'&&!Array.isArray(raw))sources=raw;
  else if(typeof raw==='string'){try{const parsed=JSON.parse(raw);if(parsed&&typeof parsed==='object')sources=parsed;}catch{}}
- return {es:String(sources.es||sources.latino||ep?.source_url||ep?.url||'').trim(),en:String(sources.en||sources.english||'').trim()};
+ const configured=Object.keys(sources).length>0;
+ return {es:String(sources.es||sources.latino||(!configured?(ep?.source_url||ep?.url||''):'')).trim(),en:String(sources.en||sources.english||'').trim()};
 }
 function selectedEpisodeAudioUrl(ep,language=state.currentAudioLanguage){
  const sources=episodeAudioSources(ep);
