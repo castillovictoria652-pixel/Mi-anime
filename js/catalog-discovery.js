@@ -310,193 +310,46 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
      if(!canImport()){set('Solo un administrador puede importar títulos.',true);return;}
      importButton.disabled=true;
      try{
-      let lookup=supabase.from('series').select('id');
-      if(item.anilistId)lookup=lookup.eq('anilist_id',Number(item.anilistId));
-      else lookup=lookup.eq('name',titleName);
-      let {data:existing,error:lookupError}=await lookup.limit(1);
-      if(lookupError)throw lookupError;
-      if(!existing?.length&&item.anilistId){
-       const fallbackLookup=await supabase.from('series').select('id').eq('name',titleName).limit(1);
-       if(fallbackLookup.error)throw fallbackLookup.error;
-       existing=fallbackLookup.data||[];
-      }
-      const existingSeriesId=existing?.[0]?.id||null;
-      const rawId=String(item.id||'').replace(/[^a-zA-Z0-9_-]/g,'-').slice(0,100);
+      const session=(await supabase.auth.getSession())?.data?.session;
+      if(!session?.access_token)throw new Error('La sesión administrativa no está disponible.');
+      const rawId=String(item.id||'').trim();
       if(!rawId)throw new Error('El proveedor no devolvió un identificador válido.');
-      set('Consultando episodios de '+titleName+' en '+itemProvider+'…');
-      const units=await call('anime/content',{provider:itemProvider,mediaId:item.id});
-      if(!Array.isArray(units)||!units.length)throw new Error(itemProvider+' no devolvió episodios. No se creó una ficha vacía.');
-      // Usa los otros resultados de esta misma búsqueda como respaldo por título y número de episodio.
-      let alternatives=items.filter(candidate=>candidate.providerId&&candidate.providerId!==itemProvider&&titleMatches(candidate.title||candidate.name,titleName));
-      // Si se buscó manualmente en una sola fuente (por ejemplo AllManga),
-      // descubrir proveedores alternativos al importar. AllManga puede listar
-      // episodios pero no tener enlaces dub para una obra concreta.
-      if(!alternatives.length){
-       const otherProviders=providerIds.filter(providerId=>providerId!==itemProvider);
-       const discovered=await Promise.all(otherProviders.map(async providerId=>{
+      const apiOrigin=String(window.MI_ANIME_API_ORIGIN||'https://netflix.castillovictoria652.workers.dev').replace(/\\/$/,'');
+      const response=await fetch(apiOrigin+'/api/anime/import-job',{
+       method:'POST',
+       headers:{'Content-Type':'application/json','Authorization':'Bearer '+session.access_token},
+       body:JSON.stringify({
+        title:titleName,
+        provider:itemProvider,
+        mediaId:rawId,
+        anilistId:item.anilistId||'',
+        seasonNumber:item.seasonNumber||item.season_number||1
+       })
+      });
+      const payload=await response.json().catch(()=>({}));
+      if(!response.ok)throw new Error(payload.error||'HTTP '+response.status);
+      const jobId=payload.data?.jobId;
+      set(titleName+': importación iniciada en segundo plano. Puedes salir del panel o recargar la página y continuará.');
+      importButton.textContent='Importación en segundo plano ✓';
+      if(jobId){
+       const poll=async()=>{
         try{
-         const matches=await call('anime/search',{provider:providerId,q:titleName});
-         const match=(Array.isArray(matches)?matches:[]).find(candidate=>titleMatches(candidate.title||candidate.name,titleName));
-         return match?{...match,providerId}:null;
-        }catch(error){console.info('Búsqueda de respaldo no disponible:',providerId,error.message);return null;}
-       }));
-       alternatives=discovered.filter(Boolean);
+         const {data:job,error}=await supabase.from('mi_anime_import_jobs').select('status,total,cursor,imported,updated,skipped,failed,last_error').eq('id',jobId).maybeSingle();
+         if(error)throw error;
+         if(!job)return;
+         const done=['completed','partial','failed','cancelled'].includes(job.status);
+         set(titleName+': '+job.cursor+'/'+(job.total||'?')+' episodios procesados · '+(job.imported||0)+' nuevos · '+(job.updated||0)+' actualizados'+(job.skipped?' · '+job.skipped+' omitidos':'')+(done?' · '+(job.status==='completed'?'completa':'parcial; revisa los faltantes'):' · continúa aunque cierres esta página.')+(job.last_error?' · '+job.last_error:''));
+         if(done)importButton.textContent=job.status==='completed'?'Importado ✓':'Reintentar faltantes';
+         else setTimeout(poll,5000);
+        }catch(_){setTimeout(poll,10000);}
+       };
+       setTimeout(poll,2000);
       }
-      const fallbackCatalogs=await Promise.all(alternatives.map(async candidate=>{
-       try{
-        const otherUnits=await call('anime/content',{provider:candidate.providerId,mediaId:candidate.id});
-        return {provider:candidate.providerId,units:Array.isArray(otherUnits)?otherUnits:[]};
-       }catch(error){console.info('Respaldo no disponible:',candidate.providerId,error.message);return {provider:candidate.providerId,units:[]};}
-      }));
-      const fallbackByNumber=new Map();
-      for(const catalog of fallbackCatalogs){
-       for(let index=0;index<catalog.units.length;index++){
-        const unit=catalog.units[index],n=Number(unit.number)>0?Math.floor(Number(unit.number)):index+1;
-        const list=fallbackByNumber.get(n)||[];
-        list.push({provider:catalog.provider,unit});fallbackByNumber.set(n,list);
-       }
-      }
-      const streamDiagnostics=[];
-      // Las fuentes de reproducción actuales siguen usando api/media-proxy?url= a través del Worker.
-      const playableProvider=async(unit,providerId)=>{
-       // Algunos adaptadores (incluido AllManga) no publican availableLanguages aunque
-       // sí pueden resolver audio doblado. No bloquear la importación por metadatos ausentes:
-       // consultar el resolver real con dub y exigir que devuelva un stream HTTPS válido.
-       const languages=['dub'];
-       const reasons=[];
-       for(const language of languages){
-        try{
-         const resolved=await call('anime/play',{provider:providerId,unitId:unit.id,language,resolve:'json'});
-         let target;try{target=new URL(resolved?.url||'',location.href);}catch{target=null;}
-         let source;try{source=new URL(resolved?.sourceUrl||'');}catch{source=null;}if(source&&source.protocol==='https:'&&target&&target.origin===location.origin&&target.pathname==='/api/media-proxy'){if(providerId==='animes'&&resolved.languageEvidence!=='es-la'){reasons.push('audio latino no confirmado por AnimES');continue;}return {provider:providerId,unit,language,isHLS:!!resolved.isHLS,sourceUrl:source.href};}
-         reasons.push(language+': respuesta sin ruta de vídeo válida');
-        }catch(error){if(error?.name==='AbortError')throw error;reasons.push(language+': '+String(error.message||error).slice(0,140));}
-       }
-       return {failure:reasons.slice(0,2).join('; ')||'el proveedor no devolvió un stream doblado reproducible'};
-      };
-      const seasonHint=String(item.seasonName||item.season||titleName).match(/(?:season|temporada|temp\.?|\bs)\s*[-#:]?\s*(\d{1,2})/i);
-      const seasonNumber=Math.max(1,Math.min(100,Number(item.seasonNumber||item.season_number||(Number(item.season)>0?item.season:seasonHint?.[1]))||1));
-      const seriesId=existingSeriesId||(item.anilistId?'anilist-'+String(item.anilistId):'provider-'+itemProvider+'-'+rawId);
-      const seriesRow={id:seriesId,type:'series',name:titleName,titulo:titleName,description:String(item.description||item.synopsis||'').slice(0,4000),poster:item.thumbnailUrl||item.poster||item.cover||'',genres:Array.isArray(item.genres)?item.genres.join(', '):'',rating:Number(item.rating)||0,url:'',anilist_id:Number(item.anilistId)||null,imdb_id:item.imdbId||null,tmdb_id:item.tmdbId?String(item.tmdbId):null};
-      let destinationReady=!!existingSeriesId,seasonId=null;
-      let storedByNumber=new Map();
-      let importedEpisodes=0,updatedEpisodes=0,skippedEpisodes=0,saveFailures=0,subtitleImported=0,subtitleMissing=0,subtitleFailures=0;
-      const saveDiagnostics=[];
-      const ensureDestination=async()=>{
-       if(destinationReady&&seasonId)return;
-       if(!existingSeriesId){
-        const {error:insertError}=await supabase.from('series').insert(seriesRow);
-        if(insertError)throw insertError;
-       }else if(item.anilistId||item.imdbId||item.tmdbId){
-        const metadataUpdate={};
-        if(item.anilistId)metadataUpdate.anilist_id=Number(item.anilistId);
-        if(item.imdbId)metadataUpdate.imdb_id=item.imdbId;
-        if(item.tmdbId)metadataUpdate.tmdb_id=String(item.tmdbId);
-        const {error:metadataError}=await supabase.from('series').update(metadataUpdate).eq('id',seriesId);
-        if(metadataError)throw metadataError;
-       }
-       const {data:existingSeason,error:seasonLookupError}=await supabase.from('anime_seasons').select('id').eq('series_id',seriesId).eq('season_number',seasonNumber).limit(1);
-       if(seasonLookupError)throw seasonLookupError;
-       if(existingSeason?.length)seasonId=existingSeason[0].id;
-       else{
-        const {data:season,error:seasonError}=await supabase.from('anime_seasons').insert({series_id:seriesId,season_number:seasonNumber,name:'Temporada '+seasonNumber,description:'Importada desde AnimeES con reproducción alternativa VidSrc'}).select('id').single();
-        if(seasonError)throw seasonError;seasonId=season.id;
-       }
-       const {data:stored,error:storedError}=await supabase.from('anime_episodes').select('id,episode_number,source_url,subtitle_url,subtitle_language,vidsrc_url').eq('series_id',seriesId).eq('season_id',seasonId);
-       if(storedError)throw storedError;
-       storedByNumber=new Map((stored||[]).map(episode=>[Number(episode.episode_number),episode]));
-       destinationReady=true;
-      };
-      for(let offset=0;offset<units.length;offset+=5){
-       const batch=units.slice(offset,offset+5);
-       set('Validando episodios '+(offset+1)+'–'+(offset+batch.length)+' de '+units.length+' · '+titleName+'…');
-       const outcomes=await Promise.all(batch.map(async(unit,batchIndex)=>{
-        const absoluteIndex=offset+batchIndex,rawNumber=Number(unit.number);
-        const episodeNumber=Number.isFinite(rawNumber)&&rawNumber>0?Math.floor(rawNumber):absoluteIndex+1;
-        const candidates=[{provider:itemProvider,unit},...(fallbackByNumber.get(episodeNumber)||[])];
-        const resolved=await Promise.all(candidates.map(candidate=>playableProvider(candidate.unit,candidate.provider)));
-        const playableIndex=resolved.findIndex(result=>!result.failure);
-        if(playableIndex<0){
-         skippedEpisodes++;
-         streamDiagnostics.push({episode:episodeNumber,providers:candidates.map((candidate,i)=>candidate.provider+': '+(resolved[i]?.failure||'sin fuente')).join(' / ')});
-         return null;
-        }
-        return {unit,episodeNumber,playable:resolved[playableIndex]};
-       }));
-       const playableBatch=outcomes.filter(Boolean);
-       if(!playableBatch.length)continue;
-       // Crear ficha y temporada solo cuando ya existe al menos un vídeo validado.
-       await ensureDestination();
-       for(const {unit,episodeNumber,playable} of playableBatch){
-        const params=new URLSearchParams({provider:playable.provider,unitId:playable.unit.id,language:playable.language});
-        const sourceUrl='/api/anime/play?'+params.toString();
-        const existingEpisode=storedByNumber.get(episodeNumber);
-        let savedEpisodeId=existingEpisode?.id||crypto.randomUUID();
-        let subtitleUrl=existingEpisode?.subtitle_url||null,subtitleLanguage=existingEpisode?.subtitle_language||null;
-        if(itemProvider==='allmanga'){
-         try{
-          const found=await call('anime/subtitles',{title:titleName,episode:String(episodeNumber)});
-          const track=Array.isArray(found?.subtitles)?found.subtitles[0]:null;
-          if(track?.text){
-           const normalized=normalizeSubtitleText(track);
-           const blob=new Blob([normalized.text],{type:normalized.contentType});
-           if(blob.size>10*1024*1024)throw new Error('El subtítulo supera 10 MB.');
-           const path='subtitles/'+seriesId+'/'+seasonId+'/'+savedEpisodeId+'.'+normalized.extension;
-           const {error:uploadError}=await supabase.storage.from('anime-subtitles').upload(path,blob,{cacheControl:'3600',upsert:true,contentType:normalized.contentType});
-           if(uploadError)throw uploadError;
-           subtitleUrl=supabase.storage.from('anime-subtitles').getPublicUrl(path).data.publicUrl;
-           subtitleLanguage=track.language||'es';subtitleImported++;
-          }else subtitleMissing++;
-         }catch(error){subtitleFailures++;console.info('No se pudo importar el subtítulo del episodio '+episodeNumber+':',error?.message||error);}
-        }
-        let vidsrcUrl=existingEpisode?.vidsrc_url||null;
-        if(item.imdbId||item.tmdbId){
-         try{
-          const vidsrc=await call('anime/vidsrc',{provider:'animes',imdbId:item.imdbId||'',tmdbId:item.tmdbId||'',season:String(seasonNumber),episode:String(episodeNumber),title:titleName});
-          if(vidsrc?.url)vidsrcUrl=vidsrc.url;
-         }catch(error){console.info('VidSrc no confirmó S'+seasonNumber+'E'+episodeNumber+':',error?.message||error);}
-        }
-        const episodeRow={id:savedEpisodeId,series_id:seriesId,season_id:seasonId,episode_number:episodeNumber,title:String(unit.title||('Episodio '+episodeNumber)).slice(0,150),description:'',source_url:sourceUrl,source_type:'direct',duration_seconds:Math.max(0,Number(unit.durationSeconds??unit.duration)||0),subtitle_url:subtitleUrl,subtitle_language:subtitleLanguage||'es',vidsrc_url:vidsrcUrl};
-        try{
-         if(existingEpisode){
-          const {data,error}=await supabase.from('anime_episodes').update(episodeRow).eq('id',existingEpisode.id).select('id').maybeSingle();
-          if(error)throw error;if(!data?.id)throw new Error('Supabase no confirmó la actualización del episodio.');
-          updatedEpisodes++;
-         }else{
-          const {data,error}=await supabase.from('anime_episodes').insert(episodeRow).select('id').single();
-          if(error)throw error;savedEpisodeId=data.id;storedByNumber.set(episodeNumber,{id:data.id,episode_number:episodeNumber,source_url:sourceUrl});importedEpisodes++;
-         }
-        }catch(error){saveFailures++;saveDiagnostics.push({episode:episodeNumber,reason:String(error.message||error).slice(0,180)});continue;}
-        window.dispatchEvent(new CustomEvent('mi-anime:imported-episode',{detail:{id:seriesId,episodeId:savedEpisodeId,episodeNumber}}));
-        if(importedEpisodes+updatedEpisodes===1){
-         await onImported();
-         window.dispatchEvent(new CustomEvent('mi-anime:open-imported-title',{detail:{id:seriesId}}));
-        }
-       }
-      }
-      if(!destinationReady||(!importedEpisodes&&!updatedEpisodes)){
-       if(!existingSeriesId&&destinationReady&&seasonId){
-        await supabase.from('anime_seasons').delete().eq('id',seasonId);
-        await supabase.from('series').delete().eq('id',seriesId);
-       }
-       if(saveFailures){
-        const examples=saveDiagnostics.slice(0,4).map(x=>'E'+x.episode+': '+x.reason).join(' | ');
-        throw new Error('Se encontraron vídeos, pero no se guardó ningún episodio en Supabase. '+examples);
-       }
-       const examples=streamDiagnostics.slice(0,4).map(x=>'E'+x.episode+' ('+x.providers+')').join(' | ');
-       throw new Error('Ninguna fuente entregó vídeo reproducible. No se publicó una ficha vacía. '+examples);
-      }
-      const persistedEpisodes=importedEpisodes+updatedEpisodes;
-      const missingEpisodes=Math.max(0,units.length-persistedEpisodes);
-      const importComplete=missingEpisodes===0&&skippedEpisodes===0&&saveFailures===0;
-      importButton._miAnimeImportComplete=importComplete;
-      importButton.disabled=importComplete;
-      importButton.textContent=importComplete?'Importado ✓':'Reintentar '+missingEpisodes+' capítulos ('+persistedEpisodes+'/'+units.length+')';
-      set(titleName+': '+persistedEpisodes+' de '+units.length+' episodios guardados. '+importedEpisodes+' nuevos, '+updatedEpisodes+' actualizados, '+skippedEpisodes+' sin vídeo'+(saveFailures?' y '+saveFailures+' fallidos al guardar.':'')+(importComplete?' Importación completa.':' Importación parcial: pulsa Reintentar para completar los faltantes.')+(itemProvider==='allmanga'?' Subtítulos en español: '+subtitleImported+' guardados, '+subtitleMissing+' no disponibles'+(subtitleFailures?', '+subtitleFailures+' errores de descarga/guardado':'')+'.':''));
-      await onImported();
-     }catch(error){importButton.disabled=false;set('No se pudo importar '+titleName+': '+(error.message||'Error desconocido'),true);}
-    });
-    const seasonText=String(item.seasonName||item.season||titleName);const seasonMatch=seasonText.match(/(?:season|temporada|temp\.?|\bs)\s*[-#:]?\s*(\d{1,2})/i);const explicitSeason=Number(item.seasonNumber||item.season_number||(Number(item.season)>0?item.season:seasonMatch?.[1]))||0;importButtons.push({title:titleName,button:importButton,provider:itemProvider,season:explicitSeason,item});
+     }catch(error){
+      importButton.disabled=false;
+      set('No se pudo iniciar la importación persistente: '+(error?.message||'error desconocido'),true);
+     }
+    });    const seasonText=String(item.seasonName||item.season||titleName);const seasonMatch=seasonText.match(/(?:season|temporada|temp\.?|\bs)\s*[-#:]?\s*(\d{1,2})/i);const explicitSeason=Number(item.seasonNumber||item.season_number||(Number(item.season)>0?item.season:seasonMatch?.[1]))||0;importButtons.push({title:titleName,button:importButton,provider:itemProvider,season:explicitSeason,item});
     const episodesButton=addButton(body,'Ver episodios / capítulos',async()=>{
      episodesButton.disabled=true;set('Consultando episodios de '+titleName+' en '+itemProvider+'…');
      try{
