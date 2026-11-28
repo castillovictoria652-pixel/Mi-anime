@@ -30,27 +30,3 @@
 #playerModal.player-modal.fake-player-fullscreen .player-top b,#playerModal:fullscreen .player-top b{display:none!important}
 @media(max-width:700px){#playerModal .player-shell{width:100vw!important;height:calc(100dvh - 12px)!important;max-height:100dvh!important;border-radius:0!important}#playerModal .player-stage .na-controls{gap:8px!important;padding:58px 10px max(10px,env(safe-area-inset-bottom))!important}#playerModal .na-controls button{min-width:36px!important;height:36px!important;padding:0 7px!important;font-size:15px!important}#playerModal .na-controls .na-center{width:62px!important;height:62px!important;font-size:26px!important}#playerModal .na-controls .na-play{font-size:19px!important}#playerModal .na-controls .na-volume{width:52px!important}#playerModal .na-controls .na-speed{max-width:58px!important;font-size:11px!important}#playerModal .na-times{font-size:10px!important}#playerModal .na-control-row{gap:5px!important}}
 @media(orientation:landscape) and (max-height:520px){#playerModal .player-shell{height:100dvh!important}#playerModal .player-top{flex-basis:36px!important;min-height:36px!important}#playerModal .player-stage .na-controls{padding:42px 16px 8px!important}#playerModal .na-controls button{height:34px!important;min-width:34px!important}}
-
-@media(max-width:700px){#playerModal .na-control-row{gap:4px!important}#playerModal .na-controls .na-control-row button{min-width:31px!important;width:31px!important;height:32px!important;padding:0!important;font-size:14px!important}#playerModal .na-controls .na-volume{width:42px!important}#playerModal .na-controls .na-speed{max-width:46px!important;height:32px!important;padding:0 2px!important;font-size:10px!important}}
-
-/* Ajuste de proporción: nunca deformar ni recortar el fotograma. */
-#playerModal .player-stage{background:#000!important;overflow:hidden!important;isolation:isolate!important}
-#playerModal .player-stage>video,#playerModal .player-stage .video-js,#playerModal .player-stage .video-js .vjs-tech{object-fit:contain!important;object-position:center center!important}
-#playerModal .player-stage.video-is-portrait>video,#playerModal .player-stage.video-is-portrait .video-js .vjs-tech{object-fit:contain!important;object-position:center center!important}
-#playerModal .player-stage .video-js{background:#000!important}
-#playerModal .player-stage .vjs-tech{max-width:100%!important;max-height:100%!important}
-#playerModal .player-stage .na-controls.is-external{display:none!important}
-#playerModal.player-modal.fake-player-fullscreen,#playerModal:fullscreen{padding:0!important}
-#playerModal.player-modal.fake-player-fullscreen .player-shell,#playerModal:fullscreen .player-shell{width:100vw!important;height:100dvh!important;max-width:100vw!important;max-height:100dvh!important}
-#playerModal.player-modal.fake-player-fullscreen .player-stage,#playerModal:fullscreen .player-stage{width:100vw!important;height:100dvh!important;max-width:100vw!important;max-height:100dvh!important;flex:1 1 100%!important}
-#playerModal.player-modal.fake-player-fullscreen .player-stage>video,#playerModal:fullscreen .player-stage>video,#playerModal.player-modal.fake-player-fullscreen .player-stage .video-js,#playerModal:fullscreen .player-stage .video-js,#playerModal.player-modal.fake-player-fullscreen .player-stage .vjs-tech,#playerModal:fullscreen .player-stage .vjs-tech{width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;object-fit:contain!important;object-position:center center!important}
-@media (orientation:landscape) and (max-height:600px){
- #playerModal.player-modal.fake-player-fullscreen .player-top,#playerModal:fullscreen .player-top{display:none!important}
- #playerModal.player-modal.fake-player-fullscreen .player-shell,#playerModal:fullscreen .player-shell{display:block!important}
- #playerModal.player-modal.fake-player-fullscreen .player-stage,#playerModal:fullscreen .player-stage{position:absolute!important;inset:0!important}
- #playerModal .player-stage .na-controls{padding:38px 14px 8px!important}
-}
-@media (orientation:portrait) and (max-width:700px){
- #playerModal:not(.fake-player-fullscreen) .player-shell{height:calc(100dvh - 24px)!important;max-height:calc(100dvh - 24px)!important}
- #playerModal:not(.fake-player-fullscreen) .player-stage{min-height:0!important;max-height:100%!important}
-}
