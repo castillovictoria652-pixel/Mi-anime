@@ -131,8 +131,8 @@
     });
     stage.addEventListener('pointermove', event => { if (event.pointerType === 'mouse') showControls(); });
     modal.querySelector('[data-close="playerModal"]')?.addEventListener('click', () => { if (isFull()) toggleFullscreen(); });
-    document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && !document.webkitFullscreenElement) setFullscreen(false); });
-    document.addEventListener('webkitfullscreenchange', () => { if (!document.fullscreenElement && !document.webkitFullscreenElement) setFullscreen(false); });
+    document.addEventListener('fullscreenchange', syncFullscreenState);
+    document.addEventListener('webkitfullscreenchange', syncFullscreenState);
     ['play','pause','loadedmetadata','durationchange','timeupdate','progress','seeking','seeked','ended','volumechange'].forEach(name => {
       video.addEventListener(name, () => { updatePlay(); updateTime(); updateVolume(); if (name === 'loadedmetadata' || name === 'durationchange') fitVideo(); if (name === 'play') showControls(); });
     });
@@ -143,7 +143,7 @@
       else if (event.key === 'ArrowRight') { video.currentTime = Math.min(video.duration || Infinity, video.currentTime + 10); showControls(); }
       else if (event.key.toLowerCase() === 'f') toggleFullscreen();
       else if (event.key.toLowerCase() === 'm') { video.muted = !video.muted; updateVolume(); }
-      else if (event.key === 'Escape' && fakeFullscreen) setFullscreen(false);
+      else if (event.key === 'Escape' && fakeFullscreen) toggleFullscreen();
     });
     const observer = new MutationObserver(() => {
       if (modal.classList.contains('open')) { showControls(); fitVideo(); updatePlay(); updateTime(); }
