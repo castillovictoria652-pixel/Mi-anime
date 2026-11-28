@@ -29,7 +29,7 @@
       return h ? h + ':' + String(m).padStart(2,'0') + ':' + String(s).padStart(2,'0') : m + ':' + String(s).padStart(2,'0');
     };
     const isFullscreen = () => fallbackFullscreen || document.fullscreenElement === shell || document.webkitFullscreenElement === shell || modal.classList.contains('fake-player-fullscreen');
-    const updatePlay = () => { const paused = video.paused; playBtn.textContent = paused ? '▶' : 'Ⅱ'; playBtn.setAttribute('aria-label', paused ? 'Reproducir' : 'Pausar'); controls.classList.toggle('is-paused', paused); };
+    const updateVolume = () => { $('.na-volume').textContent = video.muted || video.volume === 0 ? '×' : '◖))'; $('.na-volume-level').value = String(video.muted ? 0 : video.volume); $('.na-volume').setAttribute('aria-label', video.muted ? 'Activar sonido' : 'Silenciar'); };\n    const updatePlay = () => { const paused = video.paused; playBtn.textContent = paused ? '▶' : 'Ⅱ'; playBtn.setAttribute('aria-label', paused ? 'Reproducir' : 'Pausar'); controls.classList.toggle('is-paused', paused); };
     const updateTime = () => {
       const d = Number.isFinite(video.duration) ? video.duration : 0;
       if (!seeking) seek.value = d ? String(Math.round(video.currentTime / d * 1000)) : '0';
@@ -79,7 +79,7 @@
     video.addEventListener('dblclick', e => { e.preventDefault(); requestFull(); });
     $('.na-back').addEventListener('click', e => { e.stopPropagation(); video.currentTime = Math.max(0, video.currentTime - 10); show(); });
     $('.na-forward').addEventListener('click', e => { e.stopPropagation(); video.currentTime = Math.min(video.duration || Infinity, video.currentTime + 10); show(); });
-    $('.na-cc').addEventListener('click', e => { e.stopPropagation(); document.getElementById('subtitleMenuButton')?.click(); show(); });
+    $('.na-volume').addEventListener('click', e => { e.stopPropagation(); video.muted = !video.muted; updateVolume(); show(); });\n    $('.na-volume-level').addEventListener('input', e => { video.volume = Number(e.target.value); video.muted = video.volume === 0; updateVolume(); show(); });\n    $('.na-speed').addEventListener('change', e => { video.playbackRate = Number(e.target.value) || 1; show(); });\n    $('.na-cc').addEventListener('click', e => { e.stopPropagation(); document.getElementById('subtitleMenuButton')?.click(); show(); });
     $('.na-full').addEventListener('click', e => { e.stopPropagation(); requestFull(); });
     seek.addEventListener('pointerdown', () => { seeking = true; show(); });
     seek.addEventListener('input', () => {
@@ -92,7 +92,7 @@
     stage.addEventListener('pointerdown', e => { if (!e.target.closest('.na-controls')) show(); });
     stage.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') show(); });
     shell.addEventListener('touchstart', show, {passive:true});
-    ['play','pause','loadedmetadata','durationchange','timeupdate','seeking','seeked','ended','volumechange'].forEach(name => video.addEventListener(name, () => { updatePlay(); updateTime(); if (name === 'loadedmetadata' || name === 'durationchange') fitVideo(); if (name === 'play') show(); }));
+    ['play','pause','loadedmetadata','durationchange','timeupdate','seeking','seeked','ended','volumechange'].forEach(name => video.addEventListener(name, () => { updatePlay(); updateTime(); updateVolume(); if (name === 'loadedmetadata' || name === 'durationchange') fitVideo(); if (name === 'play') show(); }));
     document.addEventListener('fullscreenchange', updateFullscreen);
     document.addEventListener('webkitfullscreenchange', updateFullscreen);
     window.addEventListener('resize', fitVideo);
@@ -115,7 +115,7 @@
     }, true);
     const observer = new MutationObserver(() => { if (modal.classList.contains('open')) { show(); fitVideo(); } });
     observer.observe(modal, {attributes:true,attributeFilter:['class']});
-    updatePlay(); updateTime(); fitVideo();
+    updatePlay(); updateTime(); updateVolume(); fitVideo();
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot, {once:true}); else boot();
 })();
