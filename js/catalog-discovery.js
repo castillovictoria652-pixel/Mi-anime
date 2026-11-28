@@ -312,8 +312,13 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
       let lookup=supabase.from('series').select('id');
       if(item.anilistId)lookup=lookup.eq('anilist_id',Number(item.anilistId));
       else lookup=lookup.eq('name',titleName);
-      const {data:existing,error:lookupError}=await lookup.limit(1);
+      let {data:existing,error:lookupError}=await lookup.limit(1);
       if(lookupError)throw lookupError;
+      if(!existing?.length&&item.anilistId){
+       const fallbackLookup=await supabase.from('series').select('id').eq('name',titleName).limit(1);
+       if(fallbackLookup.error)throw fallbackLookup.error;
+       existing=fallbackLookup.data||[];
+      }
       const existingSeriesId=existing?.[0]?.id||null;
       const rawId=String(item.id||'').replace(/[^a-zA-Z0-9_-]/g,'-').slice(0,100);
       if(!rawId)throw new Error('El proveedor no devolvió un identificador válido.');
@@ -368,7 +373,7 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
        }
        return {failure:reasons.slice(0,2).join('; ')||'el proveedor no devolvió un stream doblado reproducible'};
       };
-      const seasonHint=String(item.seasonName||item.season||titleName).match(/(?:season|temporada|temp\\.?|\\bs)\\s*[-#:]?\\s*(\\d{1,2})/i);
+      const seasonHint=String(item.seasonName||item.season||titleName).match(/(?:season|temporada|temp\.?|\bs)\s*[-#:]?\s*(\d{1,2})/i);
       const seasonNumber=Math.max(1,Math.min(100,Number(item.seasonNumber||item.season_number||seasonHint?.[1])||1));
       const seriesId=existingSeriesId||(item.anilistId?'anilist-'+String(item.anilistId):'provider-'+itemProvider+'-'+rawId);
       const seriesRow={id:seriesId,type:'series',name:titleName,titulo:titleName,description:String(item.description||item.synopsis||'').slice(0,4000),poster:item.thumbnailUrl||item.poster||item.cover||'',genres:Array.isArray(item.genres)?item.genres.join(', '):'',rating:Number(item.rating)||0,url:'',anilist_id:Number(item.anilistId)||null,imdb_id:item.imdbId||null,tmdb_id:item.tmdbId?String(item.tmdbId):null};
