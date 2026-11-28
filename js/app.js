@@ -19,7 +19,7 @@ window.MiAnimePlatform=Object.freeze({platform:androidPlatform.platform||'web',n
 // La presentación inmersiva solicitada se aplica solo al navegador web; la APK conserva su interfaz actual.
 document.documentElement.classList.toggle('mianime-web',!window.MiAnimePlatform.native);
 // La consola diagnóstica completa se inicializa después del estado principal.
-function registerMiAnimeServiceWorker(){if(!('serviceWorker'in navigator)||location.protocol!=='https:')return;navigator.serviceWorker.register('/sw.js?v=20261128-v21',{scope:'/'}).then(reg=>{if(reg.waiting)window.dispatchEvent(new CustomEvent('mianime:update-ready'));reg.addEventListener('updatefound',()=>{const worker=reg.installing;if(!worker)return;worker.addEventListener('statechange',()=>{if(worker.state==='installed'&&navigator.serviceWorker.controller)window.dispatchEvent(new CustomEvent('mianime:update-ready'));});});}).catch(error=>console.info('Service worker no disponible:',error));}
+function registerMiAnimeServiceWorker(){if(!('serviceWorker'in navigator)||location.protocol!=='https:')return;navigator.serviceWorker.register('/sw.js?v=20261128-v22',{scope:'/'}).then(reg=>{if(reg.waiting)window.dispatchEvent(new CustomEvent('mianime:update-ready'));reg.addEventListener('updatefound',()=>{const worker=reg.installing;if(!worker)return;worker.addEventListener('statechange',()=>{if(worker.state==='installed'&&navigator.serviceWorker.controller)window.dispatchEvent(new CustomEvent('mianime:update-ready'));});});}).catch(error=>console.info('Service worker no disponible:',error));}
 if(document.readyState==='complete')registerMiAnimeServiceWorker();else window.addEventListener('load',registerMiAnimeServiceWorker,{once:true});
 function syncNativePlayback(active){try{androidNative?.setKeepScreenOn?.(!!active);}catch(error){console.info('Puente Android no disponible:',error);}}
 function syncNativeOrientation(mode){try{if(window.MiAnimePlatform.native)androidNative?.setOrientation?.(mode);}catch(error){console.info('Orientación nativa no disponible:',error);}}
@@ -702,13 +702,15 @@ function navigateToWatch(path){
 }
 function playTitle(t){
  if(!t?.url){alert('Esta película no tiene un enlace de vídeo. Edítala para añadirlo.');return;}
- window.open(t.url,'_blank','noopener,noreferrer');
+ state.episodeQueue=[];
+ void startPlayer({id:t.id,title:t.name||'Película',url:t.url,source_url:t.url,type:'movie',series_id:null},[],0);
 }
-function playEpisode(ep){
+function playEpisode(ep,resumeAt=0){
  if(!ep?.source_url&&!ep?.url){alert('Este episodio no tiene una fuente disponible.');return;}
- const source=ep.source_url||ep.url;
- if(/^https?:\/\//i.test(source))window.open(source,'_blank','noopener,noreferrer');
- else alert('La fuente de este episodio requiere un reproductor/proveedor compatible.'); 
+ const seriesEpisodes=state.episodes.filter(item=>String(item.series_id)===String(ep.series_id));
+ const queue=seriesEpisodes.sort((a,b)=>(Number(a.season_number||0)-Number(b.season_number||0))||(Number(a.episode_number||0)-Number(b.episode_number||0)));
+ state.episodeQueue=queue.length?queue:[ep];
+ void startPlayer(ep,state.episodeQueue,resumeAt);
 }
 
 function refreshPlayerGeometry(){
@@ -1118,6 +1120,20 @@ function bindMediaEvents(video){
  video.ontimeupdate=onMediaTimeUpdate;video.onended=onMediaEnded;
 }
 bindMediaEvents($('player'));
+const playerVideo=$('player');
+const playerClock=value=>{const n=Math.max(0,Math.floor(Number(value)||0)),h=Math.floor(n/3600),m=Math.floor(n%3600/60),sec=n%60;return h?String(h)+':'+String(m).padStart(2,'0')+':'+String(sec).padStart(2,'0'):String(m)+':'+String(sec).padStart(2,'0');};
+function syncCinemaControls(){
+ if(!playerVideo)return;
+ const duration=Number(playerVideo.duration)||0,current=Number(playerVideo.currentTime)||0;
+ const progress=$('playerProgress');if(progress&&duration>0)progress.value=String(Math.round(current/duration*1000));
+ const currentLabel=$('playerCurrentTime'),durationLabel=$('playerDuration');
+ if(currentLabel)currentLabel.textContent=playerClock(current);
+ if(durationLabel)durationLabel.textContent=playerClock(duration);
+ const toggle=$('playerPlayToggle');if(toggle){toggle.textContent=playerVideo.paused?'▶':'Ⅱ';toggle.setAttribute('aria-label',playerVideo.paused?'Reproducir':'Pausar');}
+}
+['timeupdate','loadedmetadata','durationchange','play','pause','ended','seeking'].forEach(name=>playerVideo?.addEventListener(name,syncCinemaControls));
+$('playerPlayToggle')?.addEventListener('click',()=>{if(!playerVideo)return;if(playerVideo.paused){const result=state.playerEngine?.play?.()??playerVideo.play();result?.catch?.(()=>msg('playerNotice','Pulsa reproducir para iniciar el vídeo.'));}else{state.playerEngine?.pause?.();playerVideo.pause();}syncCinemaControls();});
+$('playerProgress')?.addEventListener('input',event=>{const duration=Number(playerVideo?.duration)||0;if(duration>0){const target=duration*(Number(event.target.value)||0)/1000;if(state.playerEngine)state.playerEngine.currentTime(target);else playerVideo.currentTime=target;syncCinemaControls();}});
 if($('nextEpisode'))$('nextEpisode').onclick=()=>{const i=state.episodeQueue.findIndex(x=>String(x.id)===String(state.activeEpisode?.id));if(i>=0&&state.episodeQueue[i+1])playEpisode(state.episodeQueue[i+1]);};
 if($('prevEpisode'))$('prevEpisode').onclick=()=>{const i=state.episodeQueue.findIndex(x=>String(x.id)===String(state.activeEpisode?.id));if(i>0)playEpisode(state.episodeQueue[i-1]);};
 if($('episodesButton'))$('episodesButton').onclick=()=>{const seriesId=state.activeEpisode?.series_id;if(!seriesId)return;if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});dismissPlayerModal();openDetails(seriesId);};
