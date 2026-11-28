@@ -413,7 +413,7 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
         const params=new URLSearchParams({provider:playable.provider,unitId:playable.unit.id,language:playable.language});
         const sourceUrl='/api/anime/play?'+params.toString();
         const existingEpisode=storedByNumber.get(episodeNumber);
-        const savedEpisodeId=existingEpisode?.id||crypto.randomUUID();
+        let savedEpisodeId=existingEpisode?.id||crypto.randomUUID();
         let subtitleUrl=existingEpisode?.subtitle_url||null,subtitleLanguage=existingEpisode?.subtitle_language||null;
         if(itemProvider==='allmanga'){
          try{
