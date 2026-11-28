@@ -1,37 +1,48 @@
 // Cargador resiliente de Supabase para navegador y Android WebView.
-// Prioridad: bundle local -> cliente UMD ya cargado -> CDN ESM.
-// Nunca dependemos de una única forma de carga.
-let supabaseModule;
+// El bundle local tiene prioridad lógica; las fuentes externas compiten en paralelo
+// para que una CDN lenta no bloquee el arranque ni impida probar la siguiente.
 const failures = [];
+const LOAD_TIMEOUT_MS = 6000;
 
+function loadWithTimeout(load, source) {
+  let timer;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error(source + ' agotó el tiempo de espera (' + LOAD_TIMEOUT_MS + ' ms).')), LOAD_TIMEOUT_MS);
+  });
+  return Promise.race([
+    Promise.resolve().then(load).then(candidate => {
+      if (typeof candidate?.createClient !== 'function') {
+        throw new Error(source + ' no exporta createClient.');
+      }
+      return candidate;
+    }),
+    timeout
+  ]).catch(error => {
+    failures.push(error);
+    throw error;
+  }).finally(() => clearTimeout(timer));
+}
+
+let supabaseModule;
 if (globalThis.supabase && typeof globalThis.supabase.createClient === 'function') {
   supabaseModule = globalThis.supabase;
 }
 
 if (!supabaseModule) {
   const loaders = [
-    () => import('./vendor/supabase.js'),
-    () => import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/+esm'),
-    () => import('https://esm.sh/@supabase/supabase-js@2.57.4?bundle')
+    { source: 'Bundle local de Supabase', load: () => import('./vendor/supabase.js') },
+    { source: 'jsDelivr', load: () => import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/+esm') },
+    { source: 'esm.sh', load: () => import('https://esm.sh/@supabase/supabase-js@2.57.4?bundle') }
   ];
-  for (const load of loaders) {
-    try {
-      const candidate = await load();
-      if (typeof candidate.createClient === 'function') {
-        supabaseModule = candidate;
-        break;
-      }
-      failures.push(new Error('El módulo cargado no exporta createClient.'));
-    } catch (error) {
-      failures.push(error);
-      console.warn('No se pudo cargar una fuente de Supabase:', error);
-    }
-  }
-}
 
-if (!supabaseModule) {
-  const detail = failures.map(error => error?.message || String(error)).join(' | ');
-  throw new Error('No se pudo cargar Supabase. Comprueba la conexión y la disponibilidad del servicio. ' + detail);
+  try {
+    // Promise.any acepta la primera fuente válida. Un fallo o demora en una
+    // fuente no detiene las demás; cada intento tiene su propio límite.
+    supabaseModule = await Promise.any(loaders.map(item => loadWithTimeout(item.load, item.source)));
+  } catch (aggregateError) {
+    const detail = failures.map(error => error?.message || String(error)).join(' | ');
+    throw new Error('No se pudo cargar Supabase desde ninguna fuente. Comprueba la conexión y la disponibilidad del servicio. ' + (detail || aggregateError?.message || 'Error desconocido'));
+  }
 }
 
 export const createClient = supabaseModule.createClient;
