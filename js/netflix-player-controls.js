@@ -161,6 +161,8 @@
     modal.querySelector('[data-close="playerModal"]')?.addEventListener('click', () => { if (isFull()) toggleFullscreen(); });
     document.addEventListener('fullscreenchange', syncFullscreenState);
     document.addEventListener('webkitfullscreenchange', syncFullscreenState);
+    window.addEventListener('resize', () => { fitVideo(); applyFitMode(); });
+    window.addEventListener('orientationchange', () => setTimeout(() => { fitVideo(); applyFitMode(); }, 150));
     ['play','pause','loadedmetadata','durationchange','timeupdate','progress','seeking','seeked','ended','volumechange'].forEach(name => {
       video.addEventListener(name, () => { updatePlay(); updateTime(); updateVolume(); if (name === 'loadedmetadata' || name === 'durationchange') fitVideo(); if (name === 'play') showControls(); });
     });
