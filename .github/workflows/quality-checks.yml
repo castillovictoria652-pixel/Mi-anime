@@ -100,7 +100,12 @@ jobs:
           grep -Fq 'value="auto"' index.html
           grep -Fq 'value="allmanga"' index.html
           ! grep -Fq 'value="animelatam"' index.html
-          grep -Fq "providerIds=['allmanga','animeparadise','anikoto','megaplay','gogoanime']" js/catalog-discovery.js
+          grep -Fq "providerIds=['animes','allmanga','animeparadise','anikoto','megaplay','gogoanime']" js/catalog-discovery.js
+          grep -Fq 'url.pathname === "/api/anime/vidsrc"' cloudflare/worker.js
+          grep -Fq 'audioVerified: false' cloudflare/worker.js
+          grep -Fq 'vidsrc_url:vidsrcUrl' js/catalog-discovery.js
+          grep -Fq 'audio no verificado' js/app.js
+          grep -Fq 'add column if not exists vidsrc_url text' database/migration-v3-animes-vidsrc.sql
           ! grep -Fq "providerIds=['animelatam'" js/catalog-discovery.js
           grep -Fq "detail.source==='StreamX'" js/catalog-discovery.js
           grep -Fq "mi-anime:import-title" js/streamx-admin.js
