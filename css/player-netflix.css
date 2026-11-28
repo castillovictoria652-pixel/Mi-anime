@@ -47,3 +47,29 @@
  #playerModal .player-tools button,#playerModal .player-tools select{min-height:36px;padding:6px 9px}
  #playerModal #playerNotice{padding:3px 8px;min-height:14px}
 }
+
+
+/* Restaurar controles del reproductor: siempre dentro del área del vídeo. */
+#playerModal .player-stage{position:relative!important;overflow:hidden!important}
+#playerModal .player-stage>.player-tools{
+ position:absolute!important;left:0!important;right:0!important;top:auto!important;bottom:0!important;
+ z-index:2147483646!important;display:flex!important;visibility:visible!important;opacity:1!important;
+ pointer-events:auto!important;width:100%!important;justify-content:center!important;align-items:center!important;
+ flex-wrap:wrap!important;gap:8px!important;padding:30px 12px 12px!important;
+ background:linear-gradient(0deg,rgba(0,0,0,.96),rgba(0,0,0,.58) 72%,transparent)!important;
+}
+#playerModal .player-stage>.player-tools button,
+#playerModal .player-stage>.player-tools label,
+#playerModal .player-stage>.player-tools select{visibility:visible!important;pointer-events:auto!important}
+#playerModal .player-stage>.player-tools button{min-height:36px!important}
+@media(max-width:700px){
+ #playerModal .player-stage>.player-tools{justify-content:flex-start!important;flex-wrap:nowrap!important;overflow-x:auto!important;gap:6px!important;padding:26px 7px 8px!important;scrollbar-width:none!important}
+ #playerModal .player-stage>.player-tools::-webkit-scrollbar{display:none!important}
+ #playerModal .player-stage>.player-tools button,#playerModal .player-stage>.player-tools select{flex:0 0 auto!important;min-height:34px!important;padding:6px 8px!important}
+ #playerModal .player-stage>.player-tools label{flex:0 0 auto!important;font-size:10px!important}
+}
+#playerModal.fake-player-fullscreen .player-stage>.player-tools,
+#playerModal:fullscreen .player-stage>.player-tools,
+#playerModal:-webkit-full-screen .player-stage>.player-tools{
+ position:absolute!important;left:0!important;right:0!important;top:auto!important;bottom:0!important;z-index:2147483646!important;
+}
