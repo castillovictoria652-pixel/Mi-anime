@@ -36,6 +36,6 @@
 #playerModal .player-stage .video-js .vjs-tech{object-fit:contain!important;object-position:center center!important}
 #playerModal .player-stage.video-is-portrait>video,
 #playerModal .player-stage.video-is-portrait .video-js .vjs-tech{object-fit:contain!important;object-position:center center!important}
-#playerModal .na-controls .na-fit{display:inline-flex!important;align-items:center!important;justify-content:center!important;min-width:82px!important;width:auto!important;padding:0 9px!important;font-size:11px!important;white-space:nowrap!important;border:1px solid rgba(255,255,255,.48)!important;background:rgba(25,25,25,.88)!important}
-#playerModal .na-controls .na-fit[hidden]{display:none!important}
-@media(max-width:700px){#playerModal .na-controls .na-fit{min-width:74px!important;width:auto!important;height:32px!important;padding:0 6px!important;font-size:10px!important}}
+
+/* Ajuste automático: fotograma completo y proporción original. */
+#playerModal .player-stage>video,#playerModal .player-stage .video-js .vjs-tech{object-fit:contain!important;object-position:center center!important;}
