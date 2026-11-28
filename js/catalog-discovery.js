@@ -309,7 +309,10 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
      if(!canImport()){set('Solo un administrador puede importar títulos.',true);return;}
      importButton.disabled=true;
      try{
-      const {data:existing,error:lookupError}=await supabase.from('series').select('id').eq('name',titleName).limit(1);
+      let lookup=supabase.from('series').select('id');
+      if(item.anilistId)lookup=lookup.eq('anilist_id',Number(item.anilistId));
+      else lookup=lookup.eq('name',titleName);
+      const {data:existing,error:lookupError}=await lookup.limit(1);
       if(lookupError)throw lookupError;
       const existingSeriesId=existing?.[0]?.id||null;
       const rawId=String(item.id||'').replace(/[^a-zA-Z0-9_-]/g,'-').slice(0,100);
@@ -365,8 +368,10 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
        }
        return {failure:reasons.slice(0,2).join('; ')||'el proveedor no devolvió un stream doblado reproducible'};
       };
-      const seriesId=existingSeriesId||('provider-'+itemProvider+'-'+rawId);
-      const seriesRow={id:seriesId,type:'series',name:titleName,titulo:titleName,description:String(item.description||item.synopsis||'').slice(0,4000),poster:item.thumbnailUrl||item.poster||item.cover||'',genres:Array.isArray(item.genres)?item.genres.join(', '):'',rating:Number(item.rating)||0,url:''};
+      const seasonHint=String(item.seasonName||item.season||titleName).match(/(?:season|temporada|temp\\.?|\\bs)\\s*[-#:]?\\s*(\\d{1,2})/i);
+      const seasonNumber=Math.max(1,Math.min(100,Number(item.seasonNumber||item.season_number||seasonHint?.[1])||1));
+      const seriesId=existingSeriesId||(item.anilistId?'anilist-'+String(item.anilistId):'provider-'+itemProvider+'-'+rawId);
+      const seriesRow={id:seriesId,type:'series',name:titleName,titulo:titleName,description:String(item.description||item.synopsis||'').slice(0,4000),poster:item.thumbnailUrl||item.poster||item.cover||'',genres:Array.isArray(item.genres)?item.genres.join(', '):'',rating:Number(item.rating)||0,url:'',anilist_id:Number(item.anilistId)||null,imdb_id:item.imdbId||null,tmdb_id:item.tmdbId?String(item.tmdbId):null};
       let destinationReady=!!existingSeriesId,seasonId=null;
       let storedByNumber=new Map();
       let importedEpisodes=0,updatedEpisodes=0,skippedEpisodes=0,saveFailures=0,subtitleImported=0,subtitleMissing=0,subtitleFailures=0;
@@ -376,15 +381,22 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
        if(!existingSeriesId){
         const {error:insertError}=await supabase.from('series').insert(seriesRow);
         if(insertError)throw insertError;
+       }else if(item.anilistId||item.imdbId||item.tmdbId){
+        const metadataUpdate={};
+        if(item.anilistId)metadataUpdate.anilist_id=Number(item.anilistId);
+        if(item.imdbId)metadataUpdate.imdb_id=item.imdbId;
+        if(item.tmdbId)metadataUpdate.tmdb_id=String(item.tmdbId);
+        const {error:metadataError}=await supabase.from('series').update(metadataUpdate).eq('id',seriesId);
+        if(metadataError)throw metadataError;
        }
-       const {data:existingSeason,error:seasonLookupError}=await supabase.from('anime_seasons').select('id').eq('series_id',seriesId).eq('season_number',1).limit(1);
+       const {data:existingSeason,error:seasonLookupError}=await supabase.from('anime_seasons').select('id').eq('series_id',seriesId).eq('season_number',seasonNumber).limit(1);
        if(seasonLookupError)throw seasonLookupError;
        if(existingSeason?.length)seasonId=existingSeason[0].id;
        else{
-        const {data:season,error:seasonError}=await supabase.from('anime_seasons').insert({series_id:seriesId,season_number:1,name:'Temporada 1',description:'Importada con respaldo de '+itemProvider}).select('id').single();
+        const {data:season,error:seasonError}=await supabase.from('anime_seasons').insert({series_id:seriesId,season_number:seasonNumber,name:'Temporada '+seasonNumber,description:'Importada desde AnimeES con reproducción alternativa VidSrc'}).select('id').single();
         if(seasonError)throw seasonError;seasonId=season.id;
        }
-       const {data:stored,error:storedError}=await supabase.from('anime_episodes').select('id,episode_number,source_url,subtitle_url,subtitle_language').eq('series_id',seriesId).eq('season_id',seasonId);
+       const {data:stored,error:storedError}=await supabase.from('anime_episodes').select('id,episode_number,source_url,subtitle_url,subtitle_language,vidsrc_url').eq('series_id',seriesId).eq('season_id',seasonId);
        if(storedError)throw storedError;
        storedByNumber=new Map((stored||[]).map(episode=>[Number(episode.episode_number),episode]));
        destinationReady=true;
@@ -431,7 +443,14 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
           }else subtitleMissing++;
          }catch(error){subtitleFailures++;console.info('No se pudo importar el subtítulo del episodio '+episodeNumber+':',error?.message||error);}
         }
-        const episodeRow={id:savedEpisodeId,series_id:seriesId,season_id:seasonId,episode_number:episodeNumber,title:String(unit.title||('Episodio '+episodeNumber)).slice(0,150),description:'',source_url:sourceUrl,source_type:'direct',duration_seconds:Math.max(0,Number(unit.durationSeconds??unit.duration)||0),subtitle_url:subtitleUrl,subtitle_language:subtitleLanguage||'es'};
+        let vidsrcUrl=existingEpisode?.vidsrc_url||null;
+        if(item.imdbId||item.tmdbId){
+         try{
+          const vidsrc=await call('anime/vidsrc',{imdbId:item.imdbId||'',tmdbId:item.tmdbId||'',season:String(seasonNumber),episode:String(episodeNumber),title:titleName});
+          if(vidsrc?.url)vidsrcUrl=vidsrc.url;
+         }catch(error){console.info('VidSrc no confirmó S'+seasonNumber+'E'+episodeNumber+':',error?.message||error);}
+        }
+        const episodeRow={id:savedEpisodeId,series_id:seriesId,season_id:seasonId,episode_number:episodeNumber,title:String(unit.title||('Episodio '+episodeNumber)).slice(0,150),description:'',source_url:sourceUrl,source_type:'direct',duration_seconds:Math.max(0,Number(unit.durationSeconds??unit.duration)||0),subtitle_url:subtitleUrl,subtitle_language:subtitleLanguage||'es',vidsrc_url:vidsrcUrl};
         try{
          if(existingEpisode){
           const {data,error}=await supabase.from('anime_episodes').update(episodeRow).eq('id',existingEpisode.id).select('id').maybeSingle();
