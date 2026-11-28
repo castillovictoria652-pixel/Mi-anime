@@ -1,7 +1,7 @@
 import { createClient } from './supabase-loader.js';
 import { initRustEngine } from './rust-engine.js';
 import { createDiagnostics } from './diagnostics.js';
-import { initCatalogDiscovery } from './catalog-discovery.js?v=20261128-playback-rate-v2';
+import { initCatalogDiscovery } from './catalog-discovery.js?v=20261128-animes-vidsrc-v1';
 import { readNativePlatform, buildIntegrationStatus } from './platform-contracts.js';
 import { createNativePlayer } from './native-player.js';
 
@@ -96,7 +96,7 @@ function publishStreamHubCatalog(){
   const episodes=state.episodes.filter(ep=>String(ep.series_id)===String(t.id)).sort((a,b)=>a.episode_number-b.episode_number).map(ep=>({
    id:ep.id,title:ep.title||'Episodio '+ep.episode_number,episode_number:ep.episode_number,season_id:ep.season_id,
    season_name:state.seasons.find(s=>String(s.id)===String(ep.season_id))?.name||'Temporada',
-   source_url:ep.source_url||ep.url||'',subtitle_url:ep.subtitle_url||'',subtitle_language:ep.subtitle_language||'es',
+   source_url:ep.source_url||ep.url||'',vidsrc_url:ep.vidsrc_url||'',subtitle_url:ep.subtitle_url||'',subtitle_language:ep.subtitle_language||'es',
    duration_seconds:ep.duration_seconds||0,description:ep.description||''
   }));
   const firstEpisode=episodes[0];
@@ -622,6 +622,12 @@ function renderEpisodes(){
   const row=document.createElement('article');row.className='episode-row netflix-episode';
   const isWatched=state.watched.has(String(ep.id)),thumbs=episodeThumbSources(ep);
   row.innerHTML='<button class="episode-art" type="button" aria-label="Reproducir episodio"><img loading="lazy" alt=""><span class="episode-art-play">▶</span>'+(isWatched?'<span class="episode-seen">✓ Visto</span>':'')+'</button><div class="episode-info"><div class="episode-heading"><span class="episode-number">'+String(ep.episode_number).padStart(2,'0')+'</span><b>'+esc(ep.title||'Episodio '+ep.episode_number)+'</b>'+(isWatched?'<span class="watched-label">Visto</span>':'')+'</div><p>'+esc(ep.description||'Disfruta este episodio.')+'</p><small>'+(ep.duration_seconds?Math.round(ep.duration_seconds/60)+' min':'Episodio '+ep.episode_number)+'</small></div><button class="secondary episode-play" type="button">Reproducir</button>'+(state.admin?'<button class="danger episode-delete" type="button">Eliminar</button>':'');
+  if(ep.vidsrc_url){
+   const vidsrc=document.createElement('button');vidsrc.type='button';vidsrc.className='secondary episode-vidsrc';vidsrc.textContent='Probar VidSrc · audio no verificado';
+   vidsrc.title='VidSrc no confirma doblaje latino. La fuente principal del episodio sigue siendo AnimeES.';
+   vidsrc.onclick=()=>{if(!confirm('VidSrc no confirma audio en español latino. ¿Quieres probar esta fuente alternativa?'))return;playEpisode({...ep,source_url:ep.vidsrc_url,audio_sources:{}});};
+   row.append(vidsrc);
+  }
   const img=row.querySelector('.episode-art img');let imageIndex=0;
   const fallbacks=[...thumbs,poster(state.selected||{}),'https://placehold.co/640x360/202020/eeeeee?text=EPISODIO+'+ep.episode_number];
   img.onerror=()=>{imageIndex++;if(imageIndex<fallbacks.length)img.src=fallbacks[imageIndex];};
