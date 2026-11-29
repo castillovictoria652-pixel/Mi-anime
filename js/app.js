@@ -840,9 +840,12 @@ async function resolveInternalAnimePlayUrl(value){
  const response=await fetch(target.href,{headers:{accept:'application/json'}});
  const payload=await response.json().catch(()=>({}));
  if(!response.ok)throw new Error(payload.error||'AllManga no pudo resolver un stream reproducible (HTTP '+response.status+').');
- const resolved=new URL(payload?.data?.url||'',target.href);
- if(resolved.origin!==location.origin||resolved.pathname!=='/api/media-proxy')throw new Error('El Worker no devolvió una ruta de vídeo permitida.');
- return resolved.href;
+ const resolved=new URL(payload?.data?.playbackUrl||payload?.data?.url||'',target.href);
+ if(resolved.origin===location.origin&&resolved.pathname==='/api/media-proxy')return resolved.href;
+ // AnimeES también puede devolver páginas de reproductor externo (no archivos de vídeo).
+ // Se abren en iframe; nunca se envían como si fueran MP4 al elemento <video>.
+ if(payload?.data?.provider==='animes'&&payload?.data?.mode==='iframe'&&resolved.protocol==='https:')return resolved.href;
+ throw new Error(payload?.error||'El proveedor no devolvió una ruta de vídeo o reproductor externo válida.');
 }
 function episodeAudioSources(ep){
  const raw=ep?.audio_sources;
@@ -891,9 +894,9 @@ async function startPlayer(ep,queue,resumeAt=0){
  state.activeEpisode=ep;const seasonNo=ep.season_number??ep.season??'';const episodeNo=ep.episode_number??ep.number??'';const episodeLabel=(seasonNo!==''&&episodeNo!=='')?`S${String(seasonNo).padStart(2,'0')} E${String(episodeNo).padStart(2,'0')} · `:'';$('playerTitle').textContent=episodeLabel+(ep.title||ep.name||'Reproduciendo');
  let originalUrl=ep.source_url||ep.url;
  if(String(originalUrl||'').startsWith('/api/anime/play')||(()=>{try{return new URL(originalUrl,location.href).pathname==='/api/anime/play';}catch{return false;}})()){
-  $('playerNotice').textContent='Preparando vídeo de AllManga…';
+  $('playerNotice').textContent='Preparando vídeo del proveedor…';
   try{originalUrl=await resolveInternalAnimePlayUrl(originalUrl);}
-  catch(error){diagnostics.record('player.allmanga-resolve-error',{message:error?.message||'error'},'error');$('playerNotice').textContent='No se pudo preparar este vídeo: '+(error?.message||'fuente no disponible');openPlayerModal();return;}
+  catch(error){diagnostics.record('player.provider-play-resolve-error',{message:error?.message||'error'},'error');$('playerNotice').textContent='No se pudo preparar el vídeo del proveedor: '+(error?.message||'fuente no disponible');openPlayerModal();return;}
  }
  if(String(originalUrl||'').startsWith('/api/anime/stream')||(()=>{try{const target=new URL(originalUrl,location.href);return target.origin===location.origin&&target.pathname==='/api/anime/stream';}catch{return false;}})()){
   $('playerNotice').textContent='Resolviendo enlace de API a vídeo…';
