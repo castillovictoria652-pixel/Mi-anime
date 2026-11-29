@@ -649,7 +649,7 @@ export default {
           ].filter(Boolean).join(" ").toLowerCase();
           const latin = candidates.find(candidate => {
             const evidence = languageEvidence(candidate);
-            return /es[-_ ]?(419|la)(?:\\b|$)|latam|latino(?:americano)?|español latino|spanish latin|latin spanish/i.test(evidence)
+            return /es[-_ ]?(419|la)(?:\b|$)|latam|latino(?:americano)?|español latino|spanish latin|latin spanish/i.test(evidence)
               && !/castellano|españa|spain|es[-_ ]?es|iberian/i.test(evidence);
           });
           if (!latin) return json({ error: candidates.length
@@ -658,12 +658,12 @@ export default {
           const target = new URL(latin.url);
           const mime = String(latin.mimeType || latin.type || latin.contentType || "").toLowerCase();
           const filename = String(latin.behaviorHints?.filename || latin.filename || "").toLowerCase();
-          const isHLS = /\\.m3u8(?:$|[?#])/i.test(target.href) || /mpegurl|application\\/x-mpegurl|hls/.test(mime);
-          const isDASH = /\\.mpd(?:$|[?#])/i.test(target.href) || /dash|application\\/dash\\+xml/.test(mime);
-          const directMedia = /\\.(?:m3u8|mpd|mp4|m4v|mov|webm|ogv|ogg)(?:$|[?#])/i.test(target.href)
-            || /\\.(?:mp4|m4v|mov|webm|ogv|ogg)$/i.test(filename)
-            || /^video\\//.test(mime) || isHLS || isDASH
-            || /googlevideo\\.com$/.test(target.hostname);
+          const isHLS = /\.m3u8(?:$|[?#])/i.test(target.href) || /mpegurl|application\/x-mpegurl|hls/.test(mime);
+          const isDASH = /\.mpd(?:$|[?#])/i.test(target.href) || /dash|application\/dash\+xml/.test(mime);
+          const directMedia = /\.(?:m3u8|mpd|mp4|m4v|mov|webm|ogv|ogg)(?:$|[?#])/i.test(target.href)
+            || /\.(?:mp4|m4v|mov|webm|ogv|ogg)$/i.test(filename)
+            || /^video\//.test(mime) || isHLS || isDASH
+            || /googlevideo\.com$/.test(target.hostname);
           let playbackUrl = target.href;
           if (directMedia) {
             const proxy = new URL("/api/media-proxy", url.origin);
@@ -672,7 +672,7 @@ export default {
             const suppliedHeaders = { ...(latin.headers || {}), ...(latin.behaviorHints?.proxyHeaders?.request || {}) };
             const safeHeaders = {};
             for (const [key, value] of Object.entries(suppliedHeaders)) {
-              if (["referer","origin","user-agent","accept"].includes(key.toLowerCase()) && typeof value === "string" && value.length <= 1000 && !/[\\r\\n]/.test(value)) safeHeaders[key] = value;
+              if (["referer","origin","user-agent","accept"].includes(key.toLowerCase()) && typeof value === "string" && value.length <= 1000 && !/[\r\n]/.test(value)) safeHeaders[key] = value;
             }
             if (Object.keys(safeHeaders).length) {
               const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(safeHeaders))));
