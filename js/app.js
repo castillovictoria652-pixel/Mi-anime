@@ -839,7 +839,7 @@ async function resolveInternalAnimePlayUrl(value){
  target.searchParams.set('resolve','json');
  const response=await fetch(target.href,{headers:{accept:'application/json'}});
  const payload=await response.json().catch(()=>({}));
- if(!response.ok)throw new Error(payload.error||'AllManga no pudo resolver un stream reproducible (HTTP '+response.status+').');
+ if(!response.ok)throw new Error(payload.error||'El proveedor no pudo resolver un stream reproducible (HTTP '+response.status+').');
  const resolved=new URL(payload?.data?.playbackUrl||payload?.data?.url||'',target.href);
  if(resolved.origin===location.origin&&resolved.pathname==='/api/media-proxy')return resolved.href;
  // AnimeES también puede devolver páginas de reproductor externo (no archivos de vídeo).
