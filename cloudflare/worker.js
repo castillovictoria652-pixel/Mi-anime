@@ -665,7 +665,7 @@ export default {
             || /^video\//.test(mime) || isHLS || isDASH
             || /googlevideo\.com$/.test(target.hostname);
           let playbackUrl = target.href;
-          if (directMedia) {
+          if (directMedia && !isDASH) {
             const proxy = new URL("/api/media-proxy", url.origin);
             proxy.searchParams.set("url", target.href);
             if (isHLS) proxy.searchParams.set("format", "hls");
