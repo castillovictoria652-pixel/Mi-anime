@@ -845,6 +845,8 @@ async function resolveInternalAnimePlayUrl(value){
  // AnimeES también puede devolver páginas de reproductor externo (no archivos de vídeo).
  // Se abren en iframe; nunca se envían como si fueran MP4 al elemento <video>.
  if(payload?.data?.provider==='animes'&&payload?.data?.mode==='iframe'&&resolved.protocol==='https:')return resolved.href;
+ // DASH se entrega directamente para no romper las rutas relativas de sus segmentos.
+ if(payload?.data?.provider==='animes'&&payload?.data?.isDASH===true&&resolved.protocol==='https:')return resolved.href;
  throw new Error(payload?.error||'El proveedor no devolvió una ruta de vídeo o reproductor externo válida.');
 }
 function episodeAudioSources(ep){
