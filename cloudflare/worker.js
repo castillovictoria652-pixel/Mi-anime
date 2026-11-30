@@ -633,9 +633,39 @@ export default {
         if (providerId === "animes" && url.pathname === "/api/anime/play") {
           if (!/^(animeav1|henaojara|tioanime|latanime):[a-zA-Z0-9._-]+:\d+$/.test(unitId)) return json({ error: "Identificador de episodio AnimES no válido." }, 400);
           const endpoint = "https://pigamer37.alwaysdata.net/stream/series/" + encodeURIComponent(unitId) + ".json";
-          const response = await fetch(endpoint, { headers: { "Accept": "application/json" }, signal: request.signal });
-          if (!response.ok) return json({ error: "AnimES streams HTTP " + response.status }, 502);
-          const payload = await response.json();
+          // El servicio de AnimES puede responder 502/503 de forma transitoria.
+          // Reintentar solo errores recuperables; no repetir 4xx ni solicitudes canceladas.
+          let response = null;
+          let payload = null;
+          let upstreamError = "";
+          for (let attempt = 0; attempt < 3; attempt++) {
+            try {
+              response = await fetch(endpoint, {
+                headers: { "Accept": "application/json", "User-Agent": "MiAnime/1.0" },
+                signal: request.signal
+              });
+              if (response.ok) {
+                const body = await response.text();
+                try { payload = JSON.parse(body); }
+                catch (_) {
+                  return json({ error: "AnimES devolvió una respuesta que no es JSON válido.", upstream_status: response.status }, 502);
+                }
+                break;
+              }
+              upstreamError = "AnimES streams HTTP " + response.status;
+              if (![429, 500, 502, 503, 504].includes(response.status) || attempt === 2 || request.signal.aborted) {
+                return json({ error: upstreamError, upstream_status: response.status, retryable: [429, 500, 502, 503, 504].includes(response.status) }, 502);
+              }
+            } catch (error) {
+              if (request.signal.aborted) throw error;
+              upstreamError = String(error?.message || "Error de conexión con AnimES").slice(0, 180);
+              if (attempt === 2) return json({ error: "No se pudo contactar AnimES: " + upstreamError, retryable: true }, 502);
+            }
+            await new Promise(resolve => setTimeout(resolve, 250 * (attempt + 1)));
+          }
+          if (!response?.ok || !payload) {
+            return json({ error: upstreamError || "AnimES no entregó una respuesta válida.", retryable: true }, 502);
+          }
           const streams = Array.isArray(payload?.streams) ? payload.streams : [];
           const allowedHosts = ["animeav1.com","cdn.animeav1.com","henaojara.net","latanime.org","tioanime.com","mp4upload.com","fast4speed.rsvp","wixstatic.com","wixmp.com","yourupload.com","uqload.com","streamtape.com","mixdrop.co","mixdrop.to","filemoon.sx","vidhide.com","vidguard.to","streamwish.to","voe.sx","hqq.tv","pdrain.com","doodstream.com","dood.pm","vidmoly.to","ok.ru","googlevideo.com"];
           const candidates = streams.filter(candidate => {
