@@ -97,7 +97,7 @@ export class MiAnimeImportWorkflow extends WorkflowEntrypoint {
        resolved=await internalJson("/api/anime/play",{provider:job.provider,unitId:u.id,language:"dub",resolve:"json"});
        if(!resolved?.url)return {skipped:true,error:"E"+n+": el proveedor no devolvió una fuente"};
       }
-      if(job.provider==="animes"&&!/^(animeav1|henaojara|tioanime|latanime):[a-zA-Z0-9._-]+:\\d+$/.test(String(u.id||""))){
+      if(job.provider==="animes"&&!/^(animeav1|henaojara|tioanime|latanime):[a-zA-Z0-9._-]+:\d+$/.test(String(u.id||""))){
        return {skipped:true,error:"E"+n+": identificador AnimES no válido"};
       }
       if(job.provider==="animes"&&resolved?.languageEvidence!=="es-la"&&resolved){
