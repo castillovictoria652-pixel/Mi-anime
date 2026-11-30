@@ -3,6 +3,7 @@ import {
   AnimeParadiseProvider, AnikotoProvider, MegaPlayProvider,
   AnilistMeta, MalMeta, MappingClient, BloggerExtractor
 } from "anime-sdk";
+import { WorkflowEntrypoint } from "cloudflare:workers";
 
 const APP_ORIGIN = "https://netflix.castillovictoria652.workers.dev";
 const APP_ORIGINS = new Set([APP_ORIGIN, "https://mi-anime.castillovictoria652.workers.dev"]);
@@ -44,7 +45,7 @@ const sdkMetaProviders = new Map([
   ["anilist", new AnilistMeta(sdkHttp, { mappingClient: sdkMapping, cache: sdkCache })],
   ["mal", new MalMeta(sdkHttp, { mappingClient: sdkMapping, cache: sdkCache })]
 ]);
-const bloggerExtractor = new BloggerExtractor(sdkHttp);\n\nimport { WorkflowEntrypoint } from "cloudflare:workers";
+const bloggerExtractor = new BloggerExtractor(sdkHttp);
 
 const SUPABASE_URL = "https://decgateulvuuxofksmii.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_uoeZPmJbAQeDh-lrS27F0g_ZqE8HfWk";
