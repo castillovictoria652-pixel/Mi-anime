@@ -16,6 +16,21 @@ on:
       - ".assetsignore"
       - "package.json"
       - ".github/workflows/deploy-cloudflare.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "index.html"
+      - "js/**"
+      - "streamhub/**"
+      - "css/**"
+      - "cloudflare/**"
+      - "wasm/**"
+      - "sw.js"
+      - "manifest.webmanifest"
+      - "wrangler.jsonc"
+      - ".assetsignore"
+      - "package.json"
+      - ".github/workflows/deploy-cloudflare.yml"
   workflow_dispatch:
 
 permissions:
@@ -60,6 +75,7 @@ jobs:
         run: npm run check:worker
 
       - name: Deploy Worker and assets
+        if: github.event_name != 'pull_request'
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
