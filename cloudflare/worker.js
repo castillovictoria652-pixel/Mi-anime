@@ -468,7 +468,7 @@ export default {
         "Vary": "Origin"
       }});
       if (request.method !== "GET" && request.method !== "HEAD") return json({ error: "Método no permitido." }, 405);
-      const allowedHosts = ["allanime.day","allmanga.to","wixstatic.com","wixmp.com","mp4upload.com","fast4speed.rsvp","googlevideo.com","sharepoint.com","1drv.ms","1drv.com","anineko.to","megaplay.buzz","anikototv.to","anikotoapi.site","animeparadise.moe","stream.animeparadise.moe","mangadex.org","uploads.mangadex.org","weebcentral.com","mangapill.com","animeav1.com","cdn.animeav1.com","henaojara.net","latanime.org","tioanime.com","yourupload.com","uqload.com","streamtape.com","mixdrop.co","mixdrop.to","filemoon.sx","vidhide.com","vidguard.to","streamwish.to","voe.sx","hqq.tv","pdrain.com","doodstream.com","dood.pm","vidmoly.to","ok.ru"];
+      const allowedHosts = ["allanime.day","allmanga.to","wixstatic.com","wixmp.com","mp4upload.com","fast4speed.rsvp","googlevideo.com","sharepoint.com","1drv.ms","1drv.com","anineko.to","megaplay.buzz","anikototv.to","anikotoapi.site","animeparadise.moe","stream.animeparadise.moe","mangadex.org","uploads.mangadex.org","weebcentral.com","mangapill.com","animeav1.com","cdn.animeav1.com","henaojara.net","latanime.org","tioanime.com","yourupload.com","uqload.com","streamtape.com","mixdrop.co","mixdrop.to","filemoon.sx","vidhide.com","vidguard.to","streamwish.to","voe.sx","hqq.tv","pdrain.com","doodstream.com","dood.pm","vidmoly.to","ok.ru","vidsrc.sh","cdn.vidsrc.sh","animeav1.net","henaojara.com","latanime.com","tioanime.net"];
       const allowed = host => allowedHosts.some(domain => host === domain || host.endsWith("." + domain));
       const validTarget = value => {
         try { const target = new URL(value); return target.protocol === "https:" && !target.username && !target.password && (!target.port || target.port === "443") && allowed(target.hostname.toLowerCase()) ? target : null; }
@@ -636,20 +636,56 @@ export default {
           if (!response.ok) return json({ error: "AnimES streams HTTP " + response.status }, 502);
           const payload = await response.json();
           const streams = Array.isArray(payload?.streams) ? payload.streams : [];
-          const allowedHosts = ["animeav1.com","cdn.animeav1.com","henaojara.net","latanime.org","tioanime.com","mp4upload.com","wixstatic.com","wixmp.com","yourupload.com","uqload.com","streamtape.com","mixdrop.co","mixdrop.to","filemoon.sx","vidhide.com","vidguard.to","streamwish.to","voe.sx","hqq.tv","doodstream.com","dood.pm","vidmoly.to","ok.ru","googlevideo.com"];
+          const allowedHosts = ["animeav1.com","cdn.animeav1.com","henaojara.net","latanime.org","tioanime.com","mp4upload.com","fast4speed.rsvp","wixstatic.com","wixmp.com","yourupload.com","uqload.com","streamtape.com","mixdrop.co","mixdrop.to","filemoon.sx","vidhide.com","vidguard.to","streamwish.to","voe.sx","hqq.tv","pdrain.com","doodstream.com","dood.pm","vidmoly.to","ok.ru","googlevideo.com"];
           const candidates = streams.filter(candidate => {
             if (!candidate?.url || candidate.externalUrl) return false;
-            try { const u = new URL(candidate.url); return u.protocol === "https:" && allowedHosts.some(domain => u.hostname === domain || u.hostname.endsWith("." + domain)); } catch (_) { return false; }
+            try { const u = new URL(candidate.url); return u.protocol === "https:" && !u.username && !u.password && (!u.port || u.port === "443") && allowedHosts.some(domain => u.hostname === domain || u.hostname.endsWith("." + domain)); } catch (_) { return false; }
           });
-          const latin = candidates.find(candidate => /es[-_ ]?(419|la)|latam|latino|español latino|spanish latin/i.test([candidate.name, candidate.title, candidate.description, candidate.behaviorHints?.filename].filter(Boolean).join(" ")));
-          const selected = latin || candidates[0];
-          if (!selected) return json({ error: "AnimES no entregó un enlace reproducible para este episodio." }, 502);
-          const target = new URL(selected.url);
-          const proxy = new URL("/api/media-proxy", url.origin); proxy.searchParams.set("url", target.href);
-          const isHLS = /\.m3u8(?:$|[?#])/i.test(target.href); if (isHLS) proxy.searchParams.set("format", "hls");
-          const result = { sourceUrl: target.href, playbackUrl: proxy.href, url: proxy.href, provider: "animes", quality: selected.name || null, isHLS, languageEvidence: latin ? "es-la" : "unverified" };
+          // Never silently select a stream with unknown audio language.
+          const languageEvidence = candidate => [
+            candidate.language, candidate.lang, candidate.audio, candidate.audioLanguage,
+            candidate.country, candidate.name, candidate.title, candidate.description,
+            candidate.behaviorHints?.filename, candidate.behaviorHints?.audio
+          ].filter(Boolean).join(" ").toLowerCase();
+          const latin = candidates.find(candidate => {
+            const evidence = languageEvidence(candidate);
+            return /es[-_ ]?(419|la)(?:\b|$)|latam|latino(?:americano)?|español latino|spanish latin|latin spanish/i.test(evidence)
+              && !/castellano|españa|spain|es[-_ ]?es|iberian/i.test(evidence);
+          });
+          if (!latin) return json({ error: candidates.length
+            ? "AnimES encontró streams, pero ninguno confirma audio en español latino. No se seleccionó una fuente de idioma desconocido."
+            : "AnimES no entregó enlaces de vídeo válidos para este episodio.", streamsFound: streams.length, allowedCandidates: candidates.length }, 422);
+          const target = new URL(latin.url);
+          const mime = String(latin.mimeType || latin.type || latin.contentType || "").toLowerCase();
+          const filename = String(latin.behaviorHints?.filename || latin.filename || "").toLowerCase();
+          const isHLS = /\.m3u8(?:$|[?#])/i.test(target.href) || /mpegurl|application\/x-mpegurl|hls/.test(mime);
+          const isDASH = /\.mpd(?:$|[?#])/i.test(target.href) || /dash|application\/dash\+xml/.test(mime);
+          const directMedia = /\.(?:m3u8|mpd|mp4|m4v|mov|webm|ogv|ogg)(?:$|[?#])/i.test(target.href)
+            || /\.(?:mp4|m4v|mov|webm|ogv|ogg)$/i.test(filename)
+            || /^video\//.test(mime) || isHLS || isDASH
+            || /googlevideo\.com$/.test(target.hostname);
+          let playbackUrl = target.href;
+          if (directMedia && !isDASH) {
+            const proxy = new URL("/api/media-proxy", url.origin);
+            proxy.searchParams.set("url", target.href);
+            if (isHLS) proxy.searchParams.set("format", "hls");
+            const suppliedHeaders = { ...(latin.headers || {}), ...(latin.behaviorHints?.proxyHeaders?.request || {}) };
+            const safeHeaders = {};
+            for (const [key, value] of Object.entries(suppliedHeaders)) {
+              if (["referer","origin","user-agent","accept"].includes(key.toLowerCase()) && typeof value === "string" && value.length <= 1000 && !/[\r\n]/.test(value)) safeHeaders[key] = value;
+            }
+            if (Object.keys(safeHeaders).length) {
+              const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(safeHeaders))));
+              proxy.searchParams.set("h", encoded);
+            }
+            playbackUrl = proxy.href;
+          }
+          const result = { sourceUrl: target.href, playbackUrl, url: playbackUrl, provider: "animes",
+            quality: latin.name || null, isHLS, isDASH, mode: directMedia ? "video" : "iframe",
+            languageEvidence: "es-la", languageLabel: "Español latino" };
           if (url.searchParams.get("resolve") === "json") return json({ data: result });
-          return new Response(null, { status: 302, headers: { "Location": proxy.href, "Cache-Control": "no-store" } });
+          if (directMedia) return new Response(null, { status: 302, headers: { "Location": playbackUrl, "Cache-Control": "no-store" } });
+          return new Response(null, { status: 302, headers: { "Location": target.href, "Cache-Control": "no-store" } });
         }
         if (providerId === "animelatam" && url.pathname === "/api/anime/search") {
           if (query.length < 2) return json({ error: "Escribe al menos dos caracteres." }, 400);
