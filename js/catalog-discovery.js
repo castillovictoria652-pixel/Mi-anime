@@ -314,7 +314,7 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
       if(!session?.access_token)throw new Error('La sesión administrativa no está disponible.');
       const rawId=String(item.id||'').trim();
       if(!rawId)throw new Error('El proveedor no devolvió un identificador válido.');
-      const apiOrigin=String(window.MI_ANIME_API_ORIGIN||'https://netflix.castillovictoria652.workers.dev').replace(/\\/$/,'');
+      const apiOrigin=String(window.MI_ANIME_API_ORIGIN||'https://netflix.castillovictoria652.workers.dev').replace(/\/$/,'');
       const response=await fetch(apiOrigin+'/api/anime/import-job',{
        method:'POST',
        headers:{'Content-Type':'application/json','Authorization':'Bearer '+session.access_token},
