@@ -57,8 +57,8 @@ jobs:
           node --input-type=module --check < js/catalog-discovery.js
           node scripts/verify_route_contract.mjs
           node scripts/verify_workflow_contract.mjs
-          grep -Fq "'/api/'+path+'?'" js/catalog-discovery.js
-          grep -Fq 'api/media-proxy?url=' js/catalog-discovery.js
+          grep -Fq "new URL('/api/'+path,apiOrigin)" js/catalog-discovery.js
+          grep -Fq "target.pathname!=='/api/media-proxy'" js/catalog-discovery.js
           grep -Fq 'mi-anime:play-provider-source' js/app.js
           node --check js/visual-effects.js
           node scripts/verify_memory_contract.mjs
@@ -104,19 +104,19 @@ jobs:
           grep -Fq "providerIds=['animes','allmanga','animeparadise','anikoto','megaplay','gogoanime']" js/catalog-discovery.js
           grep -Fq 'url.pathname === "/api/anime/vidsrc"' cloudflare/worker.js
           grep -Fq 'audioVerified: false' cloudflare/worker.js
-          grep -Fq 'vidsrc_url:vidsrcUrl' js/catalog-discovery.js
+          grep -Fq "vidsrc_url:ep.vidsrc_url||''" js/app.js
           grep -Fq 'audio no verificado' js/app.js
           grep -Fq 'add column if not exists vidsrc_url text' database/migration-v3-animes-vidsrc.sql
           ! grep -Fq "providerIds=['animelatam'" js/catalog-discovery.js
           grep -Fq "detail.source==='StreamX'" js/catalog-discovery.js
           grep -Fq "mi-anime:import-title" js/streamx-admin.js
-          grep -Fq 'Previsualizar' js/streamx-admin.js
+          grep -Fq 'Vista previa' js/streamx-admin.js
           grep -Fq 'Importar anime' js/streamx-admin.js
           grep -Fq 'metadataMangaSearchButton' index.html
           grep -Fq 'id="contentCategory"' index.html
           grep -Fq 'media_category' js/app.js
           grep -Fq 'series_media_category_check' database/migrations/20261120_add_media_category.sql
-          grep -Fq 'const rustKind=classifyMediaUrlJS(u)' js/app.js
+          grep -Fq 'const kind=classifyMediaUrlJS(u)' js/app.js
           ! grep -Fq 'window.miAnimeRust?.normalizeSearchQuery' js/app.js
           grep -Fq 'fun setImmersiveMode(enabled: Boolean)' android/app/src/main/java/com/mianime/app/MainActivity.kt
           grep -Fq 'pub fn analyze_dash_manifest' rust/src/lib.rs
@@ -129,10 +129,10 @@ jobs:
           grep -Fq "p.one('loadedmetadata'" js/app.js
           node --check js/netflix-player-controls.js
           grep -Fq "className = 'na-controls'" js/netflix-player-controls.js
-          grep -Fq 'oldButton.click()' js/netflix-player-controls.js
+          grep -Fq 'window.MiAnimePlayerEngine=()=>state.playerEngine' js/app.js
           grep -Fq 'id="playerStage"' index.html
           grep -Fq 'id="fullscreenButton"' index.html
-          grep -Fq 'netflix-player-controls.css' index.html
+          grep -Fq 'player-v3.css' index.html
           ! grep -Fq '\\n' js/netflix-player-controls.js
           node --input-type=module --check < js/native-player.js
           grep -Fq 'createNativePlayer' js/app.js
