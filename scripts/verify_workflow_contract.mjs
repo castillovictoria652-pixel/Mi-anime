@@ -8,7 +8,7 @@ assert.equal(workflow.limits?.steps, 1024, "Workflow step limit must respect the
 
 const worker = fs.readFileSync("cloudflare/worker.js", "utf8");
 assert.match(worker, /step\.do\("import-batch-"\+cursor/, "Episodes must be grouped into one durable step per batch");
-assert.match(worker, /Promise\.all\(batch\.map/, "Batch writes must remain concurrent");
+assert.match(worker, /Promise\.all\(batch\.slice\(next\)\.map/, "Remaining batch writes must remain concurrent after season initialization");
 assert.doesNotMatch(worker, /step\.do\("import-episode-"/, "Do not allocate one Workflow step per episode");
 assert.match(worker, /while\(next<batch\.length&&!seasonReady\)/, "Initialize the season before parallel episode writes");
 
