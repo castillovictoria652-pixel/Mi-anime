@@ -29,7 +29,11 @@
     let idleTimer=0,dragging=false,qualitySignature='';
     function state(){const p=getEngine(),m=media();return{paused:p?.paused?.()??m.paused,time:Number(p?.currentTime?.()??m.currentTime)||0,duration:Number(p?.duration?.()??m.duration)||0,volume:Number(p?.volume?.()??m.volume)||0,muted:!!(p?.muted?.()??m.muted)};}
     function syncQuality(){const original=byId('qualitySelect'),select=q('.mia-quality');if(!original||!select)return;const options=[...original.options],signature=options.map(x=>x.value+'|'+x.textContent).join(';;');if(signature!==qualitySignature){const value=original.value||'auto';select.innerHTML='';options.forEach(option=>{const copy=document.createElement('option');copy.value=option.value;copy.textContent=option.textContent;select.appendChild(copy);});qualitySignature=signature;if(document.activeElement!==select)select.value=[...select.options].some(x=>x.value===value)?value:'auto';}else if(document.activeElement!==select&&select.value!==original.value)select.value=original.value||'auto';}
-    function update(){const s=state();q('.mia-play').textContent=s.paused?'▶':'Ⅱ';q('.mia-big-play').textContent=s.paused?'▶':'Ⅱ';q('.mia-big-play').setAttribute('aria-label',s.paused?'Reproducir':'Pausar');controls.classList.toggle('is-paused',s.paused);if(!dragging)q('.mia-seek').value=s.duration?String(Math.round(s.time/s.duration*1000)):'0';q('.mia-current').textContent=fmt(s.time);q('.mia-duration').textContent=s.duration?fmt(s.duration):'--:--';q('.mia-seek').style.setProperty('--mia-progress',(Number(q('.mia-seek').value)/10)+'%');q('.mia-volume').value=String(s.muted?0:s.volume);q('.mia-mute').textContent=s.muted||s.volume===0?'🔇':'🔊';try{const ranges=media().buffered;q('.mia-buffer').style.width=ranges?.length&&s.duration?Math.max(0,Math.min(100,ranges.end(ranges.length-1)/s.duration*100))+'%':'0%';}catch{q('.mia-buffer').style.width='0%';}syncQuality();const external=byId('drivePlayer')?.classList.contains('hidden')===false;controls.classList.toggle('is-external',external);byId('externalSourceLink')?.classList.toggle('mia-external-visible',external);}
+    function update(){const s=state();q('.mia-play').textContent=s.paused?'▶':'Ⅱ';q('.mia-big-play').textContent=s.paused?'▶':'Ⅱ';q('.mia-big-play').setAttribute('aria-label',s.paused?'Reproducir':'Pausar');controls.classList.toggle('is-paused',s.paused);if(!dragging)q('.mia-seek').value=s.duration?String(Math.round(s.time/s.duration*1000)):'0';q('.mia-current').textContent=fmt(s.time);q('.mia-duration').textContent=s.duration?fmt(s.duration):'--:--';q('.mia-seek').style.setProperty('--mia-progress',(Number(q('.mia-seek').value)/10)+'%');q('.mia-volume').value=String(s.muted?0:s.volume);q('.mia-mute').textContent=s.muted||s.volume===0?'🔇':'🔊';try{const ranges=media().buffered;q('.mia-buffer').style.width=ranges?.length&&s.duration?Math.max(0,Math.min(100,ranges.end(ranges.length-1)/s.duration*100))+'%':'0%';}catch{q('.mia-buffer').style.width='0%';}syncQuality();const external=byId('drivePlayer')?.classList.contains('hidden')===false;
+controls.classList.toggle('is-external',external);
+controls.setAttribute('aria-hidden',external?'true':'false');
+controls.style.pointerEvents=external?'none':'';
+byId('externalSourceLink')?.classList.toggle('mia-external-visible',external);}
     function show(){controls.classList.add('visible');clearTimeout(idleTimer);if(!state().paused)idleTimer=setTimeout(()=>controls.classList.remove('visible'),3200);}
     function togglePlay(){const p=getEngine(),m=media();if(p?.paused?.()??m.paused){Promise.resolve(p?.play?.()??m.play()).catch(()=>{const n=byId('playerNotice');if(n)n.textContent='Toca reproducir nuevamente para iniciar el vídeo.';});}else if(p?.pause)p.pause();else m.pause();show();}
     function seekBy(delta){const p=getEngine(),m=media(),s=state(),t=Math.max(0,Math.min(s.duration||Infinity,s.time+delta));if(p?.currentTime)p.currentTime(t);else m.currentTime=t;show();}
@@ -60,6 +64,11 @@
     const observer=new MutationObserver(()=>{if(modal.classList.contains('open')){update();show();}});observer.observe(modal,{attributes:true,attributeFilter:['class']});
     const frame=byId('drivePlayer');if(frame)new MutationObserver(update).observe(frame,{attributes:true,attributeFilter:['class','src']});
     update();show();
+    window.addEventListener('mianime:player-autoplay-blocked',()=>{
+      if(!modal.classList.contains('open'))return;
+      controls.classList.add('visible');
+      show();
+    });
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
