@@ -229,6 +229,7 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
  const pendingImportsState={timer:null,loading:false};
  const pendingStatusLabel=status=>({queued:'En cola',running:'Importando',completed:'Completada',partial:'Pendiente de faltantes',failed:'Interrumpida',cancelled:'Cancelada'})[String(status||'').toLowerCase()]||String(status||'Pendiente');
  const pendingProgress=job=>{const total=Math.max(0,Number(job?.total||0)),cursor=Math.max(0,Number(job?.cursor||0));return total?Math.min(100,Math.round(cursor/total*100)):0;};
+ const pendingEpisodeText=job=>{const total=Number(job?.total||0),cursor=Number(job?.cursor||0),status=String(job?.status||'').toLowerCase();if(!total)return status==='running'?'Preparando episodios…':'Esperando episodios…';if(status==='running')return `Importando episodios ${Math.min(cursor+1,total)}–${Math.min(cursor+10,total)} de ${total}`;if(status==='queued')return `En cola · continúa desde ${Math.min(cursor+1,total)} de ${total}`;return `${Math.min(cursor,total)} de ${total} episodios`;} ;
  const loadPendingImports=async()=>{
   const session=(await supabase.auth.getSession())?.data?.session;
   const host=document.getElementById('miAnimePendingImports');
@@ -247,7 +248,7 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
     const top=document.createElement('div');top.className='pending-import-top';
     const title=document.createElement('strong');title.textContent=job.title||'Importación sin título';
     const badge=document.createElement('span');badge.className='pending-import-badge '+String(job.status||'').toLowerCase();badge.textContent=pendingStatusLabel(job.status);top.append(title,badge);
-    const meta=document.createElement('p');meta.className='muted';meta.textContent=[job.provider,job.season_number?'Temporada '+job.season_number:'',job.total?job.cursor+'/'+job.total+' capítulos':'Esperando capítulos'].filter(Boolean).join(' · ');
+    const meta=document.createElement('p');meta.className='muted';meta.textContent=[job.provider,job.season_number?'Temporada '+job.season_number:'',pendingEpisodeText(job)].filter(Boolean).join(' · ');
     const progress=document.createElement('div');progress.className='pending-import-progress';const fill=document.createElement('span');fill.style.width=pendingProgress(job)+'%';progress.append(fill);
     const detail=document.createElement('p');detail.className='muted';detail.textContent=(job.imported||0)+' nuevos · '+(job.updated||0)+' actualizados'+(job.skipped?' · '+job.skipped+' omitidos':'')+(job.last_error?' · Último error: '+job.last_error:'');
     const actions=document.createElement('div');actions.className='pending-import-actions';
