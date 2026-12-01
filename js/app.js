@@ -87,7 +87,7 @@ function saveGuestProgress(ep,seconds,duration){
 function restoreOfflineCatalog(){try{const saved=JSON.parse(localStorage.getItem(OFFLINE_KEY)||'null');if(!saved?.titles)return false;state.titles=saved.titles.map(normTitle);rebuildSearchIndex();state.seasons=saved.seasons||[];state.episodes=saved.episodes||[];state.watchlist=new Set(JSON.parse(localStorage.getItem('miAnimeWatchlistV1')||'[]').map(String));if(state.guest)loadGuestHistory();else loadCachedUserHistory();state.genres=[...new Set(state.titles.flatMap(x=>String(x.genres||'').split(',').map(s=>s.trim()).filter(Boolean)))].sort();render();return true;}catch(e){console.warn('No se pudo recuperar el catálogo local',e);return false;}}
 function saveOfflineCatalog(titles,seasons,episodes){try{localStorage.setItem(OFFLINE_KEY,JSON.stringify({savedAt:Date.now(),titles,seasons,episodes}));}catch(e){console.warn('No hay espacio para guardar el catálogo local',e);}}
 
-const state={user:null,admin:false,guest:false,titles:[],seasons:[],episodes:[],genres:[],watchlist:new Set(),history:[],watched:new Set(),selected:null,selectedSeason:null,activeEpisode:null,episodeQueue:[],playerEngine:null,miPlayer:null,view:'home',publicSiteUrl:'',searchIndex:new Map(),playerRetryCount:0,playerRetryTimer:null,currentSourceUrl:'',currentSourceType:'video/mp4',resumeAt:0,currentAudioLanguage:localStorage.getItem('miAnimeAudioLanguageV1')||'es'};
+const state={user:null,admin:false,guest:false,titles:[],seasons:[],episodes:[],genres:[],watchlist:new Set(),history:[],watched:new Set(),selected:null,selectedSeason:null,activeEpisode:null,episodeQueue:[],playerEngine:null,miPlayer:null,view:'home',publicSiteUrl:'',searchIndex:new Map(),playerRetryCount:0,playerRetryTimer:null,currentSourceUrl:'',currentSourceType:'video/mp4',resumeAt:0,currentAudioLanguage:localStorage.getItem('miAnimeAudioLanguageV1')||'es',dataLoaded:false};
 // Puente único: la nueva UI del reproductor controla el motor activo.
 window.MiAnimePlayerEngine=()=>state.playerEngine;
 function publishStreamHubCatalog(){
@@ -839,9 +839,20 @@ async function resolveInternalAnimePlayUrl(value){
  const target=new URL(value,location.href);
  if(target.origin!==location.origin||target.pathname!=='/api/anime/play')return value;
  target.searchParams.set('resolve','json');
- const response=await fetch(target.href,{headers:{accept:'application/json'}});
- const payload=await response.json().catch(()=>({}));
- if(!response.ok)throw new Error(payload.error||'El proveedor no pudo resolver un stream reproducible (HTTP '+response.status+').');
+ // AnimES puede responder 429/5xx de forma transitoria: reintentar antes de rendirse.
+ let response=null,payload={},attempts=0;
+ for(let attempt=0;attempt<3;attempt++){
+  attempts=attempt+1;
+  response=await fetch(target.href,{headers:{accept:'application/json'},cache:'no-store'});
+  payload=await response.json().catch(()=>({}));
+  const transient=response.status===429||response.status>=500;
+  if(response.ok||!transient||attempt===2)break;
+  await new Promise(resolve=>setTimeout(resolve,700*(attempt+1)));
+ }
+ if(!response.ok){
+  diagnostics.record('player.provider-play-http',{status:response.status,attempts,error:String(payload.error||'').slice(0,180),upstreamStatus:payload.upstream_status||null,streamsFound:payload.streamsFound??null,allowedCandidates:payload.allowedCandidates??null},'error');
+  throw new Error(payload.error||'El proveedor no pudo resolver un stream reproducible (HTTP '+response.status+').');
+ }
  const resolved=new URL(payload?.data?.playbackUrl||payload?.data?.url||'',target.href);
  if(resolved.origin===location.origin&&resolved.pathname==='/api/media-proxy')return resolved.href;
  // AnimeES también puede devolver páginas de reproductor externo (no archivos de vídeo).
@@ -1297,7 +1308,50 @@ $('profileSignOut')?.addEventListener('click',async()=>{
  try{const {error}=await supabase.auth.signOut();if(error)throw error;state.user=null;state.admin=false;state.guest=true;modal('profileModal',false);window.location.replace('/');}
  catch(error){msg('profileStatus','No se pudo cerrar sesión: '+(error?.message||'Error desconocido'));button.disabled=false;button.textContent='Cerrar sesión';}
 });
-document.querySelectorAll('[data-admin-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-admin-tab]').forEach(x=>x.classList.toggle('active',x===b));['dashboard','content','discovery','animeLatam','streamx','cloud','diagnostics','siteUrl'].forEach(x=>$('admin'+x[0].toUpperCase()+x.slice(1)).classList.toggle('hidden',x!==b.dataset.adminTab));if(b.dataset.adminTab==='diagnostics')renderDiagnosticsPanel();if(b.dataset.adminTab==='siteUrl')renderPublicSiteUrlPanel();});
+document.querySelectorAll('[data-admin-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-admin-tab]').forEach(x=>x.classList.toggle('active',x===b));['dashboard','content','providers','diagnostics','siteUrl'].forEach(x=>$('admin'+x[0].toUpperCase()+x.slice(1))?.classList.toggle('hidden',x!==b.dataset.adminTab));if(b.dataset.adminTab==='providers')renderProviderAudit();if(b.dataset.adminTab==='diagnostics')renderDiagnosticsPanel();if(b.dataset.adminTab==='siteUrl')renderPublicSiteUrlPanel();});
+const PROVIDER_TAB_BLOCKS={discovery:'adminDiscovery',animeLatam:'adminAnimeLatam',streamx:'adminStreamx',cloud:'adminProviderAudit',providers:null};
+const SOURCE_KIND_LABELS={direct:'Reproducible directo',external:'Fuente externa',unverified:'Sin verificar',invalid:'Enlace no válido',empty:'Sin enlace'};
+// Clasifica el formato del enlace guardado. No comprueba la disponibilidad remota: eso requiere reproducirlo.
+function sourceKindForAudit(url){
+ const value=String(url||'').trim();
+ if(!value)return 'empty';
+ let parsed;try{parsed=new URL(value);}catch{return 'invalid';}
+ if(parsed.protocol!=='https:'&&parsed.protocol!=='http:')return 'invalid';
+ if(isDrive(value)||/(^|\\.)(vidsrc\\.|blogger\\.com$|mp4upload\\.com$)/i.test(parsed.hostname)||/\\/embed(\\/|$)/i.test(parsed.pathname))return 'external';
+ if(/\\.(mp4|webm|m3u8|mpd|ogv|ogg)$/i.test(parsed.pathname))return 'direct';
+ return 'unverified';
+}
+function renderProviderAudit(){
+ const host=$('providerAuditPanel');if(!host)return;
+ const kinds={direct:0,external:0,unverified:0,invalid:0,empty:0};
+ const rows=new Map(state.titles.map(t=>[String(t.id),{name:t.name||'Sin título',episodes:0,direct:0,external:0,unverified:0,problems:0}]));
+ for(const ep of state.episodes){
+  const row=rows.get(String(ep.series_id));if(row)row.episodes++;
+  const audio=ep.audio_sources&&typeof ep.audio_sources==='object'?Object.values(ep.audio_sources):[];
+  const urls=[...new Set([ep.source_url,ep.url,ep.vidsrc_url,...audio].map(v=>String(v||'').trim()).filter(Boolean))];
+  if(!urls.length){kinds.empty++;if(row)row.problems++;continue;}
+  for(const url of urls){
+   const kind=sourceKindForAudit(url);kinds[kind]++;
+   if(!row)continue;
+   if(kind==='direct')row.direct++;else if(kind==='external')row.external++;else if(kind==='unverified')row.unverified++;else row.problems++;
+  }
+ }
+ host.replaceChildren();
+ const summary=document.createElement('div');summary.className='provider-audit-summary';
+ for(const [key,label] of Object.entries(SOURCE_KIND_LABELS)){const chip=document.createElement('span');chip.className='provider-audit-chip '+key;chip.textContent=label+': '+kinds[key];summary.append(chip);}
+ host.append(summary);
+ const list=document.createElement('div');list.className='provider-audit-list';
+ const sorted=[...rows.entries()].map(([id,row])=>({id,...row})).sort((a,b)=>a.name.localeCompare(b.name,'es'));
+ if(!sorted.length){const empty=document.createElement('p');empty.className='muted';empty.textContent='Todavía no hay títulos en el catálogo.';list.append(empty);}
+ for(const row of sorted){
+  const line=document.createElement('div');line.className='provider-audit-row';
+  const name=document.createElement('b');name.textContent=row.name;
+  const detail=document.createElement('span');detail.className='muted';
+  detail.textContent=!row.episodes?'Sin resultados: este título no tiene episodios importados.':row.episodes+' episodio(s) · directos '+row.direct+' · externos '+row.external+' · sin verificar '+row.unverified+' · con problemas '+row.problems;
+  line.append(name,detail);list.append(line);
+ }
+ host.append(list);
+}
 async function renderPublicSiteUrlPanel(){
  const input=$('publicSiteUrlInput'),current=$('publicSiteUrlCurrent'),status=$('publicSiteUrlStatus');
  if(!input||!current||!status)return;
@@ -1367,7 +1421,11 @@ function quickSelectedSeason(){const id=$('adminQuickSeason')?.value;return stat
 function quickSelectedEpisode(){const id=$('adminQuickEpisode')?.value;return state.episodes.find(ep=>String(ep.id)===String(id));}
 function requireQuickTitle(){const t=quickSelectedTitle();if(!t)alert('Selecciona primero un título en el panel.');return t;}
 function requireQuickEpisode(){const ep=quickSelectedEpisode();if(!ep)alert('Selecciona primero un episodio en el panel.');return ep;}
-function setAdminTab(tab){document.querySelector('[data-admin-tab="'+tab+'"]')?.click();}
+function setAdminTab(tab){
+ const isProvider=Object.prototype.hasOwnProperty.call(PROVIDER_TAB_BLOCKS,tab);
+ document.querySelector('[data-admin-tab="'+(isProvider?'providers':tab)+'"]')?.click();
+ if(isProvider&&PROVIDER_TAB_BLOCKS[tab])document.getElementById(PROVIDER_TAB_BLOCKS[tab])?.scrollIntoView({behavior:'smooth',block:'start'});
+}
 async function openQuickTitle(t){await openDetails(t.id);}
 async function editQuickEpisode(field){
  const ep=requireQuickEpisode();if(!ep)return;
@@ -1468,14 +1526,15 @@ async function boot(user){
  if(bootPromise)await bootPromise.catch(()=>{});
  const task=(async()=>{
   const appVisible=!$('appView').classList.contains('hidden');
-  const sameActiveUser=!!user&&state.user?.id===user.id&&appVisible;
-  const sameActiveGuest=!user&&state.guest&&appVisible;
+  const sameActiveUser=!!user&&state.user?.id===user.id&&appVisible&&state.dataLoaded===true;
+  const sameActiveGuest=!user&&state.guest&&appVisible&&state.dataLoaded===true;
   applyUser(user);
   if(sameActiveUser||sameActiveGuest)return;
   if(!user&&!state.guest)state.guest=true;
   $('appView').classList.remove('hidden');
   try{
    await loadData();
+   state.dataLoaded=true;
    msg('offlineStatus','');
    restoreAppRoute();
    restorePlayerRoute();
