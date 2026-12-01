@@ -4,6 +4,7 @@ import { createDiagnostics } from './diagnostics.js';
 import { initCatalogDiscovery } from './catalog-discovery.js?v=20261128-animes-vidsrc-v1';
 import { readNativePlatform, buildIntegrationStatus } from './platform-contracts.js';
 import { createNativePlayer } from './native-player.js';
+import { createMiPlayer } from '../archive-org-source/Reproductor/mi-player.js';
 
 // Rust se reserva para análisis costosos de manifiestos; las operaciones ligeras permanecen en JavaScript.
 const rustEngineReady = initRustEngine();
@@ -86,7 +87,7 @@ function saveGuestProgress(ep,seconds,duration){
 function restoreOfflineCatalog(){try{const saved=JSON.parse(localStorage.getItem(OFFLINE_KEY)||'null');if(!saved?.titles)return false;state.titles=saved.titles.map(normTitle);rebuildSearchIndex();state.seasons=saved.seasons||[];state.episodes=saved.episodes||[];state.watchlist=new Set(JSON.parse(localStorage.getItem('miAnimeWatchlistV1')||'[]').map(String));if(state.guest)loadGuestHistory();else loadCachedUserHistory();state.genres=[...new Set(state.titles.flatMap(x=>String(x.genres||'').split(',').map(s=>s.trim()).filter(Boolean)))].sort();render();return true;}catch(e){console.warn('No se pudo recuperar el catálogo local',e);return false;}}
 function saveOfflineCatalog(titles,seasons,episodes){try{localStorage.setItem(OFFLINE_KEY,JSON.stringify({savedAt:Date.now(),titles,seasons,episodes}));}catch(e){console.warn('No hay espacio para guardar el catálogo local',e);}}
 
-const state={user:null,admin:false,guest:false,titles:[],seasons:[],episodes:[],genres:[],watchlist:new Set(),history:[],watched:new Set(),selected:null,selectedSeason:null,activeEpisode:null,episodeQueue:[],playerEngine:null,view:'home',publicSiteUrl:'',searchIndex:new Map(),playerRetryCount:0,playerRetryTimer:null,currentSourceUrl:'',currentSourceType:'video/mp4',resumeAt:0,currentAudioLanguage:localStorage.getItem('miAnimeAudioLanguageV1')||'es'};
+const state={user:null,admin:false,guest:false,titles:[],seasons:[],episodes:[],genres:[],watchlist:new Set(),history:[],watched:new Set(),selected:null,selectedSeason:null,activeEpisode:null,episodeQueue:[],playerEngine:null,miPlayer:null,view:'home',publicSiteUrl:'',searchIndex:new Map(),playerRetryCount:0,playerRetryTimer:null,currentSourceUrl:'',currentSourceType:'video/mp4',resumeAt:0,currentAudioLanguage:localStorage.getItem('miAnimeAudioLanguageV1')||'es'};
 // Puente único: la nueva UI del reproductor controla el motor activo.
 window.MiAnimePlayerEngine=()=>state.playerEngine;
 function publishStreamHubCatalog(){
@@ -389,7 +390,7 @@ document.querySelectorAll('[data-close="playerModal"]').forEach(button=>{
   window.location.replace('/');
  });
 });
-function closeAllPlayer(){clearExternalSubtitle();updateSubtitleLinkButton(false);document.body.classList.remove('player-route');modal('playerModal',false);flushActiveProgress();subtitleTimingAdjustmentMs=0;if($('subtitleSyncValue'))$('subtitleSyncValue').textContent='−0.5 s';if(state.playerRetryTimer){clearTimeout(state.playerRetryTimer);state.playerRetryTimer=null;}state.currentSourceUrl='';state.playerRetryCount=0;$('playerRetryButton')?.classList.add('hidden');syncNativePlayback(false);syncNativeOrientation('auto');try{if(screen.orientation?.unlock)screen.orientation.unlock();}catch(e){}if(document.fullscreenElement&&$('playerShell')?.contains(document.fullscreenElement))document.exitFullscreen?.().catch(()=>{});if(state.playerEngine){try{state.playerEngine.pause();state.playerEngine.reset();}catch(e){console.warn('No se pudo reiniciar el reproductor nativo',e);}}$('playerModal')?.classList.remove('fake-player-fullscreen');document.body.classList.remove('fake-player-open');const video=mediaEl();if(video){video.pause();video.querySelectorAll('track').forEach(track=>track.remove());video.removeAttribute('src');video.load();}const oldFrame=$('drivePlayer');if(oldFrame){const freshFrame=oldFrame.cloneNode(false);freshFrame.removeAttribute('src');freshFrame.classList.add('hidden');oldFrame.replaceWith(freshFrame);}state.playerEngine?.el()?.classList.add('hidden');}
+function closeAllPlayer(){try{state.miPlayer?.destroy?.();}catch(error){console.warn('No se pudo cerrar el reproductor PR73:',error);}state.miPlayer=null;$('miPlayerHost')?.remove();$('playerStage')?.classList.remove('mi-pr73-active');$('playerModal')?.classList.remove('mi-pr73-active');clearExternalSubtitle();updateSubtitleLinkButton(false);document.body.classList.remove('player-route');modal('playerModal',false);flushActiveProgress();subtitleTimingAdjustmentMs=0;if($('subtitleSyncValue'))$('subtitleSyncValue').textContent='−0.5 s';if(state.playerRetryTimer){clearTimeout(state.playerRetryTimer);state.playerRetryTimer=null;}state.currentSourceUrl='';state.playerRetryCount=0;$('playerRetryButton')?.classList.add('hidden');syncNativePlayback(false);syncNativeOrientation('auto');try{if(screen.orientation?.unlock)screen.orientation.unlock();}catch(e){}if(document.fullscreenElement&&$('playerShell')?.contains(document.fullscreenElement))document.exitFullscreen?.().catch(()=>{});if(state.playerEngine){try{state.playerEngine.pause();state.playerEngine.reset();}catch(e){console.warn('No se pudo reiniciar el reproductor nativo',e);}}$('playerModal')?.classList.remove('fake-player-fullscreen');document.body.classList.remove('fake-player-open');const video=mediaEl();if(video){video.pause();video.querySelectorAll('track').forEach(track=>track.remove());video.removeAttribute('src');video.load();}const oldFrame=$('drivePlayer');if(oldFrame){const freshFrame=oldFrame.cloneNode(false);freshFrame.removeAttribute('src');freshFrame.classList.add('hidden');oldFrame.replaceWith(freshFrame);}state.playerEngine?.el()?.classList.add('hidden');}
 document.querySelectorAll('[data-close]:not([data-close="playerModal"])').forEach(button=>button.addEventListener('click',()=>{const target=button.dataset.close;modal(target,false);if(['detailModal','adminModal'].includes(target)){const fallback=target==='detailModal'?state.view:(history.state?.returnView||'home');history.replaceState({miAnimeRoute:fallback},'',appRouteUrl(fallback));setPageRouteClass(fallback);}}));
 document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',event=>{if(event.target===m){if(m.id==='playerModal'){dismissPlayerModal();return;}modal(m.id,false);if(['detailModal','adminModal'].includes(m.id)){const fallback=m.id==='detailModal'?state.view:(history.state?.returnView||'home');history.replaceState({miAnimeRoute:fallback},'',appRouteUrl(fallback));setPageRouteClass(fallback);}}}));
 function applyUser(user){state.user=user||null;state.guest=!user;const accountEmail=String(user?.email||'').trim().toLowerCase();state.admin=!!user&&accountEmail===ADMIN_EMAIL.trim().toLowerCase();$('adminOpen').classList.toggle('hidden',!state.admin);$('profileOpen')?.classList.remove('hidden');if(user&&$('profileCurrentEmail'))$('profileCurrentEmail').textContent=user.email||'Cuenta conectada';if(state.admin)diagnostics.record('auth.admin-recognized',{email:accountEmail},'info');}
@@ -930,7 +931,7 @@ async function startPlayer(ep,queue,resumeAt=0){
      if(state.playerRetryTimer)clearTimeout(state.playerRetryTimer);
      state.playerRetryTimer=setTimeout(()=>{state.playerRetryTimer=null;const player=state.playerEngine;if(!player||!state.activeEpisode)return;const resumeAt=Math.max(0,Number(player.currentTime())||0);if(resumeAt>0)player.one('loadedmetadata',()=>{const duration=Number(player.duration())||resumeAt;const target=Math.min(resumeAt,Math.max(0,duration-3));if(target>0)player.currentTime(target);diagnostics.record('player.retry-resume',{seconds:Math.floor(target)});});player.src({src:state.currentSourceUrl,type:state.currentSourceType});player.play().catch(()=>msg('playerNotice','No se pudo reanudar automáticamente. Pulsa reproducir para intentarlo.'));},isPcloudSource?Math.min(5000,700*Math.pow(2,state.playerRetryCount-1)):900);return;
     }
-    if(err){$('playerNotice').textContent='No se pudo reproducir este vídeo: '+(err.message||'fuente no compatible o acceso denegado')+'.';$('playerRetryButton')?.classList.remove('hidden');}
+    if(err){const text='No se pudo reproducir este vídeo: '+(err.message||'fuente no compatible o acceso denegado')+'.';state.miPlayer?.message(text);$('playerNotice').textContent=text;$('playerRetryButton')?.classList.remove('hidden');}
    });
    state.playerEngine.on('loadedmetadata',updateQualityOptions);
    state.playerEngine.on('playing',()=>{$('playerRetryButton')?.classList.add('hidden');if(/\/api\/pcloud-stream\?/.test(state.currentSourceUrl)){state.playerRetryCount=0;msg('playerNotice','');}});
@@ -943,16 +944,18 @@ async function startPlayer(ep,queue,resumeAt=0){
   state.currentSourceUrl=url;state.currentSourceType=type;
   if(state.resumeAt>0){const resumeAt=state.resumeAt;p.one('loadedmetadata',()=>{const duration=Number(p.duration())||resumeAt;const target=Math.min(resumeAt,Math.max(0,duration-3));if(target>0)p.currentTime(target);state.resumeAt=0;diagnostics.record('player.resume',{seconds:Math.floor(target)});});}
   p.src({src:url,type});p.playbackRate(Number($('playbackRate').value)||1);
-  if(ep?.subtitle_url)void loadEpisodeSubtitle(ep).catch(error=>diagnostics.record('player.subtitle-load-unhandled',{message:error?.message||'error'},'warning'));else clearExternalSubtitle();
+  const playerHost=document.createElement('div');playerHost.id='miPlayerHost';playerHost.className='mi-player-host';$('playerStage').append(playerHost);$('playerStage').classList.add('mi-pr73-active');$('playerModal').classList.add('mi-pr73-active');
+  state.miPlayer=createMiPlayer(playerHost,{title:$('playerTitle').textContent,videoElement:$('player'),onClose:()=>dismissPlayerModal()});
+  if(ep?.subtitle_url)void state.miPlayer.loadSubtitles(ep.subtitle_url).catch(error=>{diagnostics.record('player.subtitle-load-unhandled',{message:error?.message||'error'},'warning');msg('playerNotice','No se pudieron cargar los subtítulos de este episodio.');});else clearExternalSubtitle();
   $('playerNotice').textContent='Reproductor Mi Anime activo.';
   p.play().catch(error=>{
    if(error?.name==='NotAllowedError'){
     diagnostics.record('player.autoplay-blocked',{reason:'user-gesture-required'},'warning');
-    msg('playerNotice','El navegador bloqueó el inicio automático. Toca ▶ para reproducir.');
+    state.miPlayer?.message('El navegador bloqueó el inicio automático. Toca ▶ para reproducir.');msg('playerNotice','El navegador bloqueó el inicio automático. Toca ▶ para reproducir.');
     window.dispatchEvent(new CustomEvent('mianime:player-autoplay-blocked',{detail:{reason:'user-gesture-required'}}));
    }else{
     diagnostics.record('player.autoplay-error',{message:error?.message||'error'},'error');
-    msg('playerNotice','No se pudo iniciar el vídeo automáticamente. Toca ▶ para intentarlo de nuevo.');
+    state.miPlayer?.message('No se pudo iniciar el vídeo automáticamente. Toca ▶ para intentarlo de nuevo.');msg('playerNotice','No se pudo iniciar el vídeo automáticamente. Toca ▶ para intentarlo de nuevo.');
    }
   });
  }
