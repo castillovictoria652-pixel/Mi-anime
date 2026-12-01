@@ -87,8 +87,8 @@ export class MiAnimeImportWorkflow extends WorkflowEntrypoint {
    const batchEnd=Math.min(cursor+batchSize,total);
    const batch=units.slice(cursor,batchEnd);
    const outcomes=await step.do("import-batch-"+cursor,async()=>{
-    return await Promise.all(batch.map(async(u,offset)=>{
-     const unit=u||{},i=cursor+offset,n=Number(unit.number)>0?Math.floor(Number(unit.number)):i+1;
+    const saveUnit=async(u,absoluteIndex)=>{
+     const unit=u||{},n=Number(unit.number)>0?Math.floor(Number(unit.number)):absoluteIndex+1;
      const unitId=String(unit.id||"").trim();
      if(!unitId)return {skipped:true,error:"E"+n+": identificador de episodio vacío"};
      for(let attempt=0;attempt<2;attempt++){
@@ -113,7 +113,18 @@ export class MiAnimeImportWorkflow extends WorkflowEntrypoint {
       }
      }
      return {skipped:true,error:"E"+n+": no se pudo guardar el episodio"};
-    }));
+    };
+    const ordered=[];
+    let next=0,seasonReady=Boolean(current?.season_id);
+    // Crear la temporada con un primer episodio válido antes de lanzar escrituras paralelas.
+    while(next<batch.length&&!seasonReady){
+     const result=await saveUnit(batch[next],cursor+next);
+     ordered.push(result);
+     if(!result.skipped)seasonReady=true;
+     next++;
+    }
+    const parallel=await Promise.all(batch.slice(next).map((unit,offset)=>saveUnit(unit,cursor+next+offset)));
+    return ordered.concat(parallel);
    });
    const imported=outcomes.filter(x=>!x.skipped&&x.action==="inserted").length;
    const updated=outcomes.filter(x=>!x.skipped&&x.action==="updated").length;
