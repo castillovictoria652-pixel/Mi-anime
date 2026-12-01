@@ -69,6 +69,7 @@ async function internalJson(path, params) {
   return p?.data;
 }
 export class MiAnimeImportWorkflow extends WorkflowEntrypoint {
+  try {
  async run(event,step) {
   const {jobId,workerToken}=event.payload||{};
   if(!jobId||!workerToken)throw new Error("Importación inválida.");
@@ -137,6 +138,13 @@ export class MiAnimeImportWorkflow extends WorkflowEntrypoint {
   const final=await step.do("final-job",()=>supabaseRpc("mi_anime_import_job_get",{p_job_id:jobId,p_worker_token:workerToken}));
   const complete=Number(final?.cursor||0)>=total;
   await step.do("finish",()=>supabaseRpc("mi_anime_import_job_update",{p_job_id:jobId,p_worker_token:workerToken,p_patch:{status:complete&&Number(final?.skipped||0)===0?"completed":"partial"}}));
+  } catch (error) {
+   try {
+    const current=await supabaseRpc("mi_anime_import_job_get",{p_job_id:jobId,p_worker_token:workerToken});
+    await supabaseRpc("mi_anime_import_job_update",{p_job_id:jobId,p_worker_token:workerToken,p_patch:{status:"failed",last_error:String(error?.message||error).slice(0,500),cursor:Number(current?.cursor||0)}});
+   } catch (_) {}
+   throw error;
+  }
  }
 }
 
@@ -606,6 +614,52 @@ export default {
        await supabaseRpc("mi_anime_import_job_update",{p_job_id:jobId,p_worker_token:workerToken,p_patch:{workflow_id:instance.id}});
        return json({data:{jobId,workflowId:instance.id,status:"queued"}},202);
       }catch(error){return json({error:error?.message||"No se pudo iniciar la importación."},502);}
+    }
+
+    if (url.pathname === "/api/anime/import-jobs") {
+      if(request.method!=="GET")return json({error:"Método no permitido."},405);
+      const token=(request.headers.get("Authorization")||"").replace(/^Bearer\\s+/i,"").trim();
+      if(!token)return json({error:"Falta la sesión administrativa."},401);
+      try{
+       const auth=await fetch(SUPABASE_URL+"/auth/v1/user",{headers:{apikey:SUPABASE_PUBLISHABLE_KEY,Authorization:"Bearer "+token}});
+       const user=await auth.json().catch(()=>({}));
+       if(!auth.ok||String(user?.email||"").toLowerCase()!=="castillovictoria652@gmail.com")return json({error:"Solo la cuenta administradora puede consultar las importaciones."},403);
+       const q=new URLSearchParams({
+        select:"id,status,title,provider,media_id,season_number,total,cursor,imported,updated,skipped,failed,last_error,workflow_id,created_at,updated_at",
+        created_by:"eq."+String(user.id),
+        order:"updated_at.desc",
+        limit:"30"
+       });
+       const response=await fetch(SUPABASE_URL+"/rest/v1/mi_anime_import_jobs?"+q.toString(),{headers:{apikey:SUPABASE_PUBLISHABLE_KEY,Authorization:"Bearer "+token,Accept:"application/json"}});
+       const payload=await response.json().catch(()=>[]);
+       if(!response.ok)return json({error:"No se pudieron consultar las importaciones."},response.status);
+       return json({data:Array.isArray(payload)?payload:[]});
+      }catch(error){return json({error:error?.message||"No se pudieron consultar las importaciones."},502);}
+    }
+
+    if (url.pathname === "/api/anime/import-job/resume") {
+      if(request.method!=="POST")return json({error:"Método no permitido."},405);
+      const token=(request.headers.get("Authorization")||"").replace(/^Bearer\\s+/i,"").trim();
+      if(!token)return json({error:"Falta la sesión administrativa."},401);
+      try{
+       const auth=await fetch(SUPABASE_URL+"/auth/v1/user",{headers:{apikey:SUPABASE_PUBLISHABLE_KEY,Authorization:"Bearer "+token}});
+       const user=await auth.json().catch(()=>({}));
+       if(!auth.ok||String(user?.email||"").toLowerCase()!=="castillovictoria652@gmail.com")return json({error:"Solo la cuenta administradora puede reanudar importaciones."},403);
+       const body=await request.json().catch(()=>({})),jobId=String(body?.jobId||"").trim();
+       if(!/^[0-9a-f-]{36}$/i.test(jobId))return json({error:"Identificador de importación no válido."},400);
+       const lookup=await fetch(SUPABASE_URL+"/rest/v1/mi_anime_import_jobs?"+new URLSearchParams({select:"id,status,worker_token,cursor,total,created_by,title",id:"eq."+jobId,created_by:"eq."+String(user.id),limit:"1"}).toString(),{headers:{apikey:SUPABASE_PUBLISHABLE_KEY,Authorization:"Bearer "+token,Accept:"application/json"}});
+       const rows=await lookup.json().catch(()=>[]);
+       const job=Array.isArray(rows)?rows[0]:null;
+       if(!job)return json({error:"La importación no existe."},404);
+       if(job.status==="completed")return json({data:{jobId,status:"completed",cursor:Number(job.cursor||0),total:Number(job.total||0)}});
+       if(job.status==="running"||job.status==="queued")return json({data:{jobId,status:job.status,cursor:Number(job.cursor||0),total:Number(job.total||0),message:"La importación ya está en curso."}});
+       if(!job.worker_token)return json({error:"La importación no tiene token de reanudación."},409);
+       const patch=await fetch(SUPABASE_URL+"/rest/v1/mi_anime_import_jobs?id=eq."+encodeURIComponent(jobId),{method:"PATCH",headers:{apikey:SUPABASE_PUBLISHABLE_KEY,Authorization:"Bearer "+token,"Content-Type":"application/json","Prefer":"return=minimal"},body:JSON.stringify({status:"queued",last_error:null,updated_at:new Date().toISOString()})});
+       if(!patch.ok)return json({error:"No se pudo poner la importación en cola."},patch.status);
+       const instance=await env.MI_ANIME_IMPORT_WORKFLOW.create({id:crypto.randomUUID(),params:{jobId,workerToken:job.worker_token}});
+       await supabaseRpc("mi_anime_import_job_update",{p_job_id:jobId,p_worker_token:job.worker_token,p_patch:{workflow_id:instance.id}});
+       return json({data:{jobId,status:"queued",workflowId:instance.id,cursor:Number(job.cursor||0),total:Number(job.total||0)}},202);
+      }catch(error){return json({error:error?.message||"No se pudo reanudar la importación."},502);}
     }
 
     if (url.pathname.startsWith("/api/anime/") || url.pathname.startsWith("/api/meta/") || url.pathname === "/api/extract") {
