@@ -780,7 +780,7 @@ async function resolveProviderEpisodeSource(marker){
  const fallbackProvider=parsed.searchParams.get('fallbackProvider')||'';
  const fallbackUnitId=parsed.searchParams.get('fallbackUnitId')||'';
  const preferFallback=parsed.searchParams.get('preferFallback')==='1';
- const supportedHosts=['allanime.day','allmanga.to','wixstatic.com','wixmp.com','mp4upload.com','fast4speed.rsvp','googlevideo.com','sharepoint.com','1drv.ms','1drv.com','anineko.to','megaplay.buzz','anikototv.to','anikotoapi.site','animeparadise.moe','stream.animeparadise.moe','mangadex.org','uploads.mangadex.org','weebcentral.com','mangapill.com'];
+ const supportedHosts=['allanime.day','allmanga.to','wixstatic.com','wixmp.com','mp4upload.com','fast4speed.rsvp','googlevideo.com','sharepoint.com','1drv.ms','1drv.com','anineko.to','megaplay.buzz','anikototv.to','anikotoapi.site','animeparadise.moe','stream.animeparadise.moe','mangadex.org','uploads.mangadex.org','weebcentral.com','mangapill.com','animeav1.com','cdn.animeav1.com','henaojara.net','latanime.org','tioanime.com','yourupload.com','uqload.com','streamtape.com','mixdrop.co','mixdrop.to','filemoon.sx','vidhide.com','vidguard.to','streamwish.to','voe.sx','hqq.tv','pdrain.com','doodstream.com','dood.pm','vidmoly.to','ok.ru','vidsrc.sh','cdn.vidsrc.sh','animeav1.net','henaojara.com','latanime.com','tioanime.net'];
  const resolve=async attempt=>{
   if(!attempt.provider||!attempt.unitId)return null;
   const params=new URLSearchParams({provider:attempt.provider,unitId:attempt.unitId,language:attempt.language||'sub'});
@@ -790,11 +790,20 @@ async function resolveProviderEpisodeSource(marker){
   const stream=payload.data;
   if(stream?.type!=='video'||!Array.isArray(stream.streams))return null;
   for(const candidate of stream.streams){
-   let target;try{target=new URL(candidate.sourceUrl,location.origin);}catch{continue;}
+   let target;try{target=new URL(candidate.sourceUrl||candidate.url||'',location.origin);}catch{continue;}
    const host=target.hostname.toLowerCase();
    if(target.protocol!=='https:'||!supportedHosts.some(domain=>host===domain||host.endsWith('.'+domain)))continue;
-   const headers=candidate.headers||{},encoded=btoa(unescape(encodeURIComponent(JSON.stringify(headers))));
-   return '/api/media-proxy?url='+encodeURIComponent(target.href)+'&h='+encodeURIComponent(encoded)+(candidate.isHLS?'&format=hls':'');
+   const supplied={...(candidate.headers||{}),...(candidate.behaviorHints?.proxyHeaders?.request||{})},headers={};
+   for(const [key,value] of Object.entries(supplied)){
+    if(['referer','origin','user-agent','accept'].includes(key.toLowerCase())&&typeof value==='string'&&value.length<=1000&&!/[\\r\\n]/.test(value))headers[key]=value;
+   }
+   const params=new URLSearchParams({url:target.href});
+   if(Object.keys(headers).length)params.set('h',btoa(unescape(encodeURIComponent(JSON.stringify(headers)))));
+   const mime=String(candidate.mimeType||candidate.type||candidate.contentType||'').toLowerCase();
+   const isHLS=!!(candidate.isHLS||candidate.isHls||/mpegurl|m3u8|hls/.test(mime)||/\\.m3u8(?:$|[?#])/i.test(target.href));
+   if(isHLS)params.set('format','hls');
+   if(/\\.mpd(?:$|[?#])/i.test(target.href)||/dash|application\\/dash\\+xml/.test(mime))return target.href;
+   return '/api/media-proxy?'+params.toString();
   }
   return null;
  };
@@ -817,19 +826,21 @@ async function resolveInternalAnimeStreamUrl(value){
  if(!response.ok)throw new Error(payload.error||'La API del proveedor no pudo resolver el stream (HTTP '+response.status+').');
  const streams=payload?.data?.streams;
  if(payload?.data?.type!=='video'||!Array.isArray(streams))throw new Error('La API no devolvió una lista de vídeos reproducibles.');
- const allowedHosts=['allanime.day','allmanga.to','wixstatic.com','wixmp.com','mp4upload.com','fast4speed.rsvp','googlevideo.com','sharepoint.com','1drv.ms','1drv.com','anineko.to','megaplay.buzz','anikototv.to','anikotoapi.site','animeparadise.moe','stream.animeparadise.moe','mangadex.org','uploads.mangadex.org','weebcentral.com','mangapill.com','animeav1.com','cdn.animeav1.com','henaojara.net','latanime.org','yourupload.com','uqload.com','streamtape.com','mixdrop.co','mixdrop.to','filemoon.sx','vidhide.com','vidguard.to','streamwish.to','voe.sx','hqq.tv','pdrain.com','doodstream.com','dood.pm','vidmoly.to','ok.ru'];
+ const allowedHosts=['allanime.day','allmanga.to','wixstatic.com','wixmp.com','mp4upload.com','fast4speed.rsvp','googlevideo.com','sharepoint.com','1drv.ms','1drv.com','anineko.to','megaplay.buzz','anikototv.to','anikotoapi.site','animeparadise.moe','stream.animeparadise.moe','mangadex.org','uploads.mangadex.org','weebcentral.com','mangapill.com','animeav1.com','cdn.animeav1.com','henaojara.net','latanime.org','tioanime.com','yourupload.com','uqload.com','streamtape.com','mixdrop.co','mixdrop.to','filemoon.sx','vidhide.com','vidguard.to','streamwish.to','voe.sx','hqq.tv','pdrain.com','doodstream.com','dood.pm','vidmoly.to','ok.ru','vidsrc.sh','cdn.vidsrc.sh','animeav1.net','henaojara.com','latanime.com','tioanime.net'];
  for(const candidate of streams){
-  let media;try{media=new URL(candidate?.sourceUrl||'');}catch{continue;}
+  let media;try{media=new URL(candidate?.sourceUrl||candidate?.url||'');}catch{continue;}
   if(media.protocol!=='https:'||!allowedHosts.some(domain=>media.hostname===domain||media.hostname.endsWith('.'+domain)))continue;
-  const headers={};
-  for(const [key,val] of Object.entries(candidate.headers||{})){
+  const supplied={...(candidate.headers||{}),...(candidate.behaviorHints?.proxyHeaders?.request||{})},headers={};
+  for(const [key,val] of Object.entries(supplied)){
    if(['referer','origin','user-agent','accept'].includes(key.toLowerCase())&&typeof val==='string'&&val.length<=1000&&!/[\\r\\n]/.test(val))headers[key]=val;
   }
-  const encoded=btoa(unescape(encodeURIComponent(JSON.stringify(headers))));
   const proxy=new URL('/api/media-proxy',location.origin);
   proxy.searchParams.set('url',media.href);
-  if(Object.keys(headers).length)proxy.searchParams.set('h',encoded);
-  if(candidate.isHLS||/\\.m3u8(?:$|[?#])/i.test(media.href))proxy.searchParams.set('format','hls');
+  if(Object.keys(headers).length)proxy.searchParams.set('h',btoa(unescape(encodeURIComponent(JSON.stringify(headers)))));
+  const mime=String(candidate.mimeType||candidate.type||candidate.contentType||'').toLowerCase();
+  const isHLS=!!(candidate.isHLS||candidate.isHls||/mpegurl|m3u8|hls/.test(mime)||/\\.m3u8(?:$|[?#])/i.test(media.href));
+  if(isHLS)proxy.searchParams.set('format','hls');
+  if(/\\.mpd(?:$|[?#])/i.test(media.href)||/dash|application\\/dash\\+xml/.test(mime))return media.href;
   return proxy.href;
  }
  throw new Error('La API encontró el episodio, pero no entregó un enlace multimedia permitido.');
