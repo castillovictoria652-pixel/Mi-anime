@@ -63,3 +63,14 @@
  #playerModal .mia-player-controls .mia-big-play{width:54px!important;height:54px!important}
  #playerModal #player::cue{font-size:.7em!important}
 }
+/* Player de pantalla completa: una sola superficie visible en web y Android WebView. */
+#playerModal.player-page.open{position:fixed!important;inset:0!important;z-index:2147483600!important;display:flex!important;align-items:stretch!important;justify-content:stretch!important;width:100vw!important;height:100dvh!important;min-height:100dvh!important;max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;overflow:hidden!important;background:#000!important}
+#playerModal.player-page.open .player-shell{display:flex!important;flex:1 1 auto!important;flex-direction:column!important;width:100vw!important;height:100dvh!important;min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;margin:0!important;border:0!important;border-radius:0!important;overflow:hidden!important}
+#playerModal.player-page.open .player-stage{position:relative!important;display:flex!important;flex:1 1 0!important;width:100%!important;height:auto!important;min-width:0!important;min-height:0!important;max-height:none!important;aspect-ratio:auto!important;overflow:hidden!important;background:#000!important}
+#playerModal.player-page.open #player,#playerModal.player-page.open #drivePlayer{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;object-fit:contain!important;background:#000!important}
+#playerModal.player-page.open #player.hidden,#playerModal.player-page.open #drivePlayer.hidden{display:none!important}
+#playerModal.player-page.open #player:not(.hidden),#playerModal.player-page.open #drivePlayer:not(.hidden){display:block!important}
+#playerModal.player-page.open .player-top{flex:0 0 48px!important;min-height:48px!important}
+#playerModal.player-page.open .player-tools{display:none!important}
+@supports(height:100svh){#playerModal.player-page.open,#playerModal.player-page.open .player-shell{height:100svh!important;min-height:100svh!important}}
+@media(max-width:700px){#playerModal.player-page.open .player-top{position:absolute!important;top:0!important;left:0!important;right:0!important;z-index:70!important;background:linear-gradient(180deg,#000b,transparent)!important;border:0!important}#playerModal.player-page.open .player-stage{height:100%!important;flex:1 1 100%!important}#playerModal.player-page.open .mia-player-controls{padding-bottom:max(12px,env(safe-area-inset-bottom))!important}}

@@ -1023,27 +1023,32 @@ export default {
           const fallbackUnitId = (url.searchParams.get("fallbackUnitId") || "").trim().slice(0, 300);
           const attempts = [{ provider, unitId, providerId }];
           if (fallbackProviderId && fallbackUnitId) attempts.push({ provider: sdkProviders.get(fallbackProviderId), unitId: fallbackUnitId, providerId: fallbackProviderId });
-          const allowedHosts = ["allanime.day","allmanga.to","wixstatic.com","wixmp.com","mp4upload.com","fast4speed.rsvp","googlevideo.com","sharepoint.com","1drv.ms","1drv.com","anineko.to","megaplay.buzz","anikototv.to","anikotoapi.site","animeparadise.moe","stream.animeparadise.moe","mangadex.org","uploads.mangadex.org","weebcentral.com","mangapill.com","yourupload.com","uqload.com","streamtape.com","mixdrop.co","mixdrop.to","filemoon.sx","vidhide.com","vidguard.to","streamwish.to","voe.sx","hqq.tv","pdrain.com","doodstream.com","dood.pm","vidmoly.to","ok.ru"];
+          const allowedHosts = ["allanime.day","allmanga.to","wixstatic.com","wixmp.com","mp4upload.com","fast4speed.rsvp","googlevideo.com","sharepoint.com","1drv.ms","1drv.com","anineko.to","megaplay.buzz","anikototv.to","anikotoapi.site","animeparadise.moe","stream.animeparadise.moe","mangadex.org","uploads.mangadex.org","weebcentral.com","mangapill.com","animeav1.com","cdn.animeav1.com","henaojara.net","latanime.org","tioanime.com","yourupload.com","uqload.com","streamtape.com","mixdrop.co","mixdrop.to","filemoon.sx","vidhide.com","vidguard.to","streamwish.to","voe.sx","hqq.tv","pdrain.com","doodstream.com","dood.pm","vidmoly.to","ok.ru","vidsrc.sh","cdn.vidsrc.sh","animeav1.net","henaojara.com","latanime.com","tioanime.net"]
           for (const attempt of attempts) {
             if (!attempt.provider || !attempt.unitId) continue;
             const result = await attempt.provider.resolveStream(attempt.unitId, language, { signal: request.signal });
             const streams = result?.type === "video" && Array.isArray(result.streams) ? result.streams : [];
             for (const candidate of streams) {
               let target;
-              try { target = new URL(candidate.sourceUrl); } catch (_) { continue; }
+              try { target = new URL(candidate.sourceUrl || candidate.url || ''); } catch (_) { continue; }
               const host = target.hostname.toLowerCase();
               if (target.protocol !== "https:" || !allowedHosts.some(domain => host === domain || host.endsWith("." + domain))) continue;
+              const suppliedHeaders = { ...(candidate.headers || {}), ...(candidate.behaviorHints?.proxyHeaders?.request || {}) };
               const headers = {};
-              for (const [key, value] of Object.entries(candidate.headers || {})) {
+              for (const [key, value] of Object.entries(suppliedHeaders)) {
                 if (["referer","origin","user-agent","accept"].includes(key.toLowerCase()) && typeof value === "string" && value.length <= 1000 && !/[\r\n]/.test(value)) headers[key] = value;
               }
+              const mime = String(candidate.mimeType || candidate.type || candidate.contentType || "").toLowerCase();
+              const isHLS = !!(candidate.isHLS || candidate.isHls || /mpegurl|m3u8|hls/.test(mime) || /\.m3u8(?:$|[?#])/i.test(target.href));
+              const isDASH = /\.mpd(?:$|[?#])/i.test(target.href) || /dash|application\/dash\+xml/.test(mime);
               const encoded = btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(headers))));
               const proxy = new URL("/api/media-proxy", url.origin);
               proxy.searchParams.set("url", target.href);
               if (Object.keys(headers).length) proxy.searchParams.set("h", encoded);
-              if (candidate.isHLS) proxy.searchParams.set("format", "hls");
-              if (url.searchParams.get("resolve") === "json") return json({ data: { sourceUrl: target.href, playbackUrl: proxy.href, url: proxy.href, provider: attempt.providerId, quality: candidate.quality || null, isHLS: !!candidate.isHLS } });
-              return new Response(null, { status: 302, headers: { "Location": proxy.href, "Cache-Control": "no-store", "Access-Control-Allow-Origin": request.headers.get("Origin") || url.origin } });
+              if (isHLS) proxy.searchParams.set("format", "hls");
+              const playbackUrl = isDASH ? target.href : proxy.href;
+              if (url.searchParams.get("resolve") === "json") return json({ data: { sourceUrl: target.href, playbackUrl, url: playbackUrl, provider: attempt.providerId, quality: candidate.quality || candidate.name || null, isHLS, isDASH } });
+              return new Response(null, { status: 302, headers: { "Location": playbackUrl, "Cache-Control": "no-store", "Access-Control-Allow-Origin": request.headers.get("Origin") || url.origin } });
             }
           }
           return json({ error: "El proveedor no entregó un stream de vídeo válido." }, 502);
