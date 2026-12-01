@@ -795,14 +795,14 @@ async function resolveProviderEpisodeSource(marker){
    if(target.protocol!=='https:'||!supportedHosts.some(domain=>host===domain||host.endsWith('.'+domain)))continue;
    const supplied={...(candidate.headers||{}),...(candidate.behaviorHints?.proxyHeaders?.request||{})},headers={};
    for(const [key,value] of Object.entries(supplied)){
-    if(['referer','origin','user-agent','accept'].includes(key.toLowerCase())&&typeof value==='string'&&value.length<=1000&&!/[\\r\\n]/.test(value))headers[key]=value;
+    if(['referer','origin','user-agent','accept'].includes(key.toLowerCase())&&typeof value==='string'&&value.length<=1000&&!/[\r\n]/.test(value))headers[key]=value;
    }
    const params=new URLSearchParams({url:target.href});
    if(Object.keys(headers).length)params.set('h',btoa(unescape(encodeURIComponent(JSON.stringify(headers)))));
    const mime=String(candidate.mimeType||candidate.type||candidate.contentType||'').toLowerCase();
-   const isHLS=!!(candidate.isHLS||candidate.isHls||/mpegurl|m3u8|hls/.test(mime)||/\\.m3u8(?:$|[?#])/i.test(target.href));
+   const isHLS=!!(candidate.isHLS||candidate.isHls||/mpegurl|m3u8|hls/.test(mime)||/\.m3u8(?:$|[?#])/i.test(target.href));
    if(isHLS)params.set('format','hls');
-   if(/\\.mpd(?:$|[?#])/i.test(target.href)||/dash|application\\/dash\\+xml/.test(mime))return target.href;
+   if(/\.mpd(?:$|[?#])/i.test(target.href)||/dash|application\/dash\\+xml/.test(mime))return target.href;
    return '/api/media-proxy?'+params.toString();
   }
   return null;
@@ -832,15 +832,15 @@ async function resolveInternalAnimeStreamUrl(value){
   if(media.protocol!=='https:'||!allowedHosts.some(domain=>media.hostname===domain||media.hostname.endsWith('.'+domain)))continue;
   const supplied={...(candidate.headers||{}),...(candidate.behaviorHints?.proxyHeaders?.request||{})},headers={};
   for(const [key,val] of Object.entries(supplied)){
-   if(['referer','origin','user-agent','accept'].includes(key.toLowerCase())&&typeof val==='string'&&val.length<=1000&&!/[\\r\\n]/.test(val))headers[key]=val;
+   if(['referer','origin','user-agent','accept'].includes(key.toLowerCase())&&typeof val==='string'&&val.length<=1000&&!/[\r\n]/.test(val))headers[key]=val;
   }
   const proxy=new URL('/api/media-proxy',location.origin);
   proxy.searchParams.set('url',media.href);
   if(Object.keys(headers).length)proxy.searchParams.set('h',btoa(unescape(encodeURIComponent(JSON.stringify(headers)))));
   const mime=String(candidate.mimeType||candidate.type||candidate.contentType||'').toLowerCase();
-  const isHLS=!!(candidate.isHLS||candidate.isHls||/mpegurl|m3u8|hls/.test(mime)||/\\.m3u8(?:$|[?#])/i.test(media.href));
+  const isHLS=!!(candidate.isHLS||candidate.isHls||/mpegurl|m3u8|hls/.test(mime)||/\.m3u8(?:$|[?#])/i.test(media.href));
   if(isHLS)proxy.searchParams.set('format','hls');
-  if(/\\.mpd(?:$|[?#])/i.test(media.href)||/dash|application\\/dash\\+xml/.test(mime))return media.href;
+  if(/\.mpd(?:$|[?#])/i.test(media.href)||/dash|application\/dash\\+xml/.test(mime))return media.href;
   return proxy.href;
  }
  throw new Error('La API encontró el episodio, pero no entregó un enlace multimedia permitido.');
@@ -1129,11 +1129,11 @@ $('localSubtitleInput')?.addEventListener('change',async event=>{
   if(ext==='ass'||ext==='ssa'||/^\s*(?:\\[Script Info\\]|\\[Events\\])/im.test(text)){
    await renderAssSubtitle(text,$('episodeSubtitleLanguage')?.value||'es',name);
   }else{
-   if(ext==='vtt'&&!/^WEBVTT(?:\\s|$)/i.test(text.trimStart()))text='WEBVTT\\n\\n'+text;
+   if(ext==='vtt'&&!/^WEBVTT(?:\\s|$)/i.test(text.trimStart()))text='WEBVTT\n\n'+text;
    else if(ext==='srt')text=subtitleFileToVtt(text,name);
    else if(!/^WEBVTT(?:\\s|$)/i.test(text.trimStart())){
     if(!/-->/.test(text))throw new Error('El archivo no parece ser VTT o SRT.');
-    text='WEBVTT\\n\\n'+text.replace(/(\\d{1,2}:\\d{2}:\\d{2}),(\\d{1,3})/g,(_,t,ms)=>t+'.'+String(ms).padEnd(3,'0').slice(0,3));
+    text='WEBVTT\n\n'+text.replace(/(\\d{1,2}:\\d{2}:\\d{2}),(\\d{1,3})/g,(_,t,ms)=>t+'.'+String(ms).padEnd(3,'0').slice(0,3));
    }
    installExternalSubtitle(text,$('episodeSubtitleLanguage')?.value||'es',name,'local');
   }
