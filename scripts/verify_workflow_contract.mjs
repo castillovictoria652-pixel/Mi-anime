@@ -1,0 +1,14 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+
+const config = JSON.parse(fs.readFileSync("wrangler.jsonc", "utf8"));
+const workflow = config.workflows?.find(item => item.name === "netflix-import");
+assert.ok(workflow, "Netflix import Workflow binding must exist");
+assert.equal(workflow.limits?.steps, 1024, "Workflow step limit must respect the account's 1024-step allowance");
+
+const worker = fs.readFileSync("cloudflare/worker.js", "utf8");
+assert.match(worker, /step\.do\("import-batch-"\+cursor/, "Episodes must be grouped into one durable step per batch");
+assert.match(worker, /Promise\.all\(batch\.map/, "Batch writes must remain concurrent");
+assert.doesNotMatch(worker, /step\.do\("import-episode-"/, "Do not allocate one Workflow step per episode");
+
+console.log("Workflow import capacity contract verified.");
