@@ -1036,11 +1036,11 @@ export default {
               const suppliedHeaders = { ...(candidate.headers || {}), ...(candidate.behaviorHints?.proxyHeaders?.request || {}) };
               const headers = {};
               for (const [key, value] of Object.entries(suppliedHeaders)) {
-                if (["referer","origin","user-agent","accept"].includes(key.toLowerCase()) && typeof value === "string" && value.length <= 1000 && !/[\\r\\n]/.test(value)) headers[key] = value;
+                if (["referer","origin","user-agent","accept"].includes(key.toLowerCase()) && typeof value === "string" && value.length <= 1000 && !/[\r\n]/.test(value)) headers[key] = value;
               }
               const mime = String(candidate.mimeType || candidate.type || candidate.contentType || "").toLowerCase();
-              const isHLS = !!(candidate.isHLS || candidate.isHls || /mpegurl|m3u8|hls/.test(mime) || /\\.m3u8(?:$|[?#])/i.test(target.href));
-              const isDASH = /\\.mpd(?:$|[?#])/i.test(target.href) || /dash|application\\/dash\\+xml/.test(mime);
+              const isHLS = !!(candidate.isHLS || candidate.isHls || /mpegurl|m3u8|hls/.test(mime) || /\.m3u8(?:$|[?#])/i.test(target.href));
+              const isDASH = /\.mpd(?:$|[?#])/i.test(target.href) || /dash|application\/dash\\+xml/.test(mime);
               const encoded = btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(headers))));
               const proxy = new URL("/api/media-proxy", url.origin);
               proxy.searchParams.set("url", target.href);
