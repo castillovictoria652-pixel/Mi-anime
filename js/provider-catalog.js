@@ -5,7 +5,8 @@ const PROVIDERS = [
   ["animeparadise","AnimeParadise"],
   ["anikoto","Anikoto"],
   ["megaplay","MegaPlay"],
-  ["gogoanime","Gogoanime"]
+  ["gogoanime","Gogoanime"],
+  ["animes","AnimES"]
 ];
 const PREF_KEY = "mi-anime-provider-catalog-v1";
 const $ = id => document.getElementById(id);
@@ -117,8 +118,8 @@ async function resolveAndPlay(unit,title,row){
  const button=row.querySelector("button");
  const languages=(Array.isArray(unit.availableLanguages)?unit.availableLanguages:[]).map(value=>String(value||"").toLowerCase().replace(/_/g,"-"));
  const latinoTags=["es-la","es-419","lat","latam","dub-latam","spanish-latin","espanol-latino","es-mx","es-ar","es-co","es-cl","es-do","es-ve","es-pe","es-uy","es-ec","es-bo","es-py","es-gt","es-hn","es-sv","es-ni","es-cr","es-pa","es-cu","es-pr"];
- if(!languages.some(value=>latinoTags.includes(value))){setStatus("No se puede reproducir como español latino: la fuente no confirma el idioma de audio.");return;}
- button.disabled=true;button.textContent="Resolviendo audio latino…";
+ if(activeTitle?.providerId!=="animes"&&!languages.some(value=>latinoTags.includes(value))){setStatus("No se puede reproducir como español latino: la fuente no confirma el idioma de audio.");return;}
+ button.disabled=true;button.textContent=activeTitle?.providerId==="animes"?"Resolviendo fuente…":"Resolviendo audio latino…";
  try{
   // Usar el resolvedor unificado: normaliza sourceUrl/url, cabeceras y HLS/DASH.
   const result=await api("anime/play",{provider:activeTitle.providerId,unitId:unit.id,language:"dub",resolve:"json"});
@@ -126,8 +127,12 @@ async function resolveAndPlay(unit,title,row){
   if(!url)throw new Error("El proveedor encontró el episodio, pero no entregó una URL reproducible.");
   const target=new URL(url,location.href);
   if(target.protocol!=="https:"&&target.origin!==location.origin)throw new Error("El proveedor devolvió una URL de reproducción no segura.");
-  if(target.origin===location.origin&&target.pathname!=="/api/media-proxy")throw new Error("El Worker no devolvió una ruta de vídeo válida.");
-  window.dispatchEvent(new CustomEvent("mi-anime:play-provider-source",{detail:{url:target.href,title:activeTitle.title+" · "+title,provider:result.provider||activeTitle.providerId,mediaType:result.isHLS?"hls":result.isDASH?"dash":"video"}}));
+  const iframeSource=result?.mode==="iframe"&&result?.provider==="animes"&&target.protocol==="https:"&&target.origin!==location.origin;
+  const dashSource=result?.isDASH===true&&target.protocol==="https:"&&target.origin!==location.origin;
+  const proxiedVideo=target.origin===location.origin&&target.pathname==="/api/media-proxy";
+  if(!proxiedVideo&&!iframeSource&&!dashSource)throw new Error("El Worker no devolvió una ruta de vídeo o un reproductor externo válido.");
+  window.dispatchEvent(new CustomEvent("mi-anime:play-provider-source",{detail:{url:target.href,title:activeTitle.title+" · "+title,provider:result.provider||activeTitle.providerId,mode:result.mode||"video",languageEvidence:result.languageEvidence||"unverified",mediaType:result.isHLS?"hls":result.isDASH?"dash":iframeSource?"iframe":"video"}}));
+  if(result?.languageEvidence!=="es-la")setStatus("Fuente abierta. El idioma del audio no está verificado; puede variar según el enlace.");
   $("providerCatalogModal").style.display="none";
  }catch(error){$("providerModalStatus").textContent="No se pudo iniciar la reproducción: "+error.message;button.disabled=false;button.textContent="Reintentar";}
 }
