@@ -1,0 +1,64 @@
+/* Mi Anime — una sola capa de controles, adaptada a navegador y Android WebView. */
+#playerModal .player-shell{display:flex!important;flex-direction:column!important;width:min(1240px,98vw)!important;height:min(90dvh,920px)!important;max-height:94dvh!important;min-height:0!important;overflow:hidden!important;background:#05070c!important}
+#playerModal .player-top{position:relative!important;z-index:40!important;display:flex!important;align-items:center!important;justify-content:space-between!important;flex:0 0 54px!important;min-height:54px!important;padding:8px 18px!important;background:linear-gradient(180deg,#111827,#080b12)!important;color:#fff!important}
+#playerModal .player-top b{font-size:14px!important;font-weight:700!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important}
+#playerModal .player-top .modal-x{display:grid!important;place-items:center!important;flex:0 0 40px!important;width:40px!important;height:40px!important;border:0!important;border-radius:50%!important;background:#ffffff18!important;color:#fff!important;font-size:28px!important;line-height:1!important}
+#playerModal .player-stage{position:relative!important;display:flex!important;align-items:center!important;justify-content:center!important;flex:1 1 0!important;width:100%!important;height:auto!important;min-width:0!important;min-height:0!important;overflow:hidden!important;background:#000!important;aspect-ratio:auto!important}
+#playerModal #player,#playerModal .player-stage>.video-js,#playerModal .player-stage>.video-js .vjs-tech,#playerModal #drivePlayer{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;object-fit:contain!important;object-position:center!important;background:#000!important;border:0!important}
+#playerModal #player{display:block!important}
+#playerModal #player::-webkit-media-controls{display:none!important}
+#playerModal .player-stage .vjs-control-bar,#playerModal .player-stage .vjs-big-play-button,#playerModal .player-tools{display:none!important}
+#playerModal .mia-player-controls{position:absolute!important;z-index:35!important;inset:0!important;display:flex!important;flex-direction:column!important;justify-content:flex-end!important;gap:12px!important;padding:80px 22px 18px!important;color:#fff!important;background:linear-gradient(0deg,rgba(0,0,0,.94),rgba(0,0,0,.58) 24%,transparent 62%)!important;opacity:0!important;visibility:hidden!important;pointer-events:none!important;transition:opacity .18s ease,visibility .18s ease!important;touch-action:manipulation!important}
+#playerModal .mia-player-controls.visible,#playerModal .mia-player-controls.is-paused{opacity:1!important;visibility:visible!important;pointer-events:auto!important}
+#playerModal .mia-player-controls.is-external{display:none!important}
+#playerModal .mia-player-controls button,#playerModal .mia-player-controls select{display:inline-flex!important;align-items:center!important;justify-content:center!important;min-width:38px!important;height:40px!important;padding:0 10px!important;border:1px solid rgba(255,255,255,.12)!important;border-radius:7px!important;background:rgba(15,20,30,.88)!important;color:#fff!important;font-size:13px!important;font-weight:650!important;cursor:pointer!important;touch-action:manipulation!important}
+#playerModal .mia-player-controls button:active{background:rgba(255,255,255,.24)!important}
+#playerModal .mia-player-controls .mia-big-play{position:absolute!important;top:50%!important;left:50%!important;transform:translate(-50%,-50%)!important;width:76px!important;height:76px!important;border:1px solid #ffffff50!important;border-radius:50%!important;background:rgba(12,16,24,.68)!important;font-size:30px!important;backdrop-filter:blur(8px)!important}
+#playerModal .mia-bottom{display:flex!important;flex-direction:column!important;gap:10px!important;width:100%!important}
+#playerModal .mia-timeline{display:flex!important;flex-direction:column!important;gap:6px!important;width:100%!important}
+#playerModal .mia-track{position:relative!important;width:100%!important;height:5px!important;border-radius:8px!important;background:#ffffff45!important}
+#playerModal .mia-buffer{position:absolute!important;inset:0 auto 0 0!important;width:0;height:100%!important;border-radius:8px!important;background:#ffffff70!important;pointer-events:none!important}
+#playerModal .mia-seek{position:absolute!important;inset:-5px 0!important;width:100%!important;height:15px!important;margin:0!important;appearance:none!important;background:transparent!important;touch-action:pan-y!important;cursor:pointer!important}
+#playerModal .mia-seek:focus{outline:none!important}
+#playerModal .mia-seek::-webkit-slider-runnable-track{height:5px!important;border-radius:8px!important;background:linear-gradient(to right,#e50914 0 var(--mia-progress,0%),#ffffff55 var(--mia-progress,0%) 100%)!important}
+#playerModal .mia-seek::-webkit-slider-thumb{appearance:none!important;width:14px!important;height:14px!important;margin-top:-4.5px!important;border:2px solid #fff!important;border-radius:50%!important;background:#e50914!important}
+#playerModal .mia-seek::-moz-range-track{height:5px!important;border-radius:8px!important;background:#ffffff55!important}
+#playerModal .mia-seek::-moz-range-progress{height:5px!important;background:#e50914!important}
+#playerModal .mia-seek::-moz-range-thumb{width:11px!important;height:11px!important;border:2px solid #fff!important;border-radius:50%!important;background:#e50914!important}
+#playerModal .mia-time{display:flex!important;justify-content:space-between!important;color:#e5e7eb!important;font-size:11px!important;font-variant-numeric:tabular-nums!important}
+#playerModal .mia-actions{display:flex!important;align-items:center!important;gap:8px!important;flex-wrap:wrap!important;width:100%!important}
+#playerModal .mia-actions .mia-play{background:transparent!important;border-color:transparent!important;font-size:20px!important}
+#playerModal .mia-volume{width:76px!important;height:4px!important;accent-color:#e50914!important}
+#playerModal .mia-speed,#playerModal .mia-quality{max-width:82px!important;padding:0 7px!important;background:#111827!important;font-size:12px!important}
+#playerModal .mia-actions .mia-subtitles{min-width:94px!important}
+#playerModal .mia-actions .mia-fullscreen{margin-left:auto!important;font-size:21px!important}
+#playerModal #externalSourceLink.mia-external-visible{position:absolute!important;z-index:45!important;left:50%!important;top:50%!important;transform:translate(-50%,-50%)!important;display:inline-flex!important;padding:14px 20px!important;border-radius:8px!important;background:#e50914!important;color:#fff!important;text-decoration:none!important}
+#playerModal.player-modal.fake-player-fullscreen,#playerModal:fullscreen{position:fixed!important;inset:0!important;z-index:2147483646!important;width:100vw!important;height:100dvh!important;max-width:none!important;max-height:none!important;padding:0!important;margin:0!important;background:#000!important}
+#playerModal.player-modal.fake-player-fullscreen .player-shell,#playerModal:fullscreen .player-shell{width:100vw!important;height:100dvh!important;max-width:none!important;max-height:none!important;border:0!important;border-radius:0!important;margin:0!important}
+#playerModal.player-modal.fake-player-fullscreen .player-top,#playerModal:fullscreen .player-top{position:absolute!important;top:0!important;left:0!important;right:0!important;z-index:50!important;background:linear-gradient(180deg,rgba(0,0,0,.78),transparent)!important;border:0!important}
+#playerModal.player-modal.fake-player-fullscreen .player-stage,#playerModal:fullscreen .player-stage{width:100vw!important;height:100dvh!important;flex:1 1 auto!important}
+#playerModal.player-modal.fake-player-fullscreen .mia-player-controls,#playerModal:fullscreen .mia-player-controls{z-index:60!important;padding:70px 18px max(14px,env(safe-area-inset-bottom))!important}
+#playerModal.player-modal.fake-player-fullscreen .player-tools,#playerModal:fullscreen .player-tools{display:none!important}
+#playerModal #player::cue{font-family:Arial,Helvetica,sans-serif!important;font-size:1em!important;font-weight:600!important;color:#fff!important;background:transparent!important;text-shadow:0 2px 4px #000,0 0 7px #000!important}
+@media(max-width:700px){
+ #playerModal .player-shell{width:100vw!important;height:100dvh!important;max-height:100dvh!important;border-radius:0!important}
+ #playerModal .player-top{flex-basis:48px!important;min-height:48px!important;padding:5px 10px!important}
+ #playerModal .player-stage{width:100vw!important}
+ #playerModal .mia-player-controls{gap:8px!important;padding:58px 10px max(10px,env(safe-area-inset-bottom))!important}
+ #playerModal .mia-player-controls button,#playerModal .mia-player-controls select{min-width:34px!important;height:36px!important;padding:0 7px!important;font-size:11px!important}
+ #playerModal .mia-player-controls .mia-big-play{width:62px!important;height:62px!important;font-size:25px!important}
+ #playerModal .mia-actions{gap:5px!important}
+ #playerModal .mia-volume{width:50px!important}
+ #playerModal .mia-speed,#playerModal .mia-quality{max-width:65px!important}
+ #playerModal .mia-actions .mia-subtitles{min-width:76px!important}
+ #playerModal .mia-time{font-size:10px!important}
+ #playerModal .mia-actions .mia-fullscreen{margin-left:auto!important}
+ #playerModal #player::cue{font-size:.78em!important}
+}
+@media(orientation:landscape) and (max-height:520px){
+ #playerModal .player-top{flex-basis:38px!important;min-height:38px!important;padding:2px 10px!important}
+ #playerModal .mia-player-controls{padding:42px 12px 8px!important;gap:6px!important}
+ #playerModal .mia-player-controls button,#playerModal .mia-player-controls select{height:32px!important;min-width:32px!important}
+ #playerModal .mia-player-controls .mia-big-play{width:54px!important;height:54px!important}
+ #playerModal #player::cue{font-size:.7em!important}
+}
