@@ -812,10 +812,14 @@ export default {
             return /es[-_ ]?(419|la)(?:\b|$)|latam|latino(?:americano)?|español latino|spanish latin|latin spanish/i.test(evidence)
               && !/castellano|españa|spain|es[-_ ]?es|iberian/i.test(evidence);
           });
-          if (!latin) return json({ error: candidates.length
-            ? "AnimES encontró streams, pero ninguno confirma audio en español latino. No se seleccionó una fuente de idioma desconocido."
-            : "AnimES no entregó enlaces de vídeo válidos para este episodio.", streamsFound: streams.length, allowedCandidates: candidates.length }, 422);
-          const target = new URL(latin.url);
+          // AnimES no siempre publica la etiqueta de idioma en el stream aunque el
+          // catálogo seleccionado sea latino. Si no hay evidencia explícita, usa el
+          // primer stream HTTPS permitido como último recurso en vez de romper la
+          // reproducción. La interfaz lo marca como idioma no verificado.
+          const selected = latin || candidates[0] || null;
+          if (!selected) return json({ error: "AnimES no entregó enlaces de vídeo válidos para este episodio.", streamsFound: streams.length, allowedCandidates: candidates.length }, 422);
+          const selectedEvidence = languageEvidence(selected);
+          const target = new URL(selected.url);
           const mime = String(latin.mimeType || latin.type || latin.contentType || "").toLowerCase();
           const filename = String(latin.behaviorHints?.filename || latin.filename || "").toLowerCase();
           const isHLS = /\.m3u8(?:$|[?#])/i.test(target.href) || /mpegurl|application\/x-mpegurl|hls/.test(mime);
@@ -829,7 +833,7 @@ export default {
             const proxy = new URL("/api/media-proxy", url.origin);
             proxy.searchParams.set("url", target.href);
             if (isHLS) proxy.searchParams.set("format", "hls");
-            const suppliedHeaders = { ...(latin.headers || {}), ...(latin.behaviorHints?.proxyHeaders?.request || {}) };
+            const suppliedHeaders = { ...(selected.headers || {}), ...(selected.behaviorHints?.proxyHeaders?.request || {}) };
             const safeHeaders = {};
             for (const [key, value] of Object.entries(suppliedHeaders)) {
               if (["referer","origin","user-agent","accept"].includes(key.toLowerCase()) && typeof value === "string" && value.length <= 1000 && !/[\r\n]/.test(value)) safeHeaders[key] = value;
@@ -841,8 +845,8 @@ export default {
             playbackUrl = proxy.href;
           }
           const result = { sourceUrl: target.href, playbackUrl, url: playbackUrl, provider: "animes",
-            quality: latin.name || null, isHLS, isDASH, mode: directMedia ? "video" : "iframe",
-            languageEvidence: "es-la", languageLabel: "Español latino" };
+            quality: selected.name || null, isHLS, isDASH, mode: directMedia ? "video" : "iframe",
+            languageEvidence: latin ? "es-la" : "unverified", languageLabel: latin ? "Español latino" : "Idioma no verificado" };
           if (url.searchParams.get("resolve") === "json") return json({ data: result });
           if (directMedia) return new Response(null, { status: 302, headers: { "Location": playbackUrl, "Cache-Control": "no-store" } });
           return new Response(null, { status: 302, headers: { "Location": target.href, "Cache-Control": "no-store" } });
