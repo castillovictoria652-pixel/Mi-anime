@@ -10,5 +10,6 @@ const worker = fs.readFileSync("cloudflare/worker.js", "utf8");
 assert.match(worker, /step\.do\("import-batch-"\+cursor/, "Episodes must be grouped into one durable step per batch");
 assert.match(worker, /Promise\.all\(batch\.map/, "Batch writes must remain concurrent");
 assert.doesNotMatch(worker, /step\.do\("import-episode-"/, "Do not allocate one Workflow step per episode");
+assert.match(worker, /while\(next<batch\.length&&!seasonReady\)/, "Initialize the season before parallel episode writes");
 
 console.log("Workflow import capacity contract verified.");
