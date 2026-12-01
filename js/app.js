@@ -944,7 +944,16 @@ async function startPlayer(ep,queue,resumeAt=0){
   p.src({src:url,type});p.playbackRate(Number($('playbackRate').value)||1);
   if(ep?.subtitle_url)void loadEpisodeSubtitle(ep).catch(error=>diagnostics.record('player.subtitle-load-unhandled',{message:error?.message||'error'},'warning'));else clearExternalSubtitle();
   $('playerNotice').textContent='Reproductor Mi Anime activo.';
-  p.play().catch(()=>msg('playerNotice','Pulsa reproducir si el navegador bloqueó el inicio automático.'));
+  p.play().catch(error=>{
+   if(error?.name==='NotAllowedError'){
+    diagnostics.record('player.autoplay-blocked',{reason:'user-gesture-required'},'warning');
+    msg('playerNotice','El navegador bloqueó el inicio automático. Toca ▶ para reproducir.');
+    window.dispatchEvent(new CustomEvent('mianime:player-autoplay-blocked',{detail:{reason:'user-gesture-required'}}));
+   }else{
+    diagnostics.record('player.autoplay-error',{message:error?.message||'error'},'error');
+    msg('playerNotice','No se pudo iniciar el vídeo automáticamente. Toca ▶ para intentarlo de nuevo.');
+   }
+  });
  }
 
 }
