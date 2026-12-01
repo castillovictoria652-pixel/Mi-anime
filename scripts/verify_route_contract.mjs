@@ -15,6 +15,9 @@ assert.match(app, /supabase\.auth\.signOut\(/, 'Logout must remain available.');
 assert.equal(map.pages.find(page => page.id === 'anime')?.view, 'anime');
 assert.equal(map.pages.find(page => page.id === 'series')?.view, 'series');
 assert.match(app, /media_category/);
+assert.match(app, /navigateToWatch\('\/watch\/movie\/'\+encodeURIComponent\(String\(t\.id\)\)\)/, 'Movie playback must use its dedicated in-app watch route.');
+assert.match(app, /source\.kind==='google-drive'\?'Reproduciendo desde Google Drive dentro de Mi Anime\.'/);
+
 const worker = fs.readFileSync(new URL('../cloudflare/worker.js', import.meta.url), 'utf8');
 const discovery = fs.readFileSync(new URL('../js/catalog-discovery.js', import.meta.url), 'utf8');
 for (const provider of ['AllmangaProvider','AnimeParadiseProvider','AnikotoProvider','MegaPlayProvider','GogoanimeProvider']) {
