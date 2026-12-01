@@ -224,7 +224,84 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
  const preferenceKey='mi-anime-provider-preference-v2';
  try{const saved=localStorage.getItem(preferenceKey);if(saved&&[...sourceSelect.options].some(option=>option.value===saved))sourceSelect.value=saved;}catch(_){}
  sourceSelect.addEventListener('change',()=>{try{localStorage.setItem(preferenceKey,sourceSelect.value);}catch(_){}});
+
  const set=(message,error=false)=>{status.textContent=message;status.classList.toggle('error',!!error);};
+ const pendingImportsState={timer:null,loading:false};
+ const pendingStatusLabel=status=>({queued:'En cola',running:'Importando',completed:'Completada',partial:'Pendiente de faltantes',failed:'Interrumpida',cancelled:'Cancelada'})[String(status||'').toLowerCase()]||String(status||'Pendiente');
+ const pendingProgress=job=>{const total=Math.max(0,Number(job?.total||0)),cursor=Math.max(0,Number(job?.cursor||0));return total?Math.min(100,Math.round(cursor/total*100)):0;};
+ const loadPendingImports=async()=>{
+  const session=(await supabase.auth.getSession())?.data?.session;
+  const host=document.getElementById('miAnimePendingImports');
+  if(!session?.access_token||!host||pendingImportsState.loading)return;
+  pendingImportsState.loading=true;
+  try{
+   const origin=String(window.MI_ANIME_API_ORIGIN||window.location.origin).replace(/\/$/,'');
+   const response=await fetch(origin+'/api/anime/import-jobs',{headers:{accept:'application/json',Authorization:'Bearer '+session.access_token},cache:'no-store'});
+   const payload=await response.json().catch(()=>({}));
+   if(!response.ok)throw new Error(payload.error||'HTTP '+response.status);
+   const jobs=Array.isArray(payload.data)?payload.data:[];
+   host.replaceChildren();
+   if(!jobs.length){const empty=document.createElement('p');empty.className='muted';empty.textContent='No hay importaciones pendientes ni recientes.';host.append(empty);return;}
+   jobs.slice(0,20).forEach(job=>{
+    const card=document.createElement('article');card.className='pending-import-card';
+    const top=document.createElement('div');top.className='pending-import-top';
+    const title=document.createElement('strong');title.textContent=job.title||'Importación sin título';
+    const badge=document.createElement('span');badge.className='pending-import-badge '+String(job.status||'').toLowerCase();badge.textContent=pendingStatusLabel(job.status);top.append(title,badge);
+    const meta=document.createElement('p');meta.className='muted';meta.textContent=[job.provider,job.season_number?'Temporada '+job.season_number:'',job.total?job.cursor+'/'+job.total+' capítulos':'Esperando capítulos'].filter(Boolean).join(' · ');
+    const progress=document.createElement('div');progress.className='pending-import-progress';const fill=document.createElement('span');fill.style.width=pendingProgress(job)+'%';progress.append(fill);
+    const detail=document.createElement('p');detail.className='muted';detail.textContent=(job.imported||0)+' nuevos · '+(job.updated||0)+' actualizados'+(job.skipped?' · '+job.skipped+' omitidos':'')+(job.last_error?' · Último error: '+job.last_error:'');
+    const actions=document.createElement('div');actions.className='pending-import-actions';
+    if(['partial','failed','cancelled'].includes(String(job.status||'').toLowerCase())){
+     const resume=document.createElement('button');resume.type='button';resume.className='primary';resume.textContent='Continuar desde capítulo '+(Number(job.cursor||0)+1);actions.append(resume);
+     resume.addEventListener('click',async()=>{
+      resume.disabled=true;resume.textContent='Reanudando…';
+      try{
+       const current=(await supabase.auth.getSession())?.data?.session;
+       const response=await fetch(origin+'/api/anime/import-job/resume',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+(current?.access_token||'')},body:JSON.stringify({jobId:job.id})});
+       const payload=await response.json().catch(()=>({}));
+       if(!response.ok)throw new Error(payload.error||'HTTP '+response.status);
+       set(job.title+': reanudación puesta en cola desde el capítulo '+(Number(job.cursor||0)+1)+'.');
+       await loadPendingImports();
+      }catch(error){set('No se pudo reanudar '+job.title+': '+(error?.message||error),true);resume.disabled=false;resume.textContent='Reintentar desde capítulo '+(Number(job.cursor||0)+1);}
+     });
+    }else if(job.status==='running'||job.status==='queued'){
+     const note=document.createElement('span');note.className='muted';note.textContent='Continúa aunque cierres el panel.';actions.append(note);
+    }else if(job.status==='completed'){
+     const note=document.createElement('span');note.className='muted';note.textContent='Importación terminada correctamente.';actions.append(note);
+    }
+    card.append(top,meta,progress,detail,actions);host.append(card);
+   });
+  }catch(error){host.replaceChildren();const message=document.createElement('p');message.className='notice error';message.textContent='No se pudieron cargar las importaciones: '+(error?.message||'error desconocido');host.append(message);}
+  finally{pendingImportsState.loading=false;}
+ };
+ const ensurePendingImportsPanel=()=>{
+  const section=document.getElementById('adminAnimeLatam');
+  if(!section||document.getElementById('miAnimePendingImports'))return;
+  const wrapper=document.createElement('section');wrapper.className='pending-imports-panel';
+  wrapper.innerHTML='<div class="pending-imports-head"><div><span class="eyebrow">COLA DE IMPORTACIÓN</span><h3>Importaciones pendientes</h3><p class="muted">Las importaciones largas, como One Piece, quedan guardadas aquí. Si se interrumpen, Mi Anime conserva el último capítulo procesado y permite continuar desde ahí.</p></div><button id="refreshPendingImports" class="secondary" type="button">Actualizar</button></div><div id="miAnimePendingImports"></div>';
+  const discovery=section.querySelector('.provider-discovery');if(discovery)discovery.parentElement.insertBefore(wrapper,discovery);else section.firstElementChild?.append(wrapper);
+  document.getElementById('refreshPendingImports')?.addEventListener('click',loadPendingImports);
+  loadPendingImports();
+  if(!pendingImportsState.timer)pendingImportsState.timer=setInterval(loadPendingImports,10000);
+ };
+ if(!document.getElementById('miAnimePendingImportsStyle')){
+  const style=document.createElement('style');style.id='miAnimePendingImportsStyle';style.textContent=`
+   .pending-imports-panel{margin:0 0 22px;padding:18px;border:1px solid rgba(255,255,255,.12);border-radius:16px;background:rgba(8,10,16,.72)}
+   .pending-imports-head{display:flex;gap:16px;justify-content:space-between;align-items:flex-start;margin-bottom:14px}
+   .pending-imports-head h3{margin:4px 0 6px}.pending-import-card{padding:14px 0;border-top:1px solid rgba(255,255,255,.09)}
+   .pending-import-card:first-child{border-top:0}.pending-import-top{display:flex;gap:12px;justify-content:space-between;align-items:center}
+   .pending-import-badge{font-size:11px;padding:5px 9px;border-radius:999px;border:1px solid rgba(255,255,255,.14)}
+   .pending-import-badge.running,.pending-import-badge.queued{border-color:rgba(120,180,255,.45)}
+   .pending-import-badge.partial,.pending-import-badge.failed{border-color:rgba(255,170,90,.5)}
+   .pending-import-badge.completed{border-color:rgba(100,220,150,.45)}
+   .pending-import-progress{height:7px;margin:10px 0;border-radius:999px;background:rgba(255,255,255,.09);overflow:hidden}
+   .pending-import-progress span{display:block;height:100%;border-radius:999px;background:currentColor;opacity:.75}
+   .pending-import-actions{display:flex;gap:10px;align-items:center;margin-top:8px}
+  `;document.head.append(style);
+ }
+ ensurePendingImportsPanel();
+ document.querySelector('[data-admin-tab="animeLatam"]')?.addEventListener('click',ensurePendingImportsPanel);
+
  window.addEventListener('mi-anime:import-title',event=>{
   const detail=event.detail||{},title=String(detail.title||'').trim();
   if(!title)return;
@@ -344,6 +421,7 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
       set(titleName+': importación iniciada en segundo plano. Puedes salir del panel o recargar la página y continuará.');
       importButton.textContent='Importación en segundo plano ✓';
       if(jobId){
+       loadPendingImports();
        const poll=async()=>{
         try{
          const {data:job,error}=await supabase.from('mi_anime_import_jobs').select('status,total,cursor,imported,updated,skipped,failed,last_error').eq('id',jobId).maybeSingle();
@@ -351,7 +429,7 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
          if(!job)return;
          const done=['completed','partial','failed','cancelled'].includes(job.status);
          set(titleName+': '+job.cursor+'/'+(job.total||'?')+' episodios procesados · '+(job.imported||0)+' nuevos · '+(job.updated||0)+' actualizados'+(job.skipped?' · '+job.skipped+' omitidos':'')+(done?' · '+(job.status==='completed'?'completa':'parcial; revisa los faltantes'):' · continúa aunque cierres esta página.')+(job.last_error?' · '+job.last_error:''));
-         if(done)importButton.textContent=job.status==='completed'?'Importado ✓':'Reintentar faltantes';
+         if(done){importButton.textContent=job.status==='completed'?'Importado ✓':'Reintentar faltantes';importButton._miAnimeImportComplete=job.status==='completed';loadPendingImports();}
          else setTimeout(poll,5000);
         }catch(_){setTimeout(poll,10000);}
        };
