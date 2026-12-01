@@ -535,7 +535,7 @@ export default {
       const allowedHosts = ["allanime.day","allmanga.to","wixstatic.com","wixmp.com","mp4upload.com","fast4speed.rsvp","googlevideo.com","sharepoint.com","1drv.ms","1drv.com","anineko.to","megaplay.buzz","anikototv.to","anikotoapi.site","animeparadise.moe","stream.animeparadise.moe","mangadex.org","uploads.mangadex.org","weebcentral.com","mangapill.com","animeav1.com","cdn.animeav1.com","henaojara.net","latanime.org","tioanime.com","yourupload.com","uqload.com","streamtape.com","mixdrop.co","mixdrop.to","filemoon.sx","vidhide.com","vidguard.to","streamwish.to","voe.sx","hqq.tv","pdrain.com","doodstream.com","dood.pm","vidmoly.to","ok.ru","vidsrc.sh","cdn.vidsrc.sh","animeav1.net","henaojara.com","latanime.com","tioanime.net"];
       const allowed = host => allowedHosts.some(domain => host === domain || host.endsWith("." + domain));
       const validTarget = value => {
-        try { const target = new URL(value); return target.protocol === "https:" && !target.username && !target.password && (!target.port || target.port === "443" || (target.port === "183" && /(^|\\.)mp4upload\\.com$/i.test(target.hostname))) && allowed(target.hostname.toLowerCase()) ? target : null; }
+        try { const target = new URL(value); const mp4upload = target.hostname.toLowerCase() === "mp4upload.com" || target.hostname.toLowerCase().endsWith(".mp4upload.com"); return target.protocol === "https:" && !target.username && !target.password && (!target.port || target.port === "443" || (target.port === "183" && mp4upload)) && allowed(target.hostname.toLowerCase()) ? target : null; }
         catch { return null; }
       };
       const target = validTarget(url.searchParams.get("url") || "");
@@ -799,7 +799,7 @@ export default {
           const allowedHosts = ["animeav1.com","cdn.animeav1.com","henaojara.net","latanime.org","tioanime.com","mp4upload.com","fast4speed.rsvp","wixstatic.com","wixmp.com","yourupload.com","uqload.com","streamtape.com","mixdrop.co","mixdrop.to","filemoon.sx","vidhide.com","vidguard.to","streamwish.to","voe.sx","hqq.tv","pdrain.com","doodstream.com","dood.pm","vidmoly.to","ok.ru","googlevideo.com"];
           const candidates = streams.filter(candidate => {
             if (!candidate?.url || candidate.externalUrl) return false;
-            try { const u = new URL(candidate.url); return u.protocol === "https:" && !u.username && !u.password && (!u.port || u.port === "443" || (u.port === "183" && /(^|\\.)mp4upload\\.com$/i.test(u.hostname))) && allowedHosts.some(domain => u.hostname === domain || u.hostname.endsWith("." + domain)); } catch (_) { return false; }
+            try { const u = new URL(candidate.url); const mp4upload = u.hostname.toLowerCase() === "mp4upload.com" || u.hostname.toLowerCase().endsWith(".mp4upload.com"); return u.protocol === "https:" && !u.username && !u.password && (!u.port || u.port === "443" || (u.port === "183" && mp4upload)) && allowedHosts.some(domain => u.hostname === domain || u.hostname.endsWith("." + domain)); } catch (_) { return false; }
           });
           // Never silently select a stream with unknown audio language.
           const languageEvidence = candidate => [
