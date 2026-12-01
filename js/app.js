@@ -964,18 +964,24 @@ async function startPlayer(ep,queue,resumeAt=0){
   const kind=classifyMediaUrlJS(url);const type=kind==='hls'||kind==='mux-hls'?'application/x-mpegURL':kind==='dash'?'application/dash+xml':kind==='webm'?'video/webm':kind==='ogg'?'video/ogg':'video/mp4';
   state.currentSourceUrl=url;state.currentSourceType=type;
   if(state.resumeAt>0){const resumeAt=state.resumeAt;p.one('loadedmetadata',()=>{const duration=Number(p.duration())||resumeAt;const target=Math.min(resumeAt,Math.max(0,duration-3));if(target>0)p.currentTime(target);state.resumeAt=0;diagnostics.record('player.resume',{seconds:Math.floor(target)});});}
+  // HLS/DASH pueden necesitar tiempo para adjuntar MediaSource y anunciar que
+  // hay datos reproducibles. No llamar play() inmediatamente después de src():
+  // algunos WebView responden NotSupportedError antes de que llegue canplay.
   p.src({src:url,type});p.playbackRate(Number($('playbackRate').value)||1);
   if(ep?.subtitle_url)void loadEpisodeSubtitle(ep).catch(error=>{diagnostics.record('player.subtitle-load-unhandled',{message:error?.message||'error'},'warning');msg('playerNotice','No se pudieron cargar los subtítulos de este episodio.');});else clearExternalSubtitle();
-  $('playerNotice').textContent='';
-  p.play().catch(error=>{
-   if(error?.name==='NotAllowedError'){
-    diagnostics.record('player.autoplay-blocked',{reason:'user-gesture-required'},'warning');
-msg('playerNotice','El navegador bloqueó el inicio automático. Toca ▶ para reproducir.');
-    window.dispatchEvent(new CustomEvent('mianime:player-autoplay-blocked',{detail:{reason:'user-gesture-required'}}));
-   }else{
-    diagnostics.record('player.autoplay-error',{message:error?.message||'error'},'error');
-msg('playerNotice','No se pudo iniciar el vídeo automáticamente. Toca ▶ para intentarlo de nuevo.');
-   }
+  $('playerNotice').textContent='Cargando vídeo…';
+  p.one('canplay',()=>{
+   p.play().catch(error=>{
+    const mediaError=p.error?.(),details={name:error?.name||'Error',message:error?.message||'error',mediaCode:mediaError?.code||null,mediaMessage:mediaError?.message||null,sourceKind:kind};
+    if(error?.name==='NotAllowedError'){
+     diagnostics.record('player.autoplay-blocked',{reason:'user-gesture-required',...details},'warning');
+     msg('playerNotice','El navegador bloqueó el inicio automático. Toca ▶ para reproducir.');
+     window.dispatchEvent(new CustomEvent('mianime:player-autoplay-blocked',{detail:{reason:'user-gesture-required'}}));
+    }else{
+     diagnostics.record('player.autoplay-error',details,'error');
+     msg('playerNotice','El vídeo está listo, pero el navegador no pudo iniciarlo. Toca ▶ para reproducir.');
+    }
+   });
   });
  }
 
