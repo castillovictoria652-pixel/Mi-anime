@@ -1317,8 +1317,8 @@ function sourceKindForAudit(url){
  if(!value)return 'empty';
  let parsed;try{parsed=new URL(value);}catch{return 'invalid';}
  if(parsed.protocol!=='https:'&&parsed.protocol!=='http:')return 'invalid';
- if(isDrive(value)||/(^|\\.)(vidsrc\\.|blogger\\.com$|mp4upload\\.com$)/i.test(parsed.hostname)||/\\/embed(\\/|$)/i.test(parsed.pathname))return 'external';
- if(/\\.(mp4|webm|m3u8|mpd|ogv|ogg)$/i.test(parsed.pathname))return 'direct';
+ if(isDrive(value)||/(^|\.)(vidsrc\.|blogger\.com$|mp4upload\.com$)/i.test(parsed.hostname)||/\/embed(\/|$)/i.test(parsed.pathname))return 'external';
+ if(/\.(mp4|webm|m3u8|mpd|ogv|ogg)$/i.test(parsed.pathname))return 'direct';
  return 'unverified';
 }
 function renderProviderAudit(){
