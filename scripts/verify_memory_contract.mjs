@@ -19,16 +19,18 @@ assert.match(css, /body\.ma-low-power/);
 assert.match(css, /backdrop-filter:\s*none\s*!important/);
 assert.match(css, /will-change:\s*auto\s*!important/);
 
-// Playback contract: the unified Video.js/HTML5 engine keeps Android-compatible MP4 and full HLS controls.
+// Playback contract: the HTML5 native engine receives internal video proxy routes directly.
 assert.match(html, /<video[^>]*preload="auto"/i);
 assert.doesNotMatch(html, /<video[^>]*\bcrossorigin\s*=/i);
 assert.match(app, /createNativePlayer\(\$\('player'\)\)/);
 assert.match(read('js/native-player.js'), /window\.videojs/);
 assert.match(app, /isPcloudStream\s*=\s*u=>/);
-assert.match(app, /rustKind==='pcloud'.*mode:'pcloud'/);
-const pcloudConversion = app.indexOf("if(source.mode==='pcloud')");
-const directControls = app.indexOf('const directControls=source.mode');
-assert.ok(pcloudConversion >= 0 && directControls > pcloudConversion, 'pCloud must be converted to native video before player controls are selected');
+assert.match(app, /\/api\/(?:media-proxy|anime\/play|pcloud-stream)\?/);
+const pcloudNativeRoute = app.indexOf("kind:parsed.pathname==='/api/pcloud-stream'?'pcloud-proxy':'provider-proxy'");
+const directControls = app.indexOf("const directControls=source.mode==='video'");
+assert.ok(pcloudNativeRoute >= 0 && directControls > pcloudNativeRoute, 'pCloud proxy URLs must reach the native video controls');
+assert.match(app, /isPcloudSource\?3:1/, 'pCloud retains its bounded three-attempt recovery');
+assert.match(worker, /url\.pathname === "\/api\/pcloud-stream"/);
 
 // Preserve sequential pCloud host fallback; parallel races previously caused regressions.
 assert.match(worker, /for\s*\(const candidate of candidates\)[\s\S]*?for\s*\(const host of candidate\.hosts\)/);
