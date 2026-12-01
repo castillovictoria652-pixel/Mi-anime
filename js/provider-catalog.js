@@ -120,14 +120,14 @@ async function resolveAndPlay(unit,title,row){
  if(!languages.some(value=>latinoTags.includes(value))){setStatus("No se puede reproducir como español latino: la fuente no confirma el idioma de audio.");return;}
  button.disabled=true;button.textContent="Resolviendo audio latino…";
  try{
-  const result=await api("anime/stream",{provider:activeTitle.providerId,unitId:unit.id,language:"dub"});
-  const streams=result?.type==="video"?(result.streams||[]):[];
-  if(!streams.length)throw new Error(result?.type==="manga"?"Esta fuente devolvió páginas de manga, no vídeo.":"El proveedor no devolvió un enlace de vídeo.");
-  const candidate=streams.find(s=>s.isHLS)||streams[0];
-  const headers=candidate.headers||{};
-  const encoded=btoa(unescape(encodeURIComponent(JSON.stringify(headers))));
-  const url="/api/media-proxy?url="+encodeURIComponent(candidate.sourceUrl)+"&h="+encodeURIComponent(encoded)+(candidate.isHLS?"&format=hls":"");
-  window.dispatchEvent(new CustomEvent("mi-anime:play-provider-source",{detail:{url,title:activeTitle.title+" · "+title,provider:activeTitle.providerId,headers:{}}}));
+  // Usar el resolvedor unificado: normaliza sourceUrl/url, cabeceras y HLS/DASH.
+  const result=await api("anime/play",{provider:activeTitle.providerId,unitId:unit.id,language:"dub",resolve:"json"});
+  const url=result?.playbackUrl||result?.url||"";
+  if(!url)throw new Error("El proveedor encontró el episodio, pero no entregó una URL reproducible.");
+  const target=new URL(url,location.href);
+  if(target.protocol!=="https:"&&target.origin!==location.origin)throw new Error("El proveedor devolvió una URL de reproducción no segura.");
+  if(target.origin===location.origin&&target.pathname!=="/api/media-proxy")throw new Error("El Worker no devolvió una ruta de vídeo válida.");
+  window.dispatchEvent(new CustomEvent("mi-anime:play-provider-source",{detail:{url:target.href,title:activeTitle.title+" · "+title,provider:result.provider||activeTitle.providerId,mediaType:result.isHLS?"hls":result.isDASH?"dash":"video"}}));
   $("providerCatalogModal").style.display="none";
  }catch(error){$("providerModalStatus").textContent="No se pudo iniciar la reproducción: "+error.message;button.disabled=false;button.textContent="Reintentar";}
 }
