@@ -301,7 +301,7 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
   `;document.head.append(style);
  }
  ensurePendingImportsPanel();
- document.querySelector('[data-admin-tab="animeLatam"]')?.addEventListener('click',ensurePendingImportsPanel);
+ document.querySelector('[data-admin-tab="providers"]')?.addEventListener('click',ensurePendingImportsPanel);
 
  window.addEventListener('mi-anime:import-title',event=>{
   const detail=event.detail||{},title=String(detail.title||'').trim();
@@ -312,7 +312,7 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
   if(canImport()){
    const adminModal=document.getElementById('adminModal');
    if(adminModal&&!adminModal.classList.contains('open'))document.getElementById('adminOpen')?.click();
-   document.querySelector('[data-admin-tab="animeLatam"]')?.click();
+   document.querySelector('[data-admin-tab="providers"]')?.click();
   }
   searchInput.value=title;
   sourceSelect.value='auto';
