@@ -18,7 +18,7 @@
   "previews": {},
   "workflows": [
     {
-      "name": "mi-anime-import",
+      "name": "netflix-import",
       "binding": "MI_ANIME_IMPORT_WORKFLOW",
       "class_name": "MiAnimeImportWorkflow",
       "limits": {
