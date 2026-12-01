@@ -314,18 +314,30 @@ function initProviderDiscovery({supabase,canImport=()=>false,onImported=()=>{}}=
       if(!session?.access_token)throw new Error('La sesión administrativa no está disponible.');
       const rawId=String(item.id||'').trim();
       if(!rawId)throw new Error('El proveedor no devolvió un identificador válido.');
-      const apiOrigin=String(window.MI_ANIME_API_ORIGIN||'https://netflix.castillovictoria652.workers.dev').replace(/\/$/,'');
-      const response=await fetch(apiOrigin+'/api/anime/import-job',{
-       method:'POST',
-       headers:{'Content-Type':'application/json','Authorization':'Bearer '+session.access_token},
-       body:JSON.stringify({
-        title:titleName,
-        provider:itemProvider,
-        mediaId:rawId,
-        anilistId:item.anilistId||'',
-        seasonNumber:item.seasonNumber||item.season_number||1
-       })
+      const configuredOrigin=String(window.MI_ANIME_API_ORIGIN||'').replace(/\/$/,'');
+      const preferredOrigin=configuredOrigin||window.location.origin;
+      const requestBody=JSON.stringify({
+       title:titleName,
+       provider:itemProvider,
+       mediaId:rawId,
+       anilistId:item.anilistId||'',
+       seasonNumber:item.seasonNumber||item.season_number||1
       });
+      const requestHeaders={'Content-Type':'application/json','Authorization':'Bearer '+session.access_token};
+      let response=await fetch(preferredOrigin+'/api/anime/import-job',{
+       method:'POST',
+       headers:requestHeaders,
+       body:requestBody
+      });
+      // Si una configuración antigua apunta a otro Worker que responde 405,
+      // reintentar una sola vez contra el origen actual de la aplicación.
+      if(response.status===405 && preferredOrigin!==window.location.origin){
+       response=await fetch(window.location.origin+'/api/anime/import-job',{
+        method:'POST',
+        headers:requestHeaders,
+        body:requestBody
+       });
+      }
       const payload=await response.json().catch(()=>({}));
       if(!response.ok)throw new Error(payload.error||'HTTP '+response.status);
       const jobId=payload.data?.jobId;
