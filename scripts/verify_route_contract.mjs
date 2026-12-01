@@ -20,7 +20,7 @@ const discovery = fs.readFileSync(new URL('../js/catalog-discovery.js', import.m
 for (const provider of ['AllmangaProvider','AnimeParadiseProvider','AnikotoProvider','MegaPlayProvider','GogoanimeProvider']) {
   assert.ok(worker.includes('new ' + provider + '(sdkHttp)'), `Missing episode source: ${provider}`);
 }
-assert.ok(discovery.includes("providerIds=['allmanga','animeparadise','anikoto','megaplay','gogoanime']"));
+assert.ok(discovery.includes("providerIds=['animes','allmanga','animeparadise','anikoto','megaplay','gogoanime']"));
 assert.ok(discovery.includes("selected==='auto'"), 'Automatic multi-source discovery must be available');
 
 assert.ok(app.includes("state.view==='anime'"));
