@@ -818,10 +818,9 @@ export default {
           // reproducción. La interfaz lo marca como idioma no verificado.
           const selected = latin || candidates[0] || null;
           if (!selected) return json({ error: "AnimES no entregó enlaces de vídeo válidos para este episodio.", streamsFound: streams.length, allowedCandidates: candidates.length }, 422);
-          const selectedEvidence = languageEvidence(selected);
-          const target = new URL(selected.url);
-          const mime = String(latin.mimeType || latin.type || latin.contentType || "").toLowerCase();
-          const filename = String(latin.behaviorHints?.filename || latin.filename || "").toLowerCase();
+                    const target = new URL(selected.url);
+          const mime = String(selected.mimeType || selected.type || selected.contentType || "").toLowerCase();
+          const filename = String(selected.behaviorHints?.filename || selected.filename || "").toLowerCase();
           const isHLS = /\.m3u8(?:$|[?#])/i.test(target.href) || /mpegurl|application\/x-mpegurl|hls/.test(mime);
           const isDASH = /\.mpd(?:$|[?#])/i.test(target.href) || /dash|application\/dash\+xml/.test(mime);
           const directMedia = /\.(?:m3u8|mpd|mp4|m4v|mov|webm|ogv|ogg)(?:$|[?#])/i.test(target.href)
