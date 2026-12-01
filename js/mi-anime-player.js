@@ -19,7 +19,7 @@
       '<div class="mia-actions"><button class="mia-play" type="button" aria-label="Reproducir o pausar">▶</button><button class="mia-back" type="button" aria-label="Retroceder 10 segundos">−10</button><button class="mia-forward" type="button" aria-label="Avanzar 10 segundos">+10</button>',
       '<button class="mia-mute" type="button" aria-label="Silenciar">🔊</button><input class="mia-volume" type="range" min="0" max="1" step="0.05" value="1" aria-label="Volumen">',
       '<select class="mia-speed" aria-label="Velocidad"><option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option></select>',
-      '<select class="mia-quality" aria-label="Calidad"><option value="auto">Auto</option></select><button class="mia-subtitles" type="button">Subtítulos</button><button class="mia-upload" type="button">＋ CC</button>',
+      '<select class="mia-quality" aria-label="Calidad"><option value="auto">Auto</option></select><button class="mia-subtitles" type="button">Subtítulos</button><button class="mia-upload" type="button">Archivo</button><button class="mia-sync-minus" type="button" aria-label="Adelantar subtítulos medio segundo">−0.5s</button><button class="mia-sync-plus" type="button" aria-label="Retrasar subtítulos medio segundo">+0.5s</button>',
       '<button class="mia-episodes" type="button">Episodios</button><button class="mia-prev" type="button" aria-label="Episodio anterior">‹</button><button class="mia-next" type="button" aria-label="Siguiente episodio">›</button><button class="mia-fullscreen" type="button" aria-label="Pantalla completa">⛶</button></div></div>'
     ].join('');
     stage.appendChild(controls);
@@ -42,6 +42,8 @@
     q('.mia-quality').addEventListener('change',e=>{const original=byId('qualitySelect');if(original){original.value=e.target.value;original.dispatchEvent(new Event('change',{bubbles:true}));}show();});
     q('.mia-subtitles').addEventListener('click',()=>clickLegacy('subtitleMenuButton'));
     q('.mia-upload').addEventListener('click',()=>{byId('localSubtitleInput')?.click();show();});
+    q('.mia-sync-minus').addEventListener('click',()=>clickLegacy('subtitleSyncMinus'));
+    q('.mia-sync-plus').addEventListener('click',()=>clickLegacy('subtitleSyncPlus'));
     q('.mia-episodes').addEventListener('click',()=>clickLegacy('episodesButton'));
     q('.mia-prev').addEventListener('click',()=>clickLegacy('prevEpisode'));
     q('.mia-next').addEventListener('click',()=>clickLegacy('nextEpisode'));
