@@ -22,7 +22,7 @@
       "binding": "MI_ANIME_IMPORT_WORKFLOW",
       "class_name": "MiAnimeImportWorkflow",
       "limits": {
-        "steps": 10000
+        "steps": 1024
       }
     }
   ]
