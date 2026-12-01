@@ -802,7 +802,7 @@ async function resolveProviderEpisodeSource(marker){
    const mime=String(candidate.mimeType||candidate.type||candidate.contentType||'').toLowerCase();
    const isHLS=!!(candidate.isHLS||candidate.isHls||/mpegurl|m3u8|hls/.test(mime)||/\.m3u8(?:$|[?#])/i.test(target.href));
    if(isHLS)params.set('format','hls');
-   if(/\.mpd(?:$|[?#])/i.test(target.href)||/dash|application\/dash\\+xml/.test(mime))return target.href;
+   if(/\.mpd(?:$|[?#])/i.test(target.href)||/dash|application\/dash\+xml/.test(mime))return target.href;
    return '/api/media-proxy?'+params.toString();
   }
   return null;
@@ -840,7 +840,7 @@ async function resolveInternalAnimeStreamUrl(value){
   const mime=String(candidate.mimeType||candidate.type||candidate.contentType||'').toLowerCase();
   const isHLS=!!(candidate.isHLS||candidate.isHls||/mpegurl|m3u8|hls/.test(mime)||/\.m3u8(?:$|[?#])/i.test(media.href));
   if(isHLS)proxy.searchParams.set('format','hls');
-  if(/\.mpd(?:$|[?#])/i.test(media.href)||/dash|application\/dash\\+xml/.test(mime))return media.href;
+  if(/\.mpd(?:$|[?#])/i.test(media.href)||/dash|application\/dash\+xml/.test(mime))return media.href;
   return proxy.href;
  }
  throw new Error('La API encontró el episodio, pero no entregó un enlace multimedia permitido.');
@@ -869,7 +869,7 @@ async function resolveInternalAnimePlayUrl(value){
  // Se abren en iframe; nunca se envían como si fueran MP4 al elemento <video>.
  if(payload?.data?.provider==='animes'&&payload?.data?.mode==='iframe'&&resolved.protocol==='https:')return resolved.href;
  // DASH se entrega directamente para no romper las rutas relativas de sus segmentos.
- if(payload?.data?.provider==='animes'&&payload?.data?.isDASH===true&&resolved.protocol==='https:')return resolved.href;
+ if(payload?.data?.isDASH===true&&resolved.protocol==='https:')return resolved.href;
  throw new Error(payload?.error||'El proveedor no devolvió una ruta de vídeo o reproductor externo válida.');
 }
 function episodeAudioSources(ep){
