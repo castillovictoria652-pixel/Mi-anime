@@ -86,30 +86,35 @@ export class MiAnimeImportWorkflow extends WorkflowEntrypoint {
    if(["completed","cancelled"].includes(current?.status))return;
    const batchEnd=Math.min(cursor+batchSize,total);
    const batch=units.slice(cursor,batchEnd);
-   const outcomes=await Promise.all(batch.map(async(u,offset)=>{
-    const i=cursor+offset,n=Number(u.number)>0?Math.floor(Number(u.number)):i+1;
-    try{
-     return await step.do("import-episode-"+i,async()=>{
-      let resolved=null;
-      // AnimES se importa de forma diferida: guardar 891 fichas no requiere
-      // descargar 891 streams. El enlace se resuelve al iniciar la reproducción.
-      if(job.provider!=="animes"){
-       resolved=await internalJson("/api/anime/play",{provider:job.provider,unitId:u.id,language:"dub",resolve:"json"});
-       if(!resolved?.url)return {skipped:true,error:"E"+n+": el proveedor no devolvió una fuente"};
+   const outcomes=await step.do("import-batch-"+cursor,async()=>{
+    return await Promise.all(batch.map(async(u,offset)=>{
+     const unit=u||{},i=cursor+offset,n=Number(unit.number)>0?Math.floor(Number(unit.number)):i+1;
+     const unitId=String(unit.id||"").trim();
+     if(!unitId)return {skipped:true,error:"E"+n+": identificador de episodio vacío"};
+     for(let attempt=0;attempt<2;attempt++){
+      try{
+       let resolved=null;
+       // AnimES se importa de forma diferida: los enlaces se resuelven al reproducir.
+       if(job.provider!=="animes"){
+        resolved=await internalJson("/api/anime/play",{provider:job.provider,unitId,language:"dub",resolve:"json"});
+        if(!resolved?.url)return {skipped:true,error:"E"+n+": el proveedor no devolvió una fuente"};
+       }
+       if(job.provider==="animes"&&!/^(animeav1|henaojara|tioanime|latanime):[a-zA-Z0-9._-]+:\d+$/.test(unitId)){
+        return {skipped:true,error:"E"+n+": identificador AnimES no válido"};
+       }
+       if(job.provider==="animes"&&resolved?.languageEvidence!=="es-la"&&resolved){
+        return {skipped:true,error:"E"+n+": audio latino no confirmado"};
+       }
+       const saved=await supabaseRpc("mi_anime_import_save_episode",{p_job_id:jobId,p_worker_token:workerToken,p_series:{id:seriesId,name:job.title,titulo:job.title,description:"",poster:"",genres:"",rating:0,anilist_id:job.anilist_id||null},p_season_number:Number(job.season_number||1),p_episode:{id:crypto.randomUUID(),episode_number:n,title:String(unit.title||"Episodio "+n).slice(0,150),description:"",source_url:new URL("/api/anime/play",APP_ORIGIN).toString()+"?"+new URLSearchParams({provider:job.provider,unitId,language:"dub"}).toString(),source_type:"direct",duration_seconds:Math.max(0,Number(unit.durationSeconds||unit.duration)||0),subtitle_url:null,subtitle_language:"es",vidsrc_url:null}});
+       return {action:saved?.action||"unchanged",series_id:saved?.series_id||seriesId,season_id:saved?.season_id||""};
+      }catch(error){
+       if(attempt===0){await new Promise(resolve=>setTimeout(resolve,250));continue;}
+       return {skipped:true,error:"E"+n+": "+String(error?.message||error).slice(0,180)};
       }
-      if(job.provider==="animes"&&!/^(animeav1|henaojara|tioanime|latanime):[a-zA-Z0-9._-]+:\d+$/.test(String(u.id||""))){
-       return {skipped:true,error:"E"+n+": identificador AnimES no válido"};
-      }
-      if(job.provider==="animes"&&resolved?.languageEvidence!=="es-la"&&resolved){
-       return {skipped:true,error:"E"+n+": audio latino no confirmado"};
-      }
-      const saved=await supabaseRpc("mi_anime_import_save_episode",{p_job_id:jobId,p_worker_token:workerToken,p_series:{id:seriesId,name:job.title,titulo:job.title,description:"",poster:"",genres:"",rating:0,anilist_id:job.anilist_id||null},p_season_number:Number(job.season_number||1),p_episode:{id:crypto.randomUUID(),episode_number:n,title:String(u.title||"Episodio "+n).slice(0,150),description:"",source_url:new URL("/api/anime/play",APP_ORIGIN).toString()+"?"+new URLSearchParams({provider:job.provider,unitId:u.id,language:"dub"}).toString(),source_type:"direct",duration_seconds:Math.max(0,Number(u.durationSeconds||u.duration)||0),subtitle_url:null,subtitle_language:"es",vidsrc_url:null}});
-      return {action:saved?.action||"unchanged",series_id:saved?.series_id||seriesId,season_id:saved?.season_id||""};
-     });
-    }catch(error){
-     return {skipped:true,error:"E"+n+": "+String(error?.message||error).slice(0,180)};
-    }
-   }));
+     }
+     return {skipped:true,error:"E"+n+": no se pudo guardar el episodio"};
+    }));
+   });
    const imported=outcomes.filter(x=>!x.skipped&&x.action==="inserted").length;
    const updated=outcomes.filter(x=>!x.skipped&&x.action==="updated").length;
    const skipped=outcomes.filter(x=>x.skipped).length;
