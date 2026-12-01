@@ -721,6 +721,7 @@ function navigateToWatch(path){
 function playTitle(t){
  if(!t?.url){alert('Esta película no tiene un enlace de vídeo. Edítala para añadirlo.');return;}
  state.episodeQueue=[];
+ navigateToWatch('/watch/movie/'+encodeURIComponent(String(t.id)));
  void startPlayer({id:t.id,title:t.name||'Película',url:t.url,source_url:t.url,type:'movie',series_id:null},[],0);
 }
 function playEpisode(ep,resumeAt=0){
@@ -915,7 +916,7 @@ async function startPlayer(ep,queue,resumeAt=0){
  $('playerNotice').textContent='';
  const directControls=source.mode==='video';$('skipBack').classList.toggle('hidden',!directControls);$('skipForward').classList.toggle('hidden',!directControls);$('playbackRate').closest('label').classList.toggle('hidden',!directControls);$('qualitySelect').closest('label').classList.toggle('hidden',!directControls);
  if(source.mode==='iframe'){
-  state.playerEngine?.reset();$('player').classList.add('hidden');$('drivePlayer').classList.remove('hidden');$('drivePlayer').src=url;const externalLink=$('externalSourceLink');if(externalLink){externalLink.href=url;externalLink.classList.remove('hidden');}updateSubtitleLinkButton();$('playerNotice').textContent=/youtube\.com\/embed\//i.test(url)?'Reproductor oficial de YouTube.':'Contenido abierto mediante el reproductor externo del proveedor. Si la página bloquea los iframes, puedes abrirla directamente.';
+  state.playerEngine?.reset();$('player').classList.add('hidden');$('drivePlayer').classList.remove('hidden');$('drivePlayer').src=url;const externalLink=$('externalSourceLink');if(externalLink){externalLink.href=url;externalLink.classList.toggle('hidden',source.kind==='google-drive');}updateSubtitleLinkButton();$('playerNotice').textContent=source.kind==='google-drive'?'Reproduciendo desde Google Drive dentro de Mi Anime.':(/youtube\.com\/embed\//i.test(url)?'Reproductor oficial de YouTube.':'Contenido abierto mediante el reproductor integrado.');
  }else{
   $('drivePlayer').classList.add('hidden');$('externalSourceLink')?.classList.add('hidden');$('player').classList.remove('hidden');
   if(!state.playerEngine){
